@@ -1,8 +1,12 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import 'models.dart';
 
-/// بيانات تجريبية في الذاكرة، تضيع عند إغلاق التطبيق. الأسعار أمثلة.
+/// الحجوزات والطلبات في Firestore. الأماكن ما زالت أمثلة داخل التطبيق.
 class Repository extends ChangeNotifier {
   static const areas = ['المنطقة ١', 'المنطقة ٢', 'المنطقة ٣'];
   static const types = ['مطعم', 'كافيه', 'ملاهي'];
@@ -98,14 +102,26 @@ class Repository extends ChangeNotifier {
     return list.take(3).toList()..sort();
   }
 
+  @override
+  void dispose() {
+    _requestsSub?.cancel();
+    for (final s in _subs) {
+      s.cancel();
+    }
+    super.dispose();
+  }
+
   void toggleFavorite(Venue venue) {
     if (!favorites.remove(venue)) favorites.add(venue);
     notifyListeners();
   }
 
-  void rate(Request request, int stars) {
-    request.stars = stars;
-    notifyListeners();
+  Future<void> rate(Request request, int stars) async {
+    try {
+      await _db.collection('requests').doc(request.id).update({'stars': stars});
+    } catch (e) {
+      _fail(e);
+    }
   }
 
   String rating(Venue venue) {
@@ -116,15 +132,138 @@ class Repository extends ChangeNotifier {
     return '★ ${(sum / rated.length).toStringAsFixed(1)} (${rated.length})';
   }
 
-  int get nextNumber => 1001 + requests.length;
+  String? uid;
+  bool isAdmin = false;
+  String? problem; // مشكلة اتصال تظهر للمستخدم
+  final Set<String> _slots = {};
+  final List<StreamSubscription<Object?>> _subs = [];
+  StreamSubscription<Object?>? _requestsSub;
+
+  FirebaseFirestore get _db => FirebaseFirestore.instance;
+
+  int get nextNumber => DateTime.now().millisecondsSinceEpoch % 1000000;
+
+  String _slotId(Venue venue, TableSpot table, DateTime time) =>
+      '${venue.name.replaceAll('/', '-')}_${time.millisecondsSinceEpoch}_${table.number}';
+
+  Future<void> connect() async {
+    try {
+      final auth = FirebaseAuth.instance;
+      final account =
+          auth.currentUser ?? (await auth.signInAnonymously()).user!;
+      uid = account.uid;
+      problem = null;
+      _subs.add(_db.collection('slots').snapshots().listen((s) {
+        _slots
+          ..clear()
+          ..addAll(s.docs.map((d) => d.id));
+        notifyListeners();
+      }, onError: _fail));
+      _subs.add(_db.collection('admins').doc(uid).snapshots().listen((d) {
+        isAdmin = d.exists;
+        _listenRequests();
+      }, onError: _fail));
+    } catch (e) {
+      _fail(e);
+    }
+    notifyListeners();
+  }
+
+  void _fail(Object error) {
+    problem = 'تعذّر الاتصال بقاعدة البيانات: $error';
+    notifyListeners();
+  }
+
+  void _listenRequests() {
+    _requestsSub?.cancel();
+    Query<Map<String, dynamic>> query = _db.collection('requests');
+    if (!isAdmin) query = query.where('uid', isEqualTo: uid);
+    _requestsSub = query.snapshots().listen((s) {
+      final docs = s.docs.toList()
+        ..sort((a, b) => (a.data()['created'] as int)
+            .compareTo(b.data()['created'] as int));
+      requests
+        ..clear()
+        ..addAll(docs.map((d) => _read(d.id, d.data())));
+      problem = null;
+      notifyListeners();
+    }, onError: _fail);
+  }
+
+  Request _read(String id, Map<String, dynamic> m) {
+    final venue = venues.firstWhere(
+      (v) => v.name == m['venue'],
+      orElse: () => Venue(name: m['venue'], type: m['type'], area: m['area']),
+    );
+    final Request request;
+    if (m['kind'] == 'booking') {
+      request = Booking(
+        number: m['number'],
+        venue: venue,
+        name: m['name'],
+        phone: m['phone'],
+        note: m['note'],
+        time: (m['time'] as Timestamp).toDate(),
+        guests: m['guests'],
+        table: TableSpot(m['table'], m['seats'], m['place']),
+        occasion: m['occasion'],
+      );
+    } else {
+      request = Order(
+        number: m['number'],
+        venue: venue,
+        name: m['name'],
+        phone: m['phone'],
+        note: m['note'],
+        lines: [
+          for (final l in m['lines'] as List)
+            OrderLine(l['name'], l['price'], l['quantity']),
+        ],
+        area: m['deliveryArea'],
+        address: m['address'],
+        fee: m['fee'],
+      );
+    }
+    request.id = id;
+    request.stars = m['stars'] ?? 0;
+    request.status = BookingStatus.values.byName(m['status']);
+    return request;
+  }
+
+  Map<String, Object?> _write(Request r) => {
+        'uid': uid,
+        'created': DateTime.now().millisecondsSinceEpoch,
+        'number': r.number,
+        'venue': r.venue.name,
+        'type': r.venue.type,
+        'area': r.venue.area,
+        'name': r.name,
+        'phone': r.phone,
+        'note': r.note,
+        'status': r.status.name,
+        if (r is Booking) ...{
+          'kind': 'booking',
+          'time': Timestamp.fromDate(r.time),
+          'guests': r.guests,
+          'table': r.table.number,
+          'seats': r.table.seats,
+          'place': r.table.place,
+          'occasion': r.occasion,
+        },
+        if (r is Order) ...{
+          'kind': 'order',
+          'deliveryArea': r.area,
+          'address': r.address,
+          'fee': r.fee,
+          'lines': [
+            for (final l in r.lines)
+              {'name': l.name, 'price': l.price, 'quantity': l.quantity},
+          ],
+        },
+      };
 
   bool isTaken(Venue venue, TableSpot table, DateTime time) =>
-      requests.whereType<Booking>().any((b) =>
-          b.venue == venue &&
-          b.table.number == table.number &&
-          b.time == time &&
-          b.status != BookingStatus.rejected &&
-          b.status != BookingStatus.cancelled);
+      _slots.contains(_slotId(venue, table, time));
 
   void login(User value) {
     user = value;
@@ -133,19 +272,50 @@ class Repository extends ChangeNotifier {
 
   void logout() {
     user = null;
-    requests.clear();
     favorites.clear();
     notifyListeners();
   }
 
-  void add(Request request) {
-    requests.add(request);
-    notifyListeners();
+  /// يرسل الحجز أو الطلب. يعيد رسالة خطأ أو null عند النجاح.
+  Future<String?> add(Request request) async {
+    if (uid == null) await connect();
+    if (uid == null) return 'ما في اتصال. تأكد من الإنترنت وجرّب مرة تانية';
+    final doc = _db.collection('requests').doc();
+    try {
+      // المعاملة تفشل بدون إنترنت ولا تُرسل لاحقاً
+      final taken = await _db.runTransaction<bool>((tx) async {
+        if (request is Booking) {
+          final slot = _db
+              .collection('slots')
+              .doc(_slotId(request.venue, request.table, request.time));
+          if ((await tx.get(slot)).exists) return true;
+          tx.set(slot, {'uid': uid});
+        }
+        tx.set(doc, _write(request));
+        return false;
+      }).timeout(const Duration(seconds: 20));
+      return taken ? 'هالطاولة انحجزت قبل شوي، اختر غيرها' : null;
+    } catch (e) {
+      return 'ما انبعت: $e';
+    }
   }
 
-  void setStatus(Request request, BookingStatus status) {
-    request.status = status;
-    notifyListeners();
+  Future<void> setStatus(Request request, BookingStatus status) async {
+    try {
+      final batch = _db.batch()
+        ..update(_db.collection('requests').doc(request.id),
+            {'status': status.name});
+      if (request is Booking &&
+          (status == BookingStatus.rejected ||
+              status == BookingStatus.cancelled)) {
+        batch.delete(_db
+            .collection('slots')
+            .doc(_slotId(request.venue, request.table, request.time)));
+      }
+      await batch.commit();
+    } catch (e) {
+      _fail(e);
+    }
   }
 
   void addVenue(Venue venue) {

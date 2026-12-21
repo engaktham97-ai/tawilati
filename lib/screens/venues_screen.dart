@@ -58,6 +58,8 @@ class _VenuesScreenState extends State<VenuesScreen> {
       children: [
         Text('أهلاً ${repo.user?.name ?? 'ضيف'}',
             style: const TextStyle(color: muted)),
+        if (repo.problem != null)
+          Text(repo.problem!, style: const TextStyle(color: gold)),
         Text('وين حابب تقعد؟',
             style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: 12),

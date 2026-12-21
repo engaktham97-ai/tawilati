@@ -73,6 +73,7 @@ abstract class Request {
   final String note;
   BookingStatus status = BookingStatus.pending;
   int stars = 0; // تقييم الزبون، صفر يعني لم يقيّم
+  String id = ''; // معرّف المستند في قاعدة البيانات
 
   Request(this.number, this.venue, this.name, this.phone, this.note);
 

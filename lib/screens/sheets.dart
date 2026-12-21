@@ -79,6 +79,7 @@ class _BookingSheetState extends State<BookingSheet> {
   String occasion = 'عادي';
   TableSpot? table;
   String? error;
+  bool sending = false;
   Booking? done;
 
   @override
@@ -107,7 +108,7 @@ class _BookingSheetState extends State<BookingSheet> {
     }
   }
 
-  void submit() {
+  Future<void> submit() async {
     final chosen = table;
     String? problem;
     if (name.text.trim().isEmpty || phone.text.trim().length < 9) {
@@ -132,8 +133,17 @@ class _BookingSheetState extends State<BookingSheet> {
       table: chosen,
       occasion: occasion,
     );
-    widget.repo.add(booking);
-    setState(() => done = booking);
+    setState(() {
+      sending = true;
+      error = null;
+    });
+    final failure = await widget.repo.add(booking);
+    if (!mounted) return;
+    setState(() {
+      sending = false;
+      error = failure;
+      if (failure == null) done = booking;
+    });
   }
 
   Widget form() {
@@ -223,7 +233,9 @@ class _BookingSheetState extends State<BookingSheet> {
         const SizedBox(height: 12),
         field(note, 'ملاحظة (اختياري)'),
         if (error != null) Text(error!, style: _errorStyle),
-        FilledButton(onPressed: submit, child: const Text('أرسل طلب الحجز')),
+        FilledButton(
+            onPressed: sending ? null : submit,
+            child: Text(sending ? 'عم نرسل...' : 'أرسل طلب الحجز')),
       ],
     );
   }
@@ -259,6 +271,7 @@ class _OrderSheetState extends State<OrderSheet> {
   final note = TextEditingController();
   String? area;
   String? error;
+  bool sending = false;
   Order? done;
 
   @override
@@ -270,7 +283,7 @@ class _OrderSheetState extends State<OrderSheet> {
     super.dispose();
   }
 
-  void submit() {
+  Future<void> submit() async {
     final chosen = area;
     if (name.text.trim().isEmpty ||
         phone.text.trim().length < 9 ||
@@ -290,9 +303,18 @@ class _OrderSheetState extends State<OrderSheet> {
       address: address.text.trim(),
       fee: widget.venue.deliveryFees[chosen]!,
     );
-    widget.repo.add(order);
-    widget.onSent();
-    setState(() => done = order);
+    setState(() {
+      sending = true;
+      error = null;
+    });
+    final failure = await widget.repo.add(order);
+    if (failure == null) widget.onSent();
+    if (!mounted) return;
+    setState(() {
+      sending = false;
+      error = failure;
+      if (failure == null) done = order;
+    });
   }
 
   Widget form() {
@@ -333,7 +355,9 @@ class _OrderSheetState extends State<OrderSheet> {
         ]),
         if (error != null) Text(error!, style: _errorStyle),
         const SizedBox(height: 8),
-        FilledButton(onPressed: submit, child: const Text('أرسل الطلب')),
+        FilledButton(
+            onPressed: sending ? null : submit,
+            child: Text(sending ? 'عم نرسل...' : 'أرسل الطلب')),
       ],
     );
   }

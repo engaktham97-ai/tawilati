@@ -1,6 +1,8 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'firebase_options.dart';
 import 'repository.dart';
 import 'screens/bookings_screen.dart';
 import 'screens/account_screen.dart';
@@ -9,7 +11,11 @@ import 'screens/login_screen.dart';
 import 'screens/venues_screen.dart';
 import 'theme.dart';
 
-void main() => runApp(const TawilatiApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: firebaseOptions);
+  runApp(const TawilatiApp());
+}
 
 class TawilatiApp extends StatelessWidget {
   const TawilatiApp({super.key});
@@ -43,6 +49,12 @@ class _RootState extends State<Root> {
   final repo = Repository();
   bool guest = false;
   int index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    repo.connect();
+  }
 
   @override
   void dispose() {

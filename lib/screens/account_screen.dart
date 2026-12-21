@@ -33,14 +33,20 @@ class AccountScreen extends StatelessWidget {
         Text(user?.phone ?? 'لم تسجّل الدخول',
             style: const TextStyle(color: muted)),
         const SizedBox(height: 16),
-        // للتجربة فقط: بالنسخة الحقيقية تظهر لأصحاب الصلاحية
+        if (repo.problem != null)
+          Text(repo.problem!, style: const TextStyle(color: gold)),
         ListTile(
+          leading: const Icon(Icons.badge),
+          title: const Text('معرّف هذا الجهاز'),
+          subtitle: SelectableText(repo.uid ?? 'غير متصل'),
+        ),
+        if (repo.isAdmin) ListTile(
           leading: const Icon(Icons.store),
           title: const Text('شاشة المطعم'),
           onTap: () => push(context, 'طلبات المطعم',
               () => BookingsScreen(repo: repo, forOwner: true)),
         ),
-        ListTile(
+        if (repo.isAdmin) ListTile(
           leading: const Icon(Icons.group),
           title: const Text('المطاعم المشتركة'),
           onTap: () => push(
