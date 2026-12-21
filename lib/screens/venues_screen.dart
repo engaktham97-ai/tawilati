@@ -16,6 +16,7 @@ class VenuesScreen extends StatefulWidget {
 class _VenuesScreenState extends State<VenuesScreen> {
   String query = '';
   String? area;
+  String? type;
 
   @override
   Widget build(BuildContext context) {
@@ -23,6 +24,7 @@ class _VenuesScreenState extends State<VenuesScreen> {
     final list = widget.repo.venues
         .where((v) => v.active)
         .where((v) => area == null || v.area == area)
+        .where((v) => type == null || v.type == type)
         .where((v) => v.name.contains(query.trim()))
         .toList();
 
@@ -47,10 +49,22 @@ class _VenuesScreenState extends State<VenuesScreen> {
         TextFormField(
           initialValue: query,
           decoration:
-              const InputDecoration(hintText: 'ابحث عن مطعم أو كافيه'),
+              const InputDecoration(hintText: 'ابحث عن مطعم أو كافيه أو ملاهي'),
           onChanged: (value) => setState(() => query = value),
         ),
         const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final t in Repository.types)
+              FilterChip(
+                label: Text(t),
+                selected: type == t,
+                selectedColor: brand,
+                onSelected: (on) => setState(() => type = on ? t : null),
+              ),
+          ],
+        ),
         Wrap(
           spacing: 8,
           children: [
@@ -105,7 +119,7 @@ class _VenuesScreenState extends State<VenuesScreen> {
                               VenueScreen(repo: widget.repo, venue: v),
                         ),
                       ),
-                      child: const Text('احجز'),
+                      child: const Text('التفاصيل'),
                     ),
                   ],
                 ),

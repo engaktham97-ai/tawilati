@@ -17,6 +17,7 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
   final phone = TextEditingController();
   String type = 'مطعم';
   String area = Repository.areas.first;
+  bool delivers = false;
   String? error;
 
   @override
@@ -31,11 +32,8 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
       setState(() => error = 'اكتب اسم المكان ورقم من 9 خانات على الأقل');
       return;
     }
-    widget.repo.addVenue(Venue(
-        name: name.text.trim(),
-        type: type,
-        area: area,
-        phone: phone.text.trim()));
+    widget.repo.addVenue(Repository.sample(name.text.trim(), type, area,
+        phone: phone.text.trim(), delivers: delivers));
     name.clear();
     phone.clear();
     setState(() => error = null);
@@ -93,8 +91,13 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
               keyboardType: TextInputType.phone,
               decoration: const InputDecoration(labelText: 'هاتف المطعم')),
           const SizedBox(height: 8),
-          choices(const ['مطعم', 'كافيه'], type, (v) => type = v),
+          choices(Repository.types, type, (v) => type = v),
           choices(Repository.areas, area, (v) => area = v),
+          SwitchListTile(
+            title: const Text('عنده توصيل'),
+            value: delivers,
+            onChanged: (v) => setState(() => delivers = v),
+          ),
           if (error != null)
             Text(error!, style: const TextStyle(color: Color(0xFFFF9D80))),
           const SizedBox(height: 8),

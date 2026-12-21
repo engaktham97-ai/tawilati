@@ -73,3 +73,50 @@ class Picture extends StatelessWidget {
     );
   }
 }
+
+/// صورة مؤقتة للصنف أو العرض.
+class ItemPicture extends StatelessWidget {
+  final String type;
+  const ItemPicture(this.type, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = type == 'كافيه'
+        ? Icons.local_cafe
+        : type == 'ملاهي'
+            ? Icons.nightlife
+            : Icons.restaurant;
+    return Container(
+      width: 64,
+      height: 64,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        gradient: const RadialGradient(colors: [Color(0xFF6B3316), bg]),
+      ),
+      child: Icon(icon, color: gold),
+    );
+  }
+}
+
+class DetailRows extends StatelessWidget {
+  final List<List<String>> rows;
+  const DetailRows(this.rows, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(r[0], style: const TextStyle(color: muted)),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(r[1], textAlign: TextAlign.end)),
+                ],
+              ),
+            ),
+        ],
+      );
+}

@@ -85,7 +85,7 @@ class _RootState extends State<Root> {
             destinations: const [
               NavigationDestination(
                   icon: Icon(Icons.restaurant), label: 'المطاعم'),
-              NavigationDestination(icon: Icon(Icons.event), label: 'حجوزاتي'),
+              NavigationDestination(icon: Icon(Icons.event), label: 'طلباتي'),
               NavigationDestination(icon: Icon(Icons.store), label: 'للمطعم'),
               NavigationDestination(
                   icon: Icon(Icons.group), label: 'المشتركين'),

@@ -1,0 +1,344 @@
+import 'package:flutter/material.dart';
+
+import '../models.dart';
+import '../repository.dart';
+import '../theme.dart';
+
+const _errorStyle = TextStyle(color: Color(0xFFFF9D80));
+
+class Receipt extends StatelessWidget {
+  final Request request;
+  const Receipt(this.request, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('${request.title} رقم ${request.number}',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge),
+          const Divider(color: line),
+          DetailRows([
+            ['المكان', request.venue.name],
+            ['الاسم', request.name],
+            ['الهاتف', request.phone],
+            ...request.details,
+            if (request.note.isNotEmpty) ['ملاحظة', request.note],
+          ]),
+          const Divider(color: line),
+          Text(request.status.label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: gold)),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('تمام'),
+          ),
+        ],
+      );
+}
+
+Widget sheetBody(BuildContext context, Widget child) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: child,
+      ),
+    );
+
+Widget field(TextEditingController controller, String label,
+        {TextInputType? keyboard}) =>
+    Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextField(
+        controller: controller,
+        keyboardType: keyboard,
+        decoration: InputDecoration(labelText: label),
+      ),
+    );
+
+class BookingSheet extends StatefulWidget {
+  final Repository repo;
+  final Venue venue;
+  const BookingSheet({super.key, required this.repo, required this.venue});
+
+  @override
+  State<BookingSheet> createState() => _BookingSheetState();
+}
+
+class _BookingSheetState extends State<BookingSheet> {
+  late final name = TextEditingController(text: widget.repo.user?.name);
+  late final phone = TextEditingController(text: widget.repo.user?.phone);
+  final note = TextEditingController();
+  DateTime date = DateTime.now().add(const Duration(days: 1));
+  int hour = 20;
+  int guests = 2;
+  String occasion = 'عادي';
+  TableSpot? table;
+  String? error;
+  Booking? done;
+
+  @override
+  void dispose() {
+    name.dispose();
+    phone.dispose();
+    note.dispose();
+    super.dispose();
+  }
+
+  DateTime get time => DateTime(date.year, date.month, date.day, hour);
+
+  Future<void> pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: date,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 30)),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        date = picked;
+        table = null;
+      });
+    }
+  }
+
+  void submit() {
+    final chosen = table;
+    String? problem;
+    if (name.text.trim().isEmpty || phone.text.trim().length < 9) {
+      problem = 'اكتب الاسم ورقم هاتف صحيح';
+    } else if (!time.isAfter(DateTime.now())) {
+      problem = 'اختر وقتاً قادماً';
+    } else if (chosen == null) {
+      problem = 'اختر طاولة';
+    }
+    if (problem != null || chosen == null) {
+      setState(() => error = problem);
+      return;
+    }
+    final booking = Booking(
+      number: widget.repo.nextNumber,
+      venue: widget.venue,
+      name: name.text.trim(),
+      phone: phone.text.trim(),
+      note: note.text.trim(),
+      time: time,
+      guests: guests,
+      table: chosen,
+      occasion: occasion,
+    );
+    widget.repo.add(booking);
+    setState(() => done = booking);
+  }
+
+  Widget form() {
+    final free = widget.venue.tables
+        .where((t) => t.seats >= guests)
+        .where((t) => !widget.repo.isTaken(widget.venue, t, time))
+        .toList();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('حجز في ${widget.venue.name}',
+            style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 12),
+        field(name, 'الاسم'),
+        field(phone, 'رقم الهاتف', keyboard: TextInputType.phone),
+        OutlinedButton(
+            onPressed: pickDate, child: Text('التاريخ: ${formatDate(date)}')),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final h in const [13, 14, 15, 18, 19, 20, 21, 22])
+              ChoiceChip(
+                label: Text('$h:00'),
+                selected: hour == h,
+                selectedColor: brand,
+                onSelected: (_) => setState(() {
+                  hour = h;
+                  table = null;
+                }),
+              ),
+          ],
+        ),
+        Row(
+          children: [
+            const Text('عدد الأشخاص'),
+            IconButton(
+              onPressed: guests > 1
+                  ? () => setState(() {
+                        guests--;
+                        table = null;
+                      })
+                  : null,
+              icon: const Icon(Icons.remove_circle_outline),
+            ),
+            Text('$guests'),
+            IconButton(
+              onPressed: guests < 10
+                  ? () => setState(() {
+                        guests++;
+                        table = null;
+                      })
+                  : null,
+              icon: const Icon(Icons.add_circle_outline),
+            ),
+          ],
+        ),
+        const Text('الطاولات المتاحة'),
+        if (free.isEmpty) const Text('لا توجد طاولة متاحة بهذا الوقت'),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final t in free)
+              ChoiceChip(
+                label: Text('${t.number} - ${t.place} (${t.seats})'),
+                selected: table == t,
+                selectedColor: brand,
+                onSelected: (_) => setState(() => table = t),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        const Text('المناسبة'),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final o in const ['عادي', 'عيد ميلاد', 'عائلية', 'عمل'])
+              ChoiceChip(
+                label: Text(o),
+                selected: occasion == o,
+                selectedColor: brand,
+                onSelected: (_) => setState(() => occasion = o),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        field(note, 'ملاحظة (اختياري)'),
+        if (error != null) Text(error!, style: _errorStyle),
+        FilledButton(onPressed: submit, child: const Text('أرسل طلب الحجز')),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final booking = done;
+    return sheetBody(context, booking == null ? form() : Receipt(booking));
+  }
+}
+
+class OrderSheet extends StatefulWidget {
+  final Repository repo;
+  final Venue venue;
+  final List<OrderLine> lines;
+  final VoidCallback onSent;
+  const OrderSheet({
+    super.key,
+    required this.repo,
+    required this.venue,
+    required this.lines,
+    required this.onSent,
+  });
+
+  @override
+  State<OrderSheet> createState() => _OrderSheetState();
+}
+
+class _OrderSheetState extends State<OrderSheet> {
+  late final name = TextEditingController(text: widget.repo.user?.name);
+  late final phone = TextEditingController(text: widget.repo.user?.phone);
+  final address = TextEditingController();
+  final note = TextEditingController();
+  String? area;
+  String? error;
+  Order? done;
+
+  @override
+  void dispose() {
+    name.dispose();
+    phone.dispose();
+    address.dispose();
+    note.dispose();
+    super.dispose();
+  }
+
+  void submit() {
+    final chosen = area;
+    if (name.text.trim().isEmpty ||
+        phone.text.trim().length < 9 ||
+        address.text.trim().isEmpty ||
+        chosen == null) {
+      setState(() => error = 'عبّي الاسم والهاتف والمنطقة والعنوان');
+      return;
+    }
+    final order = Order(
+      number: widget.repo.nextNumber,
+      venue: widget.venue,
+      name: name.text.trim(),
+      phone: phone.text.trim(),
+      note: note.text.trim(),
+      lines: widget.lines,
+      area: chosen,
+      address: address.text.trim(),
+      fee: widget.venue.deliveryFees[chosen]!,
+    );
+    widget.repo.add(order);
+    widget.onSent();
+    setState(() => done = order);
+  }
+
+  Widget form() {
+    final subtotal = widget.lines.fold<int>(0, (sum, l) => sum + l.total);
+    final fee = widget.venue.deliveryFees[area] ?? 0;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('طلب توصيل من ${widget.venue.name}',
+            style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 12),
+        field(name, 'الاسم'),
+        field(phone, 'رقم الهاتف', keyboard: TextInputType.phone),
+        const Text('منطقة التوصيل'),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final e in widget.venue.deliveryFees.entries)
+              ChoiceChip(
+                label: Text('${e.key} (${money(e.value)})'),
+                selected: area == e.key,
+                selectedColor: brand,
+                onSelected: (_) => setState(() => area = e.key),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        field(address, 'العنوان بالتفصيل'),
+        field(note, 'ملاحظة (اختياري)'),
+        DetailRows([
+          for (final l in widget.lines)
+            ['${l.quantity} × ${l.name}', money(l.total)],
+          ['المجموع', money(subtotal)],
+          ['التوصيل', area == null ? 'اختر المنطقة' : money(fee)],
+          ['الإجمالي', money(subtotal + fee)],
+          ['الدفع', 'نقداً عند الاستلام'],
+        ]),
+        if (error != null) Text(error!, style: _errorStyle),
+        const SizedBox(height: 8),
+        FilledButton(onPressed: submit, child: const Text('أرسل الطلب')),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final order = done;
+    return sheetBody(context, order == null ? form() : Receipt(order));
+  }
+}

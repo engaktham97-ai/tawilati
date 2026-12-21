@@ -11,16 +11,16 @@ class BookingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (repo.bookings.isEmpty) {
-      return const Center(child: Text('لا توجد حجوزات بعد'));
+    if (repo.requests.isEmpty) {
+      return const Center(child: Text('لا توجد حجوزات أو طلبات بعد'));
     }
     return ListView(
       padding: const EdgeInsets.all(16),
-      children: [for (final b in repo.bookings.reversed) card(b)],
+      children: [for (final r in repo.requests.reversed) card(r)],
     );
   }
 
-  Widget card(Booking b) {
+  Widget card(Request r) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
@@ -28,21 +28,24 @@ class BookingsScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(b.venue.name,
+          Text('${r.title} رقم ${r.number} - ${r.venue.name}',
               style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text(
-              '${formatDate(b.time)} - ${b.time.hour}:00 - ${b.guests} أشخاص'),
-          if (forOwner) Text('${b.name} - ${b.phone}'),
-          Text(b.status.label, style: const TextStyle(color: gold)),
-          if (forOwner && b.status == BookingStatus.pending) ...[
+          const SizedBox(height: 6),
+          DetailRows([
+            if (forOwner) ['الزبون', '${r.name} - ${r.phone}'],
+            ...r.details,
+            if (r.note.isNotEmpty) ['ملاحظة', r.note],
+          ]),
+          Text(r.status.label, style: const TextStyle(color: gold)),
+          if (forOwner && r.status == BookingStatus.pending) ...[
             const SizedBox(height: 8),
             FilledButton(
-              onPressed: () => repo.setStatus(b, BookingStatus.confirmed),
+              onPressed: () => repo.setStatus(r, BookingStatus.confirmed),
               child: const Text('تأكيد'),
             ),
             const SizedBox(height: 8),
             OutlinedButton(
-              onPressed: () => repo.setStatus(b, BookingStatus.rejected),
+              onPressed: () => repo.setStatus(r, BookingStatus.rejected),
               child: const Text('رفض'),
             ),
           ],
