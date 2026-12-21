@@ -54,10 +54,10 @@ class _LoginScreenState extends State<LoginScreen> {
           children: [
             const SizedBox(height: 24),
             const Center(
-              child: SizedBox(width: 110, height: 110, child: Picture('ط')),
+              child: SizedBox(width: 110, height: 110, child: Picture('B')),
             ),
             const SizedBox(height: 12),
-            Text('طاولتي',
+            Text('Booking Advisor',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.headlineMedium),
             const Text('احجز طاولتك بالمطعم أو الكافيه بثواني',

@@ -17,7 +17,7 @@ class TawilatiApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'طاولتي',
+      title: 'Booking Advisor',
       debugShowCheckedModeBanner: false,
       theme: appTheme(),
       locale: const Locale('ar'),
