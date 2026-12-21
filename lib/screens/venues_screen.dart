@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../repository.dart';
 import '../theme.dart';
-import 'venue_screen.dart';
+import 'venue_card.dart';
 
 class VenuesScreen extends StatefulWidget {
   final Repository repo;
-  final VoidCallback onLeave;
-  const VenuesScreen({super.key, required this.repo, required this.onLeave});
+  const VenuesScreen({super.key, required this.repo});
 
   @override
   State<VenuesScreen> createState() => _VenuesScreenState();
@@ -18,41 +17,74 @@ class _VenuesScreenState extends State<VenuesScreen> {
   String? area;
   String? type;
 
+  Future<void> pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: widget.repo.date,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 30)),
+    );
+    if (picked != null) widget.repo.search(newDate: picked);
+  }
+
+  Widget picker(List<int> values, int value, String Function(int) label,
+          ValueChanged<int?> onChanged) =>
+      DropdownButton<int>(
+        value: value,
+        underline: const SizedBox(),
+        dropdownColor: bg2,
+        items: [
+          for (final v in values)
+            DropdownMenuItem(value: v, child: Text(label(v))),
+        ],
+        onChanged: onChanged,
+      );
+
   @override
   Widget build(BuildContext context) {
-    final user = widget.repo.user;
-    final list = widget.repo.venues
+    final repo = widget.repo;
+    final list = repo.venues
         .where((v) => v.active)
         .where((v) => area == null || v.area == area)
         .where((v) => type == null || v.type == type)
-        .where((v) => v.name.contains(query.trim()))
+        .where((v) =>
+            v.name.contains(query.trim()) ||
+            v.menu.any((i) => i.name.contains(query.trim())))
         .toList();
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text('أهلاً ${user?.name ?? 'ضيف'}',
-                  style: const TextStyle(color: muted)),
-            ),
-            TextButton(
-              onPressed: widget.onLeave,
-              child: Text(user == null ? 'تسجيل الدخول' : 'خروج'),
-            ),
-          ],
-        ),
-        Text('احجز طاولتك بثواني',
+        Text('أهلاً ${repo.user?.name ?? 'ضيف'}',
+            style: const TextStyle(color: muted)),
+        Text('وين حابب تقعد؟',
             style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: cardBox(),
+          child: Wrap(
+            spacing: 14,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              picker(List.generate(10, (i) => i + 1), repo.guests,
+                  (v) => '$v أشخاص', (v) => repo.search(newGuests: v)),
+              TextButton(
+                  onPressed: pickDate, child: Text(formatDay(repo.date))),
+              picker(Repository.hours, repo.hour, (v) => '$v:00',
+                  (v) => repo.search(newHour: v)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
         TextFormField(
           initialValue: query,
-          decoration:
-              const InputDecoration(hintText: 'ابحث عن مطعم أو كافيه أو ملاهي'),
+          decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search), hintText: 'مكان أو صنف'),
           onChanged: (value) => setState(() => query = value),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           children: [
@@ -63,70 +95,21 @@ class _VenuesScreenState extends State<VenuesScreen> {
                 selectedColor: brand,
                 onSelected: (on) => setState(() => type = on ? t : null),
               ),
-          ],
-        ),
-        Wrap(
-          spacing: 8,
-          children: [
-            ChoiceChip(
-              label: const Text('الكل'),
-              selected: area == null,
-              selectedColor: brand,
-              onSelected: (_) => setState(() => area = null),
-            ),
             for (final a in Repository.areas)
-              ChoiceChip(
+              FilterChip(
                 label: Text(a),
                 selected: area == a,
                 selectedColor: brand,
-                onSelected: (_) => setState(() => area = a),
+                onSelected: (on) => setState(() => area = on ? a : null),
               ),
           ],
         ),
         const SizedBox(height: 12),
         if (list.isEmpty) const Center(child: Text('لا توجد نتائج')),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 0.62,
-          children: [
-            for (final v in list)
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: cardBox(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                          width: double.infinity, child: Picture(v.name)),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(v.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
-                    Text('${v.type} - ${v.area}',
-                        style: const TextStyle(color: muted, fontSize: 12)),
-                    const SizedBox(height: 6),
-                    FilledButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              VenueScreen(repo: widget.repo, venue: v),
-                        ),
-                      ),
-                      child: const Text('التفاصيل'),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
+        for (final v in list) VenueCard(repo: repo, venue: v),
       ],
     );
   }
 }
+
+String formatDay(DateTime t) => '${t.day}/${t.month}';

@@ -47,7 +47,7 @@ class Venue {
   });
 }
 
-enum BookingStatus { pending, confirmed, rejected }
+enum BookingStatus { pending, confirmed, rejected, cancelled }
 
 extension BookingStatusLabel on BookingStatus {
   String get label {
@@ -58,6 +58,8 @@ extension BookingStatusLabel on BookingStatus {
         return 'مؤكد';
       case BookingStatus.rejected:
         return 'مرفوض';
+      case BookingStatus.cancelled:
+        return 'ملغى';
     }
   }
 }
@@ -70,6 +72,7 @@ abstract class Request {
   final String phone;
   final String note;
   BookingStatus status = BookingStatus.pending;
+  int stars = 0; // تقييم الزبون، صفر يعني لم يقيّم
 
   Request(this.number, this.venue, this.name, this.phone, this.note);
 

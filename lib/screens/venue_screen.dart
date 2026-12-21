@@ -9,7 +9,9 @@ import 'sheets.dart';
 class VenueScreen extends StatefulWidget {
   final Repository repo;
   final Venue venue;
-  const VenueScreen({super.key, required this.repo, required this.venue});
+  final int? initialHour;
+  const VenueScreen(
+      {super.key, required this.repo, required this.venue, this.initialHour});
 
   @override
   State<VenueScreen> createState() => _VenueScreenState();
@@ -17,7 +19,54 @@ class VenueScreen extends StatefulWidget {
 
 class _VenueScreenState extends State<VenueScreen> {
   final Map<String, OrderLine> cart = {};
-  int hour = 20;
+  late int hour = widget.initialHour ?? widget.repo.hour;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialHour != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => book());
+    }
+  }
+
+  Future<void> book() => open(BookingSheet(
+      repo: widget.repo, venue: widget.venue, initialHour: hour));
+
+  Widget overviewTab() => ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          SizedBox(height: 170, child: Picture(widget.venue.name)),
+          const SizedBox(height: 12),
+          Text(widget.repo.rating(widget.venue),
+              style: const TextStyle(color: gold)),
+          const SizedBox(height: 8),
+          Text('أوقات متاحة لـ ${widget.repo.guests} أشخاص يوم ${formatDate(widget.repo.date)}'),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final h in widget.repo.freeHours(widget.venue))
+                ActionChip(
+                  label: Text('$h:00'),
+                  backgroundColor: brand,
+                  onPressed: () {
+                    hour = h;
+                    book();
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          DetailRows([
+            ['النوع', widget.venue.type],
+            ['المنطقة', widget.venue.area],
+            ['الدوام', '12:00 - 23:00'],
+            if (widget.venue.phone.isNotEmpty) ['الهاتف', widget.venue.phone],
+            if (!delivers) ['التوصيل', 'لا يوجد'],
+            for (final e in widget.venue.deliveryFees.entries)
+              ['التوصيل إلى ${e.key}', money(e.value)],
+          ]),
+        ],
+      );
 
   bool get delivers => widget.venue.deliveryFees.isNotEmpty;
 
@@ -161,20 +210,15 @@ class _VenueScreenState extends State<VenueScreen> {
   Widget build(BuildContext context) {
     final venue = widget.venue;
     final total = cart.values.fold<int>(0, (sum, l) => sum + l.total);
-    final feeText = delivers
-        ? venue.deliveryFees.entries
-            .map((e) => '${e.key}: ${money(e.value)}')
-            .join(' · ')
-        : 'لا يوجد توصيل';
-
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: Text(venue.name),
           backgroundColor: bg,
           bottom: const TabBar(
             tabs: [
+              Tab(text: 'نظرة عامة'),
               Tab(text: 'المينيو'),
               Tab(text: 'العروض'),
               Tab(text: 'الطاولات'),
@@ -183,16 +227,9 @@ class _VenueScreenState extends State<VenueScreen> {
         ),
         body: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text(
-                '${venue.type} - ${venue.area} · الدوام 12:00 - 23:00\nالتوصيل: $feeText',
-                style: const TextStyle(color: muted, fontSize: 12),
-              ),
-            ),
             Expanded(
               child: TabBarView(
-                children: [menuTab(), offersTab(), tablesTab()],
+                children: [overviewTab(), menuTab(), offersTab(), tablesTab()],
               ),
             ),
           ],
@@ -216,8 +253,7 @@ class _VenueScreenState extends State<VenueScreen> {
                   const SizedBox(height: 8),
                 ],
                 OutlinedButton(
-                  onPressed: () =>
-                      open(BookingSheet(repo: widget.repo, venue: venue)),
+                  onPressed: book,
                   child: const Text('احجز طاولة'),
                 ),
               ],

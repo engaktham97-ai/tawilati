@@ -37,6 +37,24 @@ class BookingsScreen extends StatelessWidget {
             if (r.note.isNotEmpty) ['ملاحظة', r.note],
           ]),
           Text(r.status.label, style: const TextStyle(color: gold)),
+          if (!forOwner && r.status == BookingStatus.pending)
+            TextButton(
+              onPressed: () => repo.setStatus(r, BookingStatus.cancelled),
+              child: const Text('إلغاء'),
+            ),
+          if (!forOwner && r.status == BookingStatus.confirmed)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text('قيّم:'),
+                for (var i = 1; i <= 5; i++)
+                  IconButton(
+                    onPressed: () => repo.rate(r, i),
+                    icon: Icon(i <= r.stars ? Icons.star : Icons.star_border,
+                        color: gold),
+                  ),
+              ],
+            ),
           if (forOwner && r.status == BookingStatus.pending) ...[
             const SizedBox(height: 8),
             FilledButton(

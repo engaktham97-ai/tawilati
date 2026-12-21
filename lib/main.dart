@@ -3,8 +3,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'repository.dart';
 import 'screens/bookings_screen.dart';
+import 'screens/account_screen.dart';
+import 'screens/favorites_screen.dart';
 import 'screens/login_screen.dart';
-import 'screens/subscribers_screen.dart';
 import 'screens/venues_screen.dart';
 import 'theme.dart';
 
@@ -69,11 +70,10 @@ class _RootState extends State<Root> {
           );
         }
         final pages = [
-          VenuesScreen(repo: repo, onLeave: leave),
+          VenuesScreen(repo: repo),
           BookingsScreen(repo: repo, forOwner: false),
-          // تبويبا المطعم والمشتركين ظاهران للجميع للتجربة فقط
-          BookingsScreen(repo: repo, forOwner: true),
-          SubscribersScreen(repo: repo),
+          FavoritesScreen(repo: repo),
+          AccountScreen(repo: repo, onLeave: leave),
         ];
         return Scaffold(
           body: SafeArea(child: pages[index]),
@@ -83,12 +83,11 @@ class _RootState extends State<Root> {
             selectedIndex: index,
             onDestinationSelected: (i) => setState(() => index = i),
             destinations: const [
+              NavigationDestination(icon: Icon(Icons.home), label: 'الرئيسية'),
+              NavigationDestination(icon: Icon(Icons.event), label: 'حجوزاتي'),
               NavigationDestination(
-                  icon: Icon(Icons.restaurant), label: 'المطاعم'),
-              NavigationDestination(icon: Icon(Icons.event), label: 'طلباتي'),
-              NavigationDestination(icon: Icon(Icons.store), label: 'للمطعم'),
-              NavigationDestination(
-                  icon: Icon(Icons.group), label: 'المشتركين'),
+                  icon: Icon(Icons.favorite), label: 'المفضلة'),
+              NavigationDestination(icon: Icon(Icons.person), label: 'حسابي'),
             ],
           ),
         );

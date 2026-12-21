@@ -61,7 +61,9 @@ Widget field(TextEditingController controller, String label,
 class BookingSheet extends StatefulWidget {
   final Repository repo;
   final Venue venue;
-  const BookingSheet({super.key, required this.repo, required this.venue});
+  final int? initialHour;
+  const BookingSheet(
+      {super.key, required this.repo, required this.venue, this.initialHour});
 
   @override
   State<BookingSheet> createState() => _BookingSheetState();
@@ -71,9 +73,9 @@ class _BookingSheetState extends State<BookingSheet> {
   late final name = TextEditingController(text: widget.repo.user?.name);
   late final phone = TextEditingController(text: widget.repo.user?.phone);
   final note = TextEditingController();
-  DateTime date = DateTime.now().add(const Duration(days: 1));
-  int hour = 20;
-  int guests = 2;
+  late DateTime date = widget.repo.date;
+  late int hour = widget.initialHour ?? widget.repo.hour;
+  late int guests = widget.repo.guests;
   String occasion = 'عادي';
   TableSpot? table;
   String? error;

@@ -70,6 +70,51 @@ class Repository extends ChangeNotifier {
   /// الحجوزات والطلبات معاً بترتيب إرسالها.
   final List<Request> requests = [];
   User? user;
+  final Set<Venue> favorites = {};
+
+  // معايير البحث في الصفحة الرئيسية
+  DateTime date = DateTime.now().add(const Duration(days: 1));
+  int hour = 20;
+  int guests = 2;
+
+  static const hours = [13, 14, 15, 18, 19, 20, 21, 22];
+
+  void search({DateTime? newDate, int? newHour, int? newGuests}) {
+    date = newDate ?? date;
+    hour = newHour ?? hour;
+    guests = newGuests ?? guests;
+    notifyListeners();
+  }
+
+  /// أقرب ثلاث ساعات فيها طاولة تكفي العدد المطلوب.
+  List<int> freeHours(Venue venue) {
+    final list = hours.where((h) {
+      final time = DateTime(date.year, date.month, date.day, h);
+      return time.isAfter(DateTime.now()) &&
+          venue.tables.any(
+              (t) => t.seats >= guests && !isTaken(venue, t, time));
+    }).toList()
+      ..sort((a, b) => (a - hour).abs().compareTo((b - hour).abs()));
+    return list.take(3).toList()..sort();
+  }
+
+  void toggleFavorite(Venue venue) {
+    if (!favorites.remove(venue)) favorites.add(venue);
+    notifyListeners();
+  }
+
+  void rate(Request request, int stars) {
+    request.stars = stars;
+    notifyListeners();
+  }
+
+  String rating(Venue venue) {
+    final rated =
+        requests.where((r) => r.venue == venue && r.stars > 0).toList();
+    if (rated.isEmpty) return 'جديد';
+    final sum = rated.fold<int>(0, (total, r) => total + r.stars);
+    return '★ ${(sum / rated.length).toStringAsFixed(1)} (${rated.length})';
+  }
 
   int get nextNumber => 1001 + requests.length;
 
@@ -78,7 +123,8 @@ class Repository extends ChangeNotifier {
           b.venue == venue &&
           b.table.number == table.number &&
           b.time == time &&
-          b.status != BookingStatus.rejected);
+          b.status != BookingStatus.rejected &&
+          b.status != BookingStatus.cancelled);
 
   void login(User value) {
     user = value;
@@ -88,6 +134,7 @@ class Repository extends ChangeNotifier {
   void logout() {
     user = null;
     requests.clear();
+    favorites.clear();
     notifyListeners();
   }
 
