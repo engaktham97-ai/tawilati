@@ -22,6 +22,15 @@ jobs:
       - run: sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
       - run: rm -rf test
       - run: flutter pub get
+      # أداة lintVital تنهار على مكتبات Firebase، لذلك نوقفها
+      - name: Disable release lint
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/nolint.gradle <<'G'
+          allprojects {
+            tasks.configureEach { if (name.startsWith('lintVital')) enabled = false }
+          }
+          G
       - run: flutter build apk --release
       - run: cp build/app/outputs/flutter-apk/app-release.apk tawilati.apk
       - run: gh release create "build-${{ github.run_number }}" tawilati.apk --title "نسخة ${{ github.run_number }}" --notes "نسخة تجريبية"
