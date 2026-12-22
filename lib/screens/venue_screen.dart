@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../repository.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import 'login_screen.dart';
 import 'sheets.dart';
 
@@ -35,7 +36,7 @@ class _VenueScreenState extends State<VenueScreen> {
   Widget overviewTab() => ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          SizedBox(height: 200, child: Picture(widget.venue.name)),
+          SizedBox(height: 200, child: heroPicture(widget.venue.name)),
           const SizedBox(height: 12),
           Text(widget.repo.rating(widget.venue),
               style: const TextStyle(color: gold)),
@@ -109,9 +110,14 @@ class _VenueScreenState extends State<VenueScreen> {
             icon: const Icon(Icons.remove_circle_outline),
           ),
           Text('${cart[name]?.quantity ?? 0}'),
-          IconButton(
-            onPressed: () => change(name, price, 1),
-            icon: const Icon(Icons.add_circle, color: gold),
+          Builder(
+            builder: (button) => IconButton(
+              onPressed: () {
+                flyToCart(button);
+                change(name, price, 1);
+              },
+              icon: const Icon(Icons.add_circle, color: gold),
+            ),
           ),
         ],
       );
@@ -140,11 +146,25 @@ class _VenueScreenState extends State<VenueScreen> {
         ),
       );
 
+  void surprise() {
+    final items = widget.venue.menu
+        .where((i) => i.available && i.category != 'أراكيل')
+        .toList();
+    if (items.isEmpty) return;
+    showDialog<void>(context: context, builder: (_) => SurpriseDialog(items));
+  }
+
   Widget menuTab() {
     final categories = widget.venue.menu.map((i) => i.category).toSet();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        OutlinedButton.icon(
+          onPressed: surprise,
+          icon: const Icon(Icons.casino, color: gold),
+          label: const Text('ما بتعرف شو تطلب؟'),
+        ),
+        const SizedBox(height: 12),
         for (final c in categories) ...[
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -199,16 +219,15 @@ class _VenueScreenState extends State<VenueScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        for (final t in widget.venue.tables)
-          ListTile(
-            leading: const Icon(Icons.table_restaurant),
-            title: Text('طاولة ${t.number} - ${t.place}'),
-            subtitle: Text('${t.seats} أشخاص'),
-            trailing: Text(
-              widget.repo.isTaken(widget.venue, t, time) ? 'محجوزة' : 'متاحة',
-              style: const TextStyle(color: gold),
-            ),
-          ),
+        TableMap(
+          tables: widget.venue.tables,
+          free: widget.venue.tables
+              .where((t) => !widget.repo.isTaken(widget.venue, t, time))
+              .toList(),
+        ),
+        const SizedBox(height: 8),
+        const Text('الملوّنة متاحة، والرمادية محجوزة',
+            textAlign: TextAlign.center, style: TextStyle(color: muted)),
       ],
     );
   }
@@ -225,13 +244,9 @@ class _VenueScreenState extends State<VenueScreen> {
           actions: [
             ListenableBuilder(
               listenable: widget.repo,
-              builder: (_, __) => IconButton(
+              builder: (_, __) => HeartButton(
+                on: widget.repo.favorites.contains(venue),
                 onPressed: () => widget.repo.toggleFavorite(venue),
-                icon: Icon(
-                    widget.repo.favorites.contains(venue)
-                        ? Icons.favorite
-                        : Icons.favorite_border,
-                    color: gold),
               ),
             ),
           ],

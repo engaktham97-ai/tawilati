@@ -11,6 +11,7 @@ import 'screens/login_screen.dart';
 import 'screens/onboarding.dart';
 import 'screens/venues_screen.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,6 +51,7 @@ class _RootState extends State<Root> {
   final repo = Repository();
   bool guest = false;
   bool welcomed = false;
+  bool splashDone = false;
   bool areaDone = false;
   int index = 0;
 
@@ -79,6 +81,9 @@ class _RootState extends State<Root> {
     return ListenableBuilder(
       listenable: repo,
       builder: (context, _) {
+        if (!splashDone) {
+          return SplashScreen(onDone: () => setState(() => splashDone = true));
+        }
         if (!welcomed) {
           return WelcomeScreen(
               onStart: () => setState(() => welcomed = true));

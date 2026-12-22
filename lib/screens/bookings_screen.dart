@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../repository.dart';
 import '../theme.dart';
+import '../widgets.dart';
 
 class BookingsScreen extends StatelessWidget {
   final Repository repo;
@@ -36,6 +37,10 @@ class BookingsScreen extends StatelessWidget {
             ...r.details,
             if (r.note.isNotEmpty) ['ملاحظة', r.note],
           ]),
+          if (r is Order &&
+              r.status != BookingStatus.rejected &&
+              r.status != BookingStatus.cancelled)
+            OrderTimeline(r.status),
           Text(r.status.label, style: const TextStyle(color: gold)),
           if (!forOwner && r.status == BookingStatus.pending)
             TextButton(

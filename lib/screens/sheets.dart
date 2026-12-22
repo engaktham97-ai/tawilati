@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../repository.dart';
 import '../theme.dart';
+import '../widgets.dart';
 
 const _errorStyle = TextStyle(color: Color(0xFFFF9D80));
 
@@ -11,10 +12,21 @@ class Receipt extends StatelessWidget {
   const Receipt(this.request, {super.key});
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => TweenAnimationBuilder<Offset>(
+        tween: Tween(begin: const Offset(0, 0.4), end: Offset.zero),
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeOutCubic,
+        builder: (_, offset, child) =>
+            FractionalTranslation(translation: offset, child: child),
+        child: paper(context),
+      );
+
+  Widget paper(BuildContext context) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const CheckMark(),
+          const SizedBox(height: 12),
           Text('${request.title} رقم ${request.number}',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge),
@@ -204,17 +216,12 @@ class _BookingSheetState extends State<BookingSheet> {
         ),
         const Text('الطاولات المتاحة'),
         if (free.isEmpty) const Text('لا توجد طاولة متاحة بهذا الوقت'),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final t in free)
-              ChoiceChip(
-                label: Text('${t.number} - ${t.place} (${t.seats})'),
-                selected: table == t,
-                selectedColor: brand,
-                onSelected: (_) => setState(() => table = t),
-              ),
-          ],
+        const SizedBox(height: 8),
+        TableMap(
+          tables: widget.venue.tables,
+          free: free,
+          selected: table,
+          onPick: (t) => setState(() => table = t),
         ),
         const SizedBox(height: 12),
         const Text('المناسبة'),
@@ -236,6 +243,7 @@ class _BookingSheetState extends State<BookingSheet> {
         FilledButton(
             onPressed: sending ? null : submit,
             child: Text(sending ? 'عم نرسل...' : 'أرسل طلب الحجز')),
+        if (sending) const CoffeeLoader(),
       ],
     );
   }
@@ -396,6 +404,7 @@ class _OrderSheetState extends State<OrderSheet> {
         FilledButton(
             onPressed: sending ? null : submit,
             child: Text(sending ? 'عم نرسل...' : 'أرسل الطلب')),
+        if (sending) const CoffeeLoader(),
       ],
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../repository.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import 'venue_screen.dart';
 
 class VenueCard extends StatelessWidget {
@@ -31,7 +32,7 @@ class VenueCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(height: 140, child: Picture(venue.name)),
+              SizedBox(height: 140, child: heroPicture(venue.name)),
               Row(
                 children: [
                   Expanded(
@@ -39,13 +40,9 @@ class VenueCard extends StatelessWidget {
                         style: const TextStyle(
                             fontSize: 17, fontWeight: FontWeight.bold)),
                   ),
-                  IconButton(
+                  HeartButton(
+                    on: repo.favorites.contains(venue),
                     onPressed: () => repo.toggleFavorite(venue),
-                    icon: Icon(
-                        repo.favorites.contains(venue)
-                            ? Icons.favorite
-                            : Icons.favorite_border,
-                        color: gold),
                   ),
                 ],
               ),

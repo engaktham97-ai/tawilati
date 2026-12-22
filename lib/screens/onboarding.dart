@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../repository.dart';
 import '../theme.dart';
+import '../widgets.dart';
 
 class WelcomeScreen extends StatelessWidget {
   final VoidCallback onStart;
@@ -51,7 +52,7 @@ class _AreaScreenState extends State<AreaScreen> {
 
   Future<void> choose(String area) async {
     setState(() => loading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 900));
+    await Future<void>.delayed(const Duration(milliseconds: 1600));
     if (!mounted) return;
     widget.repo.chooseArea(area);
     widget.onDone();
@@ -67,7 +68,7 @@ class _AreaScreenState extends State<AreaScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        CircularProgressIndicator(),
+                        CoffeeLoader(size: 130),
                         SizedBox(height: 16),
                         Text('عم نجهّز أماكنك...'),
                       ],

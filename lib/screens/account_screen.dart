@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../models.dart';
 import '../repository.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import 'bookings_screen.dart';
 import 'subscribers_screen.dart';
 
@@ -33,6 +35,12 @@ class AccountScreen extends StatelessWidget {
         Text(user?.phone ?? 'لم تسجّل الدخول',
             style: const TextStyle(color: muted)),
         const SizedBox(height: 16),
+        if (user != null)
+          LoyaltyCard(repo.requests
+              .whereType<Order>()
+              .where((o) =>
+                  o.phone == user.phone && o.status == BookingStatus.delivered)
+              .length),
         if (repo.problem != null)
           Text(repo.problem!, style: const TextStyle(color: gold)),
         ListTile(
