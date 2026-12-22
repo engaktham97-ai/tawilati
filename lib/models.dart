@@ -82,6 +82,7 @@ abstract class Request {
   BookingStatus status = BookingStatus.pending;
   int stars = 0; // تقييم الزبون، صفر يعني لم يقيّم
   String id = ''; // معرّف المستند في قاعدة البيانات
+  String review = ''; // تقييم مكتوب
 
   Request(this.number, this.venue, this.name, this.phone, this.note);
 
@@ -126,7 +127,8 @@ class OrderLine {
   final String name;
   final int price;
   final int quantity;
-  const OrderLine(this.name, this.price, this.quantity);
+  final String note;
+  const OrderLine(this.name, this.price, this.quantity, [this.note = '']);
   int get total => price * quantity;
 }
 
@@ -160,7 +162,11 @@ class Order extends Request {
 
   @override
   List<List<String>> get details => [
-        for (final l in lines) ['${l.quantity} × ${l.name}', money(l.total)],
+        for (final l in lines)
+          [
+            '${l.quantity} × ${l.name}${l.note.isEmpty ? '' : ' (${l.note})'}',
+            money(l.total)
+          ],
         ['المنطقة', area],
         ['العنوان', address],
         ['المجموع', money(subtotal)],

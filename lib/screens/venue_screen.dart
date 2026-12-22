@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../repository.dart';
+import '../share.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'login_screen.dart';
@@ -11,8 +12,13 @@ class VenueScreen extends StatefulWidget {
   final Repository repo;
   final Venue venue;
   final int? initialHour;
+  final List<OrderLine> initialCart;
   const VenueScreen(
-      {super.key, required this.repo, required this.venue, this.initialHour});
+      {super.key,
+      required this.repo,
+      required this.venue,
+      this.initialHour,
+      this.initialCart = const []});
 
   @override
   State<VenueScreen> createState() => _VenueScreenState();
@@ -20,11 +26,15 @@ class VenueScreen extends StatefulWidget {
 
 class _VenueScreenState extends State<VenueScreen> {
   final Map<String, OrderLine> cart = {};
+  String search = '';
   late int hour = widget.initialHour ?? widget.repo.hour;
 
   @override
   void initState() {
     super.initState();
+    for (final l in widget.initialCart) {
+      cart[l.name] = l;
+    }
     if (widget.initialHour != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => book());
     }
@@ -37,6 +47,29 @@ class _VenueScreenState extends State<VenueScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           SizedBox(height: 200, child: heroPicture(widget.venue.name)),
+          if (widget.venue.phone.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => callPhone(context, widget.venue.phone),
+                    icon: const Icon(Icons.call, color: gold),
+                    label: const Text('اتصال'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => openWhatsApp(
+                        context, 'مرحبا، عندي استفسار', widget.venue.phone),
+                    icon: const Icon(Icons.chat, color: gold),
+                    label: const Text('واتساب'),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 12),
           Text(widget.repo.rating(widget.venue),
               style: const TextStyle(color: gold)),
@@ -147,7 +180,8 @@ class _VenueScreenState extends State<VenueScreen> {
       );
 
   void surprise() {
-    final items = widget.venue.menu
+    final items = widget.repo
+        .menuOf(widget.venue)
         .where((i) => i.available && i.category != 'أراكيل')
         .toList();
     if (items.isEmpty) return;
@@ -155,7 +189,11 @@ class _VenueScreenState extends State<VenueScreen> {
   }
 
   Widget menuTab() {
-    final categories = widget.venue.menu.map((i) => i.category).toSet();
+    final items = widget.repo
+        .menuOf(widget.venue)
+        .where((i) => i.name.contains(search.trim()))
+        .toList();
+    final categories = items.map((i) => i.category).toSet();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -165,17 +203,22 @@ class _VenueScreenState extends State<VenueScreen> {
           label: const Text('ما بتعرف شو تطلب؟'),
         ),
         const SizedBox(height: 12),
+        TextFormField(
+          initialValue: search,
+          decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search), hintText: 'دوّر بالمينيو'),
+          onChanged: (value) => setState(() => search = value),
+        ),
+        const SizedBox(height: 12),
         for (final c in categories) ...[
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(c, style: Theme.of(context).textTheme.titleMedium),
           ),
-          for (final i in widget.venue.menu.where((i) => i.category == c))
+          for (final i in items.where((i) => i.category == c))
             card(
               i.name,
-              i.price == 0
-                  ? 'السعر قريباً'
-                  : '${money(i.price)} · ${i.available ? 'متوفر' : 'غير متوفر'}',
+              '${i.price == 0 ? 'السعر قريباً' : money(i.price)} · ${i.available ? 'متوفر' : 'خلص'}',
               delivers && i.available && i.price > 0
                   ? counter(i.name, i.price)
                   : null,
@@ -264,7 +307,15 @@ class _VenueScreenState extends State<VenueScreen> {
           children: [
             Expanded(
               child: TabBarView(
-                children: [overviewTab(), menuTab(), offersTab(), tablesTab()],
+                children: [
+                  overviewTab(),
+                  ListenableBuilder(
+                    listenable: widget.repo,
+                    builder: (_, __) => menuTab(),
+                  ),
+                  offersTab(),
+                  tablesTab(),
+                ],
               ),
             ),
           ],

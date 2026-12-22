@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../repository.dart';
+import '../share.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -43,6 +44,23 @@ class Receipt extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(color: gold)),
           const SizedBox(height: 12),
+          if (request.venue.phone.isNotEmpty) ...[
+            OutlinedButton.icon(
+              onPressed: () => openWhatsApp(
+                  context, requestText(request), request.venue.phone),
+              icon: const Icon(Icons.chat, color: gold),
+              label: const Text('ابعت للمكان على واتساب'),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (request is Booking) ...[
+            OutlinedButton.icon(
+              onPressed: () => openWhatsApp(context, requestText(request)),
+              icon: const Icon(Icons.group_add, color: gold),
+              label: const Text('ادعُ أصحابك'),
+            ),
+            const SizedBox(height: 8),
+          ],
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('تمام'),
@@ -278,6 +296,9 @@ class _OrderSheetState extends State<OrderSheet> {
   final address = TextEditingController();
   final note = TextEditingController();
   final reference = TextEditingController();
+  late final notes = [
+    for (final l in widget.lines) TextEditingController(text: l.note)
+  ];
   bool shamCash = false;
   late String? area = widget.venue.deliveryFees.containsKey(widget.repo.homeArea)
       ? widget.repo.homeArea
@@ -292,6 +313,9 @@ class _OrderSheetState extends State<OrderSheet> {
     phone.dispose();
     address.dispose();
     reference.dispose();
+    for (final c in notes) {
+      c.dispose();
+    }
     note.dispose();
     super.dispose();
   }
@@ -315,7 +339,11 @@ class _OrderSheetState extends State<OrderSheet> {
       name: name.text.trim(),
       phone: phone.text.trim(),
       note: note.text.trim(),
-      lines: widget.lines,
+      lines: [
+        for (var i = 0; i < widget.lines.length; i++)
+          OrderLine(widget.lines[i].name, widget.lines[i].price,
+              widget.lines[i].quantity, notes[i].text.trim()),
+      ],
       area: chosen,
       address: address.text.trim(),
       fee: widget.venue.deliveryFees[chosen]!,
@@ -362,6 +390,8 @@ class _OrderSheetState extends State<OrderSheet> {
         ),
         const SizedBox(height: 12),
         field(address, 'العنوان بالتفصيل'),
+        for (var i = 0; i < widget.lines.length; i++)
+          field(notes[i], 'ملاحظة على ${widget.lines[i].name} (اختياري)'),
         field(note, 'ملاحظة (اختياري)'),
         DetailRows([
           for (final l in widget.lines)

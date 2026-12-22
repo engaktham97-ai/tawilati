@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../repository.dart';
 import '../theme.dart';
+import '../share.dart';
 import '../widgets.dart';
+import 'venue_screen.dart';
 
 class BookingsScreen extends StatelessWidget {
   final Repository repo;
@@ -17,11 +19,13 @@ class BookingsScreen extends StatelessWidget {
     }
     return ListView(
       padding: const EdgeInsets.all(16),
-      children: [for (final r in repo.requests.reversed) card(r)],
+      children: [
+        for (final r in repo.requests.reversed) card(context, r)
+      ],
     );
   }
 
-  Widget card(Request r) {
+  Widget card(BuildContext context, Request r) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
@@ -42,6 +46,28 @@ class BookingsScreen extends StatelessWidget {
               r.status != BookingStatus.cancelled)
             OrderTimeline(r.status),
           Text(r.status.label, style: const TextStyle(color: gold)),
+          if (r.review.isNotEmpty) Text('«${r.review}»'),
+          if (!forOwner && r.venue.phone.isNotEmpty)
+            TextButton.icon(
+              onPressed: () =>
+                  openWhatsApp(context, requestText(r), r.venue.phone),
+              icon: const Icon(Icons.chat),
+              label: const Text('واتساب للمكان'),
+            ),
+          if (!forOwner && r is Order)
+            TextButton.icon(
+              onPressed: () => reorder(context, r),
+              icon: const Icon(Icons.replay),
+              label: const Text('اطلب نفس الطلب'),
+            ),
+          if (!forOwner &&
+              (r.status == BookingStatus.confirmed ||
+                  r.status == BookingStatus.delivered))
+            TextButton.icon(
+              onPressed: () => askReview(context, r),
+              icon: const Icon(Icons.edit),
+              label: const Text('اكتب رأيك'),
+            ),
           if (!forOwner && r.status == BookingStatus.pending)
             TextButton(
               onPressed: () => repo.setStatus(r, BookingStatus.cancelled),
@@ -89,5 +115,47 @@ class BookingsScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// يعيد تعبئة السلة بأسعار اليوم، ويتجاهل ما خلص.
+  void reorder(BuildContext context, Order order) {
+    final menu = {for (final i in repo.menuOf(order.venue)) i.name: i};
+    final lines = [
+      for (final l in order.lines)
+        if (menu[l.name] case final item? when item.available && item.price > 0)
+          OrderLine(l.name, item.price, l.quantity, l.note),
+    ];
+    if (lines.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('الأصناف مو متوفرة هلق')));
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) =>
+          VenueScreen(repo: repo, venue: order.venue, initialCart: lines),
+    ));
+  }
+
+  Future<void> askReview(BuildContext context, Request r) async {
+    var text = r.review;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('رأيك'),
+        content: TextFormField(
+          initialValue: text,
+          maxLines: 3,
+          maxLength: 200,
+          onChanged: (v) => text = v,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(text.trim()),
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+    if (result != null) await repo.writeReview(r, result);
   }
 }

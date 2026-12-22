@@ -1,0 +1,115 @@
+import 'package:flutter/material.dart';
+
+import '../models.dart';
+import '../repository.dart';
+import '../theme.dart';
+
+class MenuEditor extends StatefulWidget {
+  final Repository repo;
+  const MenuEditor({super.key, required this.repo});
+
+  @override
+  State<MenuEditor> createState() => _MenuEditorState();
+}
+
+class _MenuEditorState extends State<MenuEditor> {
+  late Venue venue = widget.repo.venues.first;
+  String search = '';
+
+  void report(String? error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(error ?? 'انحفظ')));
+  }
+
+  Future<String?> ask(String title, {TextInputType? keyboard}) {
+    var text = '';
+    return showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          autofocus: true,
+          keyboardType: keyboard,
+          onChanged: (v) => text = v,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(text.trim()),
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// يقبل الأرقام العربية أيضاً.
+  int? parse(String text) {
+    var value = text;
+    for (var i = 0; i < 10; i++) {
+      value = value.replaceAll('٠١٢٣٤٥٦٧٨٩'[i], '$i');
+    }
+    return int.tryParse(value);
+  }
+
+  Future<void> editPrice(MenuItem item) async {
+    final text = await ask('سعر ${item.name} (ل.س)',
+        keyboard: TextInputType.number);
+    if (text == null) return;
+    final price = parse(text);
+    if (price == null || price < 0) return report('اكتب رقم صحيح');
+    report(await widget.repo.setPrice(venue, item.name, price));
+  }
+
+  Future<void> add() async {
+    final name = await ask('اسم الصنف الجديد');
+    if (name == null || name.isEmpty) return;
+    final category = await ask('القسم');
+    if (category == null || category.isEmpty) return;
+    report(await widget.repo.addItem(venue, name, category));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = widget.repo
+        .menuOf(venue)
+        .where((i) => i.name.contains(search.trim()))
+        .toList();
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        DropdownButton<Venue>(
+          value: venue,
+          isExpanded: true,
+          items: [
+            for (final v in widget.repo.venues)
+              DropdownMenuItem(value: v, child: Text(v.name)),
+          ],
+          onChanged: (v) => setState(() => venue = v!),
+        ),
+        TextField(
+          decoration: const InputDecoration(hintText: 'دوّر على صنف'),
+          onChanged: (v) => setState(() => search = v),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(onPressed: add, child: const Text('إضافة صنف')),
+        const Text('اكبس على الصنف لتغيّر سعره. الزر يعني متوفر أو خلص.',
+            style: TextStyle(color: muted, fontSize: 12)),
+        for (final i in items)
+          SwitchListTile(
+            title: InkWell(
+              onTap: () => editPrice(i),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                    '${i.name}\n${i.price == 0 ? 'أضف السعر' : money(i.price)}'),
+              ),
+            ),
+            value: i.available,
+            onChanged: (on) async =>
+                report(await widget.repo.setSoldOut(venue, i.name, !on)),
+          ),
+      ],
+    );
+  }
+}

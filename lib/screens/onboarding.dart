@@ -15,7 +15,7 @@ class WelcomeScreen extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           decoration: const BoxDecoration(
             gradient: RadialGradient(
-                radius: 1.1, colors: [Color(0xFF6B3316), bg]),
+                radius: 1.1, colors: [Color(0xFF1565A8), bg]),
           ),
           child: SafeArea(
             child: Column(

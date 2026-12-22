@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-const bg = Color(0xFF1D0906);
-const bg2 = Color(0xFF2A1A14);
-const cardColor = Color(0xFF332119);
-const line = Color(0xFF55382A);
-const fg = Color(0xFFF6ECE2);
-const muted = Color(0xFFBDA493);
-const brand = Color(0xFF8A3D0C);
-const gold = Color(0xFFE0A030);
+const bg = Color(0xFF07182B);
+const bg2 = Color(0xFF0E2440);
+const cardColor = Color(0xFF14304F);
+const line = Color(0xFF27507A);
+const fg = Color(0xFFEAF4FF);
+const muted = Color(0xFF9DB6CF);
+const brand = Color(0xFF0E7C5A);
+const gold = Color(0xFF4FD8B0);
 
 ThemeData appTheme() {
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
@@ -63,7 +63,7 @@ class Picture extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        gradient: const RadialGradient(colors: [Color(0xFF6B3316), bg]),
+        gradient: const RadialGradient(colors: [Color(0xFF1565A8), bg]),
       ),
       child: Text(
         word.substring(0, 1),
@@ -91,7 +91,7 @@ class ItemPicture extends StatelessWidget {
       height: 64,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        gradient: const RadialGradient(colors: [Color(0xFF6B3316), bg]),
+        gradient: const RadialGradient(colors: [Color(0xFF1565A8), bg]),
       ),
       child: Icon(icon, color: gold),
     );

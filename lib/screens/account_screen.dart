@@ -5,6 +5,8 @@ import '../repository.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'bookings_screen.dart';
+import 'menu_editor.dart';
+import 'stats_screen.dart';
 import 'subscribers_screen.dart';
 
 class AccountScreen extends StatelessWidget {
@@ -54,6 +56,20 @@ class AccountScreen extends StatelessWidget {
           onTap: () => push(context, 'طلبات المطعم',
               () => BookingsScreen(repo: repo, forOwner: true)),
         ),
+        if (repo.isAdmin)
+          ListTile(
+            leading: const Icon(Icons.menu_book),
+            title: const Text('تعديل المينيو والأسعار'),
+            onTap: () => push(
+                context, 'تعديل المينيو', () => MenuEditor(repo: repo)),
+          ),
+        if (repo.isAdmin)
+          ListTile(
+            leading: const Icon(Icons.bar_chart),
+            title: const Text('إحصائيات'),
+            onTap: () => push(
+                context, 'إحصائيات', () => StatsScreen(repo: repo)),
+          ),
         if (repo.isAdmin) ListTile(
           leading: const Icon(Icons.group),
           title: const Text('المطاعم المشتركة'),

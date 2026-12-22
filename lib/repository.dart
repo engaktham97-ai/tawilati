@@ -147,6 +147,14 @@ class Repository extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> writeReview(Request request, String text) async {
+    try {
+      await _db.collection('requests').doc(request.id).update({'review': text});
+    } catch (e) {
+      _fail(e);
+    }
+  }
+
   Future<void> rate(Request request, int stars) async {
     try {
       await _db.collection('requests').doc(request.id).update({'stars': stars});
@@ -167,6 +175,54 @@ class Repository extends ChangeNotifier {
   bool isAdmin = false;
   String? problem; // مشكلة اتصال تظهر للمستخدم
   final Set<String> _slots = {};
+  final Map<String, Map<String, dynamic>> _menus = {};
+  final ValueNotifier<int> newRequests = ValueNotifier(0); // تنبيه المدير
+  bool _loaded = false;
+
+  /// المينيو بعد تعديلات المدير المحفوظة في Firestore.
+  List<MenuItem> menuOf(Venue venue) {
+    final edit = _menus[venue.name] ?? const {};
+    final prices = edit['prices'] as Map? ?? const {};
+    final off = edit['off'] as Map? ?? const {};
+    final added = edit['added'] as Map? ?? const {};
+    final all = [
+      ...venue.menu,
+      for (final e in added.entries) MenuItem(e.key, e.value, 0),
+    ];
+    return [
+      for (final i in all)
+        MenuItem(i.name, i.category, prices[i.name] ?? i.price,
+            available: off.containsKey(i.name) ? off[i.name] != true : i.available),
+    ];
+  }
+
+  Future<String?> _editMenu(Venue venue, Map<String, Object> data) async {
+    try {
+      await _db
+          .collection('menus')
+          .doc(venue.name.replaceAll('/', '-'))
+          .set(data, SetOptions(merge: true))
+          .timeout(const Duration(seconds: 15));
+      return null;
+    } catch (e) {
+      return 'ما انحفظ: $e';
+    }
+  }
+
+  Future<String?> setPrice(Venue venue, String item, int price) =>
+      _editMenu(venue, {
+        'prices': {item: price}
+      });
+
+  Future<String?> setSoldOut(Venue venue, String item, bool soldOut) =>
+      _editMenu(venue, {
+        'off': {item: soldOut}
+      });
+
+  Future<String?> addItem(Venue venue, String item, String category) =>
+      _editMenu(venue, {
+        'added': {item: category}
+      });
   final List<StreamSubscription<Object?>> _subs = [];
   StreamSubscription<Object?>? _requestsSub;
 
@@ -190,6 +246,12 @@ class Repository extends ChangeNotifier {
           ..addAll(s.docs.map((d) => d.id));
         notifyListeners();
       }, onError: _fail));
+      _subs.add(_db.collection('menus').snapshots().listen((s) {
+        _menus
+          ..clear()
+          ..addEntries(s.docs.map((d) => MapEntry(d.id, d.data())));
+        notifyListeners();
+      }, onError: _fail));
       _subs.add(_db.collection('admins').doc(uid).snapshots().listen((d) {
         isAdmin = d.exists;
         _listenRequests();
@@ -207,6 +269,7 @@ class Repository extends ChangeNotifier {
 
   void _listenRequests() {
     _requestsSub?.cancel();
+    _loaded = false;
     Query<Map<String, dynamic>> query = _db.collection('requests');
     if (!isAdmin) query = query.where('uid', isEqualTo: uid);
     _requestsSub = query.snapshots().listen((s) {
@@ -216,6 +279,12 @@ class Repository extends ChangeNotifier {
       requests
         ..clear()
         ..addAll(docs.map((d) => _read(d.id, d.data())));
+      if (_loaded &&
+          isAdmin &&
+          s.docChanges.any((c) => c.type == DocumentChangeType.added)) {
+        newRequests.value++;
+      }
+      _loaded = true;
       problem = null;
       notifyListeners();
     }, onError: _fail);
@@ -248,7 +317,8 @@ class Repository extends ChangeNotifier {
         note: m['note'],
         lines: [
           for (final l in m['lines'] as List)
-            OrderLine(l['name'], l['price'], l['quantity']),
+            OrderLine(
+                l['name'], l['price'], l['quantity'], l['note'] ?? ''),
         ],
         area: m['deliveryArea'],
         address: m['address'],
@@ -258,6 +328,7 @@ class Repository extends ChangeNotifier {
     }
     request.id = id;
     request.stars = m['stars'] ?? 0;
+    request.review = m['review'] ?? '';
     request.status = BookingStatus.values.byName(m['status']);
     return request;
   }
@@ -290,7 +361,12 @@ class Repository extends ChangeNotifier {
           'paymentRef': r.paymentRef,
           'lines': [
             for (final l in r.lines)
-              {'name': l.name, 'price': l.price, 'quantity': l.quantity},
+              {
+                'name': l.name,
+                'price': l.price,
+                'quantity': l.quantity,
+                'note': l.note,
+              },
           ],
         },
       };

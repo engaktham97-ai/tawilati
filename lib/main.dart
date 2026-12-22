@@ -1,5 +1,7 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'firebase_options.dart';
@@ -58,11 +60,23 @@ class _RootState extends State<Root> {
   @override
   void initState() {
     super.initState();
+    repo.newRequests.addListener(alertOwner);
     repo.connect();
+  }
+
+  final player = AudioPlayer();
+
+  void alertOwner() {
+    player.play(AssetSource('ding.wav'));
+    HapticFeedback.vibrate();
+    ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('🔔 وصلك حجز أو طلب جديد')));
   }
 
   @override
   void dispose() {
+    repo.newRequests.removeListener(alertOwner);
+    player.dispose();
     repo.dispose();
     super.dispose();
   }
