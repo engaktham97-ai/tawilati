@@ -42,7 +42,9 @@ class BookingsScreen extends StatelessWidget {
               onPressed: () => repo.setStatus(r, BookingStatus.cancelled),
               child: const Text('إلغاء'),
             ),
-          if (!forOwner && r.status == BookingStatus.confirmed)
+          if (!forOwner &&
+              (r.status == BookingStatus.confirmed ||
+                  r.status == BookingStatus.delivered))
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -55,7 +57,19 @@ class BookingsScreen extends StatelessWidget {
                   ),
               ],
             ),
+          if (forOwner && r is Order && r.status == BookingStatus.confirmed)
+            FilledButton(
+              onPressed: () => repo.setStatus(r, BookingStatus.onTheWay),
+              child: const Text('طلع التوصيل'),
+            ),
+          if (forOwner && r.status == BookingStatus.onTheWay)
+            FilledButton(
+              onPressed: () => repo.setStatus(r, BookingStatus.delivered),
+              child: const Text('تم التوصيل'),
+            ),
           if (forOwner && r.status == BookingStatus.pending) ...[
+            if (r is Order && r.paymentRef.isNotEmpty)
+              const Text('تأكد من وصول التحويل على شام كاش قبل التأكيد'),
             const SizedBox(height: 8),
             FilledButton(
               onPressed: () => repo.setStatus(r, BookingStatus.confirmed),

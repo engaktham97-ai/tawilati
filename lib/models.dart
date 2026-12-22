@@ -32,6 +32,9 @@ class Venue {
 
   /// تكلفة التوصيل لكل منطقة. فارغة تعني لا يوجد توصيل.
   final Map<String, int> deliveryFees;
+
+  /// حساب شام كاش للمكان. فارغ يعني الدفع نقداً فقط.
+  final String shamCash;
   bool active;
 
   Venue({
@@ -43,11 +46,12 @@ class Venue {
     this.offers = const [],
     this.tables = const [],
     this.deliveryFees = const {},
+    this.shamCash = '',
     this.active = true,
   });
 }
 
-enum BookingStatus { pending, confirmed, rejected, cancelled }
+enum BookingStatus { pending, confirmed, rejected, cancelled, onTheWay, delivered }
 
 extension BookingStatusLabel on BookingStatus {
   String get label {
@@ -60,6 +64,10 @@ extension BookingStatusLabel on BookingStatus {
         return 'مرفوض';
       case BookingStatus.cancelled:
         return 'ملغى';
+      case BookingStatus.onTheWay:
+        return 'بالطريق إليك';
+      case BookingStatus.delivered:
+        return 'تم التوصيل';
     }
   }
 }
@@ -128,6 +136,9 @@ class Order extends Request {
   final String address;
   final int fee;
 
+  /// رقم عملية شام كاش. فارغ يعني الدفع نقداً.
+  final String paymentRef;
+
   Order({
     required int number,
     required Venue venue,
@@ -138,6 +149,7 @@ class Order extends Request {
     required this.area,
     required this.address,
     required this.fee,
+    this.paymentRef = '',
   }) : super(number, venue, name, phone, note);
 
   int get subtotal => lines.fold(0, (sum, l) => sum + l.total);
@@ -154,7 +166,11 @@ class Order extends Request {
         ['المجموع', money(subtotal)],
         ['التوصيل', money(fee)],
         ['الإجمالي', money(total)],
-        ['الدفع', 'نقداً عند الاستلام'],
+        if (paymentRef.isEmpty) ['الدفع', 'نقداً عند الاستلام'],
+        if (paymentRef.isNotEmpty) ...[
+          ['الدفع', 'شام كاش'],
+          ['رقم العملية', paymentRef],
+        ],
       ];
 }
 

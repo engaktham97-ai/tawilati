@@ -269,7 +269,11 @@ class _OrderSheetState extends State<OrderSheet> {
   late final phone = TextEditingController(text: widget.repo.user?.phone);
   final address = TextEditingController();
   final note = TextEditingController();
-  String? area;
+  final reference = TextEditingController();
+  bool shamCash = false;
+  late String? area = widget.venue.deliveryFees.containsKey(widget.repo.homeArea)
+      ? widget.repo.homeArea
+      : null;
   String? error;
   bool sending = false;
   Order? done;
@@ -279,6 +283,7 @@ class _OrderSheetState extends State<OrderSheet> {
     name.dispose();
     phone.dispose();
     address.dispose();
+    reference.dispose();
     note.dispose();
     super.dispose();
   }
@@ -292,6 +297,10 @@ class _OrderSheetState extends State<OrderSheet> {
       setState(() => error = 'عبّي الاسم والهاتف والمنطقة والعنوان');
       return;
     }
+    if (shamCash && reference.text.trim().isEmpty) {
+      setState(() => error = 'اكتب رقم عملية التحويل');
+      return;
+    }
     final order = Order(
       number: widget.repo.nextNumber,
       venue: widget.venue,
@@ -302,6 +311,7 @@ class _OrderSheetState extends State<OrderSheet> {
       area: chosen,
       address: address.text.trim(),
       fee: widget.venue.deliveryFees[chosen]!,
+      paymentRef: shamCash ? reference.text.trim() : '',
     );
     setState(() {
       sending = true;
@@ -351,8 +361,36 @@ class _OrderSheetState extends State<OrderSheet> {
           ['المجموع', money(subtotal)],
           ['التوصيل', area == null ? 'اختر المنطقة' : money(fee)],
           ['الإجمالي', money(subtotal + fee)],
-          ['الدفع', 'نقداً عند الاستلام'],
         ]),
+        const SizedBox(height: 8),
+        const Text('طريقة الدفع'),
+        Wrap(
+          spacing: 8,
+          children: [
+            ChoiceChip(
+              label: const Text('نقداً عند الاستلام'),
+              selected: !shamCash,
+              selectedColor: brand,
+              onSelected: (_) => setState(() => shamCash = false),
+            ),
+            if (widget.venue.shamCash.isNotEmpty)
+              ChoiceChip(
+                label: const Text('شام كاش'),
+                selected: shamCash,
+                selectedColor: brand,
+                onSelected: (_) => setState(() => shamCash = true),
+              ),
+          ],
+        ),
+        if (shamCash) ...[
+          if (widget.venue.shamCash == Repository.testShamCash)
+            const Text('حساب تجريبي، لا تحوّل أي مبلغ', style: _errorStyle),
+          Text('حوّل ${money(subtotal + fee)} إلى حساب:'),
+          SelectableText(widget.venue.shamCash,
+              style: const TextStyle(color: gold, fontSize: 16)),
+          const SizedBox(height: 8),
+          field(reference, 'رقم عملية التحويل'),
+        ],
         if (error != null) Text(error!, style: _errorStyle),
         const SizedBox(height: 8),
         FilledButton(

@@ -8,6 +8,7 @@ import 'screens/bookings_screen.dart';
 import 'screens/account_screen.dart';
 import 'screens/favorites_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/onboarding.dart';
 import 'screens/venues_screen.dart';
 import 'theme.dart';
 
@@ -48,6 +49,8 @@ class Root extends StatefulWidget {
 class _RootState extends State<Root> {
   final repo = Repository();
   bool guest = false;
+  bool welcomed = false;
+  bool areaDone = false;
   int index = 0;
 
   @override
@@ -66,6 +69,7 @@ class _RootState extends State<Root> {
     repo.logout();
     setState(() {
       guest = false;
+      areaDone = false;
       index = 0;
     });
   }
@@ -75,10 +79,20 @@ class _RootState extends State<Root> {
     return ListenableBuilder(
       listenable: repo,
       builder: (context, _) {
+        if (!welcomed) {
+          return WelcomeScreen(
+              onStart: () => setState(() => welcomed = true));
+        }
         if (repo.user == null && !guest) {
           return LoginScreen(
             repo: repo,
             onGuest: () => setState(() => guest = true),
+          );
+        }
+        if (!areaDone) {
+          return AreaScreen(
+            repo: repo,
+            onDone: () => setState(() => areaDone = true),
           );
         }
         final pages = [
@@ -95,11 +109,13 @@ class _RootState extends State<Root> {
             selectedIndex: index,
             onDestinationSelected: (i) => setState(() => index = i),
             destinations: const [
-              NavigationDestination(icon: Icon(Icons.home), label: 'الرئيسية'),
-              NavigationDestination(icon: Icon(Icons.event), label: 'حجوزاتي'),
+              NavigationDestination(icon: Icon(Icons.search), label: 'استكشاف'),
               NavigationDestination(
-                  icon: Icon(Icons.favorite), label: 'المفضلة'),
-              NavigationDestination(icon: Icon(Icons.person), label: 'حسابي'),
+                  icon: Icon(Icons.receipt_long), label: 'طلباتي'),
+              NavigationDestination(
+                  icon: Icon(Icons.favorite_border), label: 'المحفوظات'),
+              NavigationDestination(
+                  icon: Icon(Icons.person_outline), label: 'الحساب'),
             ],
           ),
         );

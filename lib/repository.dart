@@ -51,7 +51,7 @@ class Repository extends ChangeNotifier {
   };
 
   static Venue sample(String name, String type, String area,
-          {String phone = '', bool delivers = false}) =>
+          {String phone = '', bool delivers = false, String shamCash = ''}) =>
       Venue(
         name: name,
         type: type,
@@ -61,12 +61,16 @@ class Repository extends ChangeNotifier {
         offers: offers[type]!,
         tables: tables,
         deliveryFees: delivers ? fees : const {},
+        shamCash: shamCash,
       );
 
   final List<Venue> venues = [
-    sample('مطعم الدار', 'مطعم', areas[0], delivers: true),
-    sample('كافيه الزاوية', 'كافيه', areas[1], delivers: true),
-    sample('مشاوي الحارة', 'مطعم', areas[1], delivers: true),
+    sample('مطعم الدار', 'مطعم', areas[0],
+        delivers: true, shamCash: testShamCash),
+    sample('كافيه الزاوية', 'كافيه', areas[1],
+        delivers: true, shamCash: testShamCash),
+    sample('مشاوي الحارة', 'مطعم', areas[1],
+        delivers: true, shamCash: testShamCash),
     sample('قهوة المسا', 'كافيه', areas[0]),
     sample('ملاهي السهرة', 'ملاهي', areas[2]),
   ];
@@ -74,6 +78,13 @@ class Repository extends ChangeNotifier {
   /// الحجوزات والطلبات معاً بترتيب إرسالها.
   final List<Request> requests = [];
   User? user;
+  String? homeArea; // منطقة الزبون
+  static const testShamCash = 'TEST-ACCOUNT';
+
+  void chooseArea(String? area) {
+    homeArea = area;
+    notifyListeners();
+  }
   final Set<Venue> favorites = {};
 
   // معايير البحث في الصفحة الرئيسية
@@ -222,6 +233,7 @@ class Repository extends ChangeNotifier {
         area: m['deliveryArea'],
         address: m['address'],
         fee: m['fee'],
+        paymentRef: m['paymentRef'] ?? '',
       );
     }
     request.id = id;
@@ -255,6 +267,7 @@ class Repository extends ChangeNotifier {
           'deliveryArea': r.area,
           'address': r.address,
           'fee': r.fee,
+          'paymentRef': r.paymentRef,
           'lines': [
             for (final l in r.lines)
               {'name': l.name, 'price': l.price, 'quantity': l.quantity},

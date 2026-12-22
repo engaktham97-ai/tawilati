@@ -14,7 +14,7 @@ class VenuesScreen extends StatefulWidget {
 
 class _VenuesScreenState extends State<VenuesScreen> {
   String query = '';
-  String? area;
+  late String? area = widget.repo.homeArea;
   String? type;
 
   Future<void> pickDate() async {
@@ -60,7 +60,7 @@ class _VenuesScreenState extends State<VenuesScreen> {
             style: const TextStyle(color: muted)),
         if (repo.problem != null)
           Text(repo.problem!, style: const TextStyle(color: gold)),
-        Text('وين حابب تقعد؟',
+        Text('وين بدك تروح؟',
             style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: 12),
         Container(
@@ -108,10 +108,37 @@ class _VenuesScreenState extends State<VenuesScreen> {
         ),
         const SizedBox(height: 12),
         if (list.isEmpty) const Center(child: Text('لا توجد نتائج')),
-        for (final v in list) VenueCard(repo: repo, venue: v),
+        for (final t in Repository.types)
+          if (list.any((v) => v.type == t)) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(sectionTitle(t),
+                  style: Theme.of(context).textTheme.titleLarge),
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final v in list.where((v) => v.type == t))
+                    Container(
+                      width: 270,
+                      margin: const EdgeInsetsDirectional.only(end: 12),
+                      child: VenueCard(repo: repo, venue: v),
+                    ),
+                ],
+              ),
+            ),
+          ],
       ],
     );
   }
 }
 
 String formatDay(DateTime t) => '${t.day}/${t.month}';
+
+String sectionTitle(String type) => type == 'مطعم'
+    ? 'مطاعم قد تعجبك'
+    : type == 'كافيه'
+        ? 'كافيهات قريبة'
+        : 'سهرات وملاهي';

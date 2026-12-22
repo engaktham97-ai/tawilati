@@ -35,7 +35,7 @@ class _VenueScreenState extends State<VenueScreen> {
   Widget overviewTab() => ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          SizedBox(height: 170, child: Picture(widget.venue.name)),
+          SizedBox(height: 200, child: Picture(widget.venue.name)),
           const SizedBox(height: 12),
           Text(widget.repo.rating(widget.venue),
               style: const TextStyle(color: gold)),
@@ -60,6 +60,10 @@ class _VenueScreenState extends State<VenueScreen> {
             ['النوع', widget.venue.type],
             ['المنطقة', widget.venue.area],
             ['الدوام', '12:00 - 23:00'],
+            [
+              'الدفع',
+              widget.venue.shamCash.isEmpty ? 'نقداً' : 'نقداً أو شام كاش'
+            ],
             if (widget.venue.phone.isNotEmpty) ['الهاتف', widget.venue.phone],
             if (!delivers) ['التوصيل', 'لا يوجد'],
             for (final e in widget.venue.deliveryFees.entries)
@@ -215,6 +219,19 @@ class _VenueScreenState extends State<VenueScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(venue.name),
+          actions: [
+            ListenableBuilder(
+              listenable: widget.repo,
+              builder: (_, __) => IconButton(
+                onPressed: () => widget.repo.toggleFavorite(venue),
+                icon: Icon(
+                    widget.repo.favorites.contains(venue)
+                        ? Icons.favorite
+                        : Icons.favorite_border,
+                    color: gold),
+              ),
+            ),
+          ],
           backgroundColor: bg,
           bottom: const TabBar(
             tabs: [

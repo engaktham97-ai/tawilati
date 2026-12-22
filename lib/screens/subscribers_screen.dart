@@ -18,12 +18,14 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
   String type = 'مطعم';
   String area = Repository.areas.first;
   bool delivers = false;
+  final shamCash = TextEditingController();
   String? error;
 
   @override
   void dispose() {
     name.dispose();
     phone.dispose();
+    shamCash.dispose();
     super.dispose();
   }
 
@@ -33,9 +35,11 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
       return;
     }
     widget.repo.addVenue(Repository.sample(name.text.trim(), type, area,
-        phone: phone.text.trim(), delivers: delivers));
+        phone: phone.text.trim(), delivers: delivers,
+        shamCash: shamCash.text.trim()));
     name.clear();
     phone.clear();
+    shamCash.clear();
     setState(() => error = null);
   }
 
@@ -90,6 +94,11 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
               controller: phone,
               keyboardType: TextInputType.phone,
               decoration: const InputDecoration(labelText: 'هاتف المطعم')),
+          const SizedBox(height: 12),
+          TextField(
+              controller: shamCash,
+              decoration: const InputDecoration(
+                  labelText: 'حساب شام كاش (اختياري)')),
           const SizedBox(height: 8),
           choices(Repository.types, type, (v) => type = v),
           choices(Repository.areas, area, (v) => area = v),
