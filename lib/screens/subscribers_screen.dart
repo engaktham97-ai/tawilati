@@ -108,7 +108,7 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
             onChanged: (v) => setState(() => delivers = v),
           ),
           if (error != null)
-            Text(error!, style: const TextStyle(color: Color(0xFFFF9D80))),
+            Text(error!, style: const TextStyle(color: Color(0xFFB3261E))),
           const SizedBox(height: 8),
           FilledButton(onPressed: add, child: const Text('إضافة')),
         ],

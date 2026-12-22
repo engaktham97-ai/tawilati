@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../invoice.dart';
 import '../repository.dart';
 import '../share.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-const _errorStyle = TextStyle(color: Color(0xFFFF9D80));
+const _errorStyle = TextStyle(color: Color(0xFFB3261E));
 
 class Receipt extends StatelessWidget {
   final Request request;
@@ -43,6 +44,7 @@ class Receipt extends StatelessWidget {
           Text(request.status.label,
               textAlign: TextAlign.center,
               style: const TextStyle(color: gold)),
+          InvoiceButtons(request),
           const SizedBox(height: 12),
           if (request.venue.phone.isNotEmpty) ...[
             OutlinedButton.icon(

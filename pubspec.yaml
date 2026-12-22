@@ -16,6 +16,8 @@ dependencies:
   cloud_firestore: any
   url_launcher: any
   audioplayers: any
+  pdf: any
+  printing: any
 
 dev_dependencies:
   flutter_test:
@@ -24,4 +26,4 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/ding.wav
+    - assets/

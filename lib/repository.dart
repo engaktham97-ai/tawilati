@@ -239,6 +239,10 @@ class Repository extends ChangeNotifier {
       final account =
           auth.currentUser ?? (await auth.signInAnonymously()).user!;
       uid = account.uid;
+      if (account.email != null) {
+        final parts = (account.displayName ?? '').split('\n');
+        user = User(parts.first, parts.length > 1 ? parts[1] : '');
+      }
       problem = null;
       _subs.add(_db.collection('slots').snapshots().listen((s) {
         _slots
@@ -379,10 +383,90 @@ class Repository extends ChangeNotifier {
     notifyListeners();
   }
 
-  void logout() {
-    user = null;
+  /// حساب جديد. يربط الحساب بالجهاز الحالي فيبقى المعرّف نفسه.
+  Future<String?> register(
+      String name, String phone, String email, String password) async {
+    try {
+      final auth = FirebaseAuth.instance;
+      final current = auth.currentUser ?? (await auth.signInAnonymously()).user!;
+      final result = await current.linkWithCredential(
+          EmailAuthProvider.credential(email: email, password: password));
+      await result.user!.updateDisplayName('$name\n$phone');
+      user = User(name, phone);
+      notifyListeners();
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return _authMessage(e);
+    } catch (e) {
+      return 'ما زبط: $e';
+    }
+  }
+
+  Future<String?> signIn(String email, String password) async {
+    try {
+      await FirebaseAuth.instance
+          .signInWithEmailAndPassword(email: email, password: password);
+      await _restart();
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return _authMessage(e);
+    } catch (e) {
+      return 'ما زبط: $e';
+    }
+  }
+
+  Future<String> resetPassword(String email) async {
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      return 'إذا كان الإيميل مسجّل، بتوصلك رسالة لتغيير كلمة السر';
+    } on FirebaseAuthException catch (e) {
+      return _authMessage(e);
+    }
+  }
+
+  String _authMessage(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'email-already-in-use':
+      case 'credential-already-in-use':
+        return 'هالإيميل مسجّل من قبل، اختار «تسجيل الدخول»';
+      case 'invalid-email':
+        return 'الإيميل مكتوب غلط';
+      case 'weak-password':
+        return 'كلمة السر ضعيفة، 6 أحرف على الأقل';
+      case 'invalid-credential':
+      case 'wrong-password':
+      case 'user-not-found':
+        return 'الإيميل أو كلمة السر غلط';
+      case 'operation-not-allowed':
+        return 'الدخول بالإيميل لسا مو مفعّل بـ Firebase';
+      case 'network-request-failed':
+        return 'ما في إنترنت';
+      default:
+        return 'ما زبط: ${e.code}';
+    }
+  }
+
+  Future<void> _restart() async {
+    await _requestsSub?.cancel();
+    for (final s in _subs) {
+      await s.cancel();
+    }
+    _subs.clear();
+    requests.clear();
     favorites.clear();
+    isAdmin = false;
+    uid = null;
+    user = null;
+    await connect();
+  }
+
+  Future<void> logout() async {
+    user = null;
     notifyListeners();
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (_) {}
+    await _restart();
   }
 
   /// يرسل الحجز أو الطلب. يعيد رسالة خطأ أو null عند النجاح.

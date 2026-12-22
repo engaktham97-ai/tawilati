@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../repository.dart';
 import '../theme.dart';
+import '../invoice.dart';
 import '../share.dart';
 import '../widgets.dart';
 import 'venue_screen.dart';
@@ -20,7 +21,8 @@ class BookingsScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        for (final r in repo.requests.reversed) card(context, r)
+        for (final (i, r) in repo.requests.reversed.indexed)
+          FadeSlideIn(index: i, child: card(context, r)),
       ],
     );
   }
@@ -47,6 +49,7 @@ class BookingsScreen extends StatelessWidget {
             OrderTimeline(r.status),
           Text(r.status.label, style: const TextStyle(color: gold)),
           if (r.review.isNotEmpty) Text('«${r.review}»'),
+          InvoiceButtons(r),
           if (!forOwner && r.venue.phone.isNotEmpty)
             TextButton.icon(
               onPressed: () =>

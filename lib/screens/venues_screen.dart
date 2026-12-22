@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../repository.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import 'venue_card.dart';
 
 class VenuesScreen extends StatefulWidget {
@@ -111,11 +112,15 @@ class _VenuesScreenState extends State<VenuesScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final v in list.where((v) => v.type == t))
-                    Container(
-                      width: 270,
-                      margin: const EdgeInsetsDirectional.only(end: 12),
-                      child: VenueCard(repo: repo, venue: v),
+                  for (final (i, v)
+                      in list.where((v) => v.type == t).indexed)
+                    FadeSlideIn(
+                      index: i,
+                      child: Container(
+                        width: 270,
+                        margin: const EdgeInsetsDirectional.only(end: 12),
+                        child: VenueCard(repo: repo, venue: v),
+                      ),
                     ),
                 ],
               ),

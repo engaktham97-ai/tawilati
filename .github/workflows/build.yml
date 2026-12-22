@@ -21,6 +21,8 @@ jobs:
       - run: sed -i 's/android:label="[^"]*"/android:label="Booking Advisor"/' android/app/src/main/AndroidManifest.xml
       - run: sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
       - run: rm -rf test
+      - name: Download Arabic font for invoices
+        run: curl -fsSL -o assets/Amiri-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf
       - run: flutter pub get
       # أداة lintVital تنهار على مكتبات Firebase، لذلك نوقفها
       - name: Disable release lint

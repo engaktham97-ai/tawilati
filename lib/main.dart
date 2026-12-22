@@ -42,6 +42,14 @@ class TawilatiApp extends StatelessWidget {
   }
 }
 
+// لون هادئ لكل تبويب: استكشاف، طلباتي، المحفوظات، الحساب
+const tabColors = [
+  Color(0xFFFFF9F3),
+  Color(0xFFF1F7F0),
+  Color(0xFFFDF1F2),
+  Color(0xFFF3F2F9),
+];
+
 class Root extends StatefulWidget {
   const Root({super.key});
 
@@ -98,7 +106,7 @@ class _RootState extends State<Root> {
         if (!splashDone) {
           return SplashScreen(onDone: () => setState(() => splashDone = true));
         }
-        if (!welcomed) {
+        if (!welcomed && repo.user == null) {
           return WelcomeScreen(
               onStart: () => setState(() => welcomed = true));
         }
@@ -109,6 +117,7 @@ class _RootState extends State<Root> {
           );
         }
         if (!areaDone) {
+          // اختيار المنطقة مرة كل تشغيل
           return AreaScreen(
             repo: repo,
             onDone: () => setState(() => areaDone = true),
@@ -121,7 +130,20 @@ class _RootState extends State<Root> {
           AccountScreen(repo: repo, onLeave: leave),
         ];
         return Scaffold(
-          body: SafeArea(child: pages[index]),
+          body: AnimatedContainer(
+            duration: const Duration(milliseconds: 500),
+            color: tabColors[index],
+            child: Material(
+              type: MaterialType.transparency,
+              child: SafeArea(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 350),
+                  child: KeyedSubtree(
+                      key: ValueKey(index), child: pages[index]),
+                ),
+              ),
+            ),
+          ),
           bottomNavigationBar: NavigationBar(
             backgroundColor: bg2,
             indicatorColor: brand,

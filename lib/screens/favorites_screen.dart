@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../repository.dart';
+import '../widgets.dart';
 import 'venue_card.dart';
 
 class FavoritesScreen extends StatelessWidget {
@@ -15,7 +16,10 @@ class FavoritesScreen extends StatelessWidget {
     }
     return ListView(
       padding: const EdgeInsets.all(16),
-      children: [for (final v in list) VenueCard(repo: repo, venue: v)],
+      children: [
+        for (final (i, v) in list.indexed)
+          FadeSlideIn(index: i, child: VenueCard(repo: repo, venue: v)),
+      ],
     );
   }
 }

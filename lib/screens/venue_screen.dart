@@ -215,14 +215,16 @@ class _VenueScreenState extends State<VenueScreen> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(c, style: Theme.of(context).textTheme.titleMedium),
           ),
-          for (final i in items.where((i) => i.category == c))
-            card(
+          for (final (n, i) in items.where((i) => i.category == c).indexed)
+            FadeSlideIn(
+              index: n,
+              child: card(
               i.name,
               '${i.price == 0 ? 'السعر قريباً' : money(i.price)} · ${i.available ? 'متوفر' : 'خلص'}',
               delivers && i.available && i.price > 0
                   ? counter(i.name, i.price)
                   : null,
-            ),
+            )),
         ],
       ],
     );

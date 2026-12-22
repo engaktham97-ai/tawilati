@@ -4,34 +4,117 @@ import '../repository.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-class WelcomeScreen extends StatelessWidget {
+/// ثلاث شرائح تشرح طريقة الاستعمال.
+class WelcomeScreen extends StatefulWidget {
   final VoidCallback onStart;
   const WelcomeScreen({super.key, required this.onStart});
 
   @override
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  static const slides = [
+    ['Booking Advisor', 'أحلى المقاهي والمطاعم بين إيديك'],
+    ['احجز طاولتك', 'اختار المكان والوقت والطاولة من رسمة الصالة'],
+    ['اطلب لعندك', 'ضيف من المينيو، وتابع طلبك لحد ما يوصل'],
+  ];
+  final pages = PageController();
+  int page = 0;
+
+  @override
+  void dispose() {
+    pages.dispose();
+    super.dispose();
+  }
+
+  void next() {
+    if (page == slides.length - 1) return widget.onStart();
+    pages.nextPage(
+        duration: const Duration(milliseconds: 450), curve: Curves.easeInOut);
+  }
+
+  @override
   Widget build(BuildContext context) => Scaffold(
-        body: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(24),
-          decoration: const BoxDecoration(
-            gradient: RadialGradient(
-                radius: 1.1, colors: [Color(0xFF1565A8), bg]),
-          ),
+        body: FloatingBackground(
+          colors: const [Color(0xFFFFF3E8), Color(0xFFF6D9C3)],
           child: SafeArea(
-            child: Column(
-              children: [
-                const Spacer(),
-                const Icon(Icons.restaurant_menu, size: 72, color: gold),
-                const SizedBox(height: 16),
-                Text('Booking Advisor',
-                    style: Theme.of(context).textTheme.headlineMedium),
-                const SizedBox(height: 8),
-                const Text('احجز طاولتك واطلب أكلك من أفضل الأماكن',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 20)),
-                const Spacer(),
-                FilledButton(onPressed: onStart, child: const Text('ابدأ')),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                        onPressed: widget.onStart, child: const Text('تخطي')),
+                  ),
+                  Expanded(
+                    child: PageView(
+                      controller: pages,
+                      onPageChanged: (i) => setState(() => page = i),
+                      children: [
+                        for (var i = 0; i < slides.length; i++)
+                          Center(
+                            child: SingleChildScrollView(
+                              child: Column(
+                                children: [
+                                  FadeSlideIn(
+                                    index: 0,
+                                    child: i == 0
+                                        ? const CafeHero()
+                                        : Icon(
+                                            i == 1
+                                                ? Icons.table_restaurant
+                                                : Icons.delivery_dining,
+                                            size: 150,
+                                            color: gold),
+                                  ),
+                                  const SizedBox(height: 24),
+                                  FadeSlideIn(
+                                    index: 2,
+                                    child: Text(slides[i][0],
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .headlineMedium),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  FadeSlideIn(
+                                    index: 4,
+                                    child: Text(slides[i][1],
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(fontSize: 18)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < slides.length; i++)
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          margin: const EdgeInsets.all(4),
+                          width: i == page ? 24 : 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: i == page ? gold : line,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: next,
+                    child: Text(
+                        page == slides.length - 1 ? 'ابدأ' : 'التالي'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
