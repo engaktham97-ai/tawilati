@@ -4,16 +4,45 @@ import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:firebase_auth/firebase_auth.dart' hide User;
 import 'package:flutter/foundation.dart';
 
+import 'coffee_infinity.dart';
 import 'models.dart';
 
 /// الحجوزات والطلبات في Firestore. الأماكن ما زالت أمثلة داخل التطبيق.
 class Repository extends ChangeNotifier {
-  static const areas = ['المنطقة ١', 'المنطقة ٢', 'المنطقة ٣'];
+  static const areas = [
+    'الحي الشمالي',
+    'الحي الشرقي',
+    'الحي الجنوبي',
+    'الحريك',
+    'دير السلط',
+    'مليحة العطش',
+    'الصورة',
+    'ناحتة',
+    'المليحة الغربية',
+    'علما',
+    'المليحة الشرقية',
+    'نامر',
+    'الكرك',
+    'الخربة',
+    'أزرع',
+  ];
   static const types = ['مطعم', 'كافيه', 'ملاهي'];
   static const fees = {
-    'المنطقة ١': 50,
-    'المنطقة ٢': 80,
-    'المنطقة ٣': 120,
+    'الحي الشمالي': 50,
+    'الحي الشرقي': 70,
+    'الحي الجنوبي': 70,
+    'الحريك': 120,
+    'دير السلط': 120,
+    'مليحة العطش': 30,
+    'الصورة': 200,
+    'ناحتة': 200,
+    'المليحة الغربية': 200,
+    'علما': 300,
+    'المليحة الشرقية': 300,
+    'نامر': 300,
+    'الكرك': 300,
+    'الخربة': 400,
+    'أزرع': 400,
   };
   static const tables = [
     TableSpot(1, 2, 'داخلي'),
@@ -64,16 +93,7 @@ class Repository extends ChangeNotifier {
         shamCash: shamCash,
       );
 
-  final List<Venue> venues = [
-    sample('مطعم الدار', 'مطعم', areas[0],
-        delivers: true, shamCash: testShamCash),
-    sample('كافيه الزاوية', 'كافيه', areas[1],
-        delivers: true, shamCash: testShamCash),
-    sample('مشاوي الحارة', 'مطعم', areas[1],
-        delivers: true, shamCash: testShamCash),
-    sample('قهوة المسا', 'كافيه', areas[0]),
-    sample('ملاهي السهرة', 'ملاهي', areas[2]),
-  ];
+  final List<Venue> venues = [coffeeInfinity(fees)];
 
   /// الحجوزات والطلبات معاً بترتيب إرسالها.
   final List<Request> requests = [];

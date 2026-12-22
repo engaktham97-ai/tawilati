@@ -59,7 +59,6 @@ class _VenueScreenState extends State<VenueScreen> {
           DetailRows([
             ['النوع', widget.venue.type],
             ['المنطقة', widget.venue.area],
-            ['الدوام', '12:00 - 23:00'],
             [
               'الدفع',
               widget.venue.shamCash.isEmpty ? 'نقداً' : 'نقداً أو شام كاش'
@@ -154,8 +153,12 @@ class _VenueScreenState extends State<VenueScreen> {
           for (final i in widget.venue.menu.where((i) => i.category == c))
             card(
               i.name,
-              '${money(i.price)} · ${i.available ? 'متوفر' : 'غير متوفر'}',
-              delivers && i.available ? counter(i.name, i.price) : null,
+              i.price == 0
+                  ? 'السعر قريباً'
+                  : '${money(i.price)} · ${i.available ? 'متوفر' : 'غير متوفر'}',
+              delivers && i.available && i.price > 0
+                  ? counter(i.name, i.price)
+                  : null,
             ),
         ],
       ],

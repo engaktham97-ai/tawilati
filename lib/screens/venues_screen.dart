@@ -14,7 +14,6 @@ class VenuesScreen extends StatefulWidget {
 
 class _VenuesScreenState extends State<VenuesScreen> {
   String query = '';
-  late String? area = widget.repo.homeArea;
   String? type;
 
   Future<void> pickDate() async {
@@ -46,7 +45,6 @@ class _VenuesScreenState extends State<VenuesScreen> {
     final repo = widget.repo;
     final list = repo.venues
         .where((v) => v.active)
-        .where((v) => area == null || v.area == area)
         .where((v) => type == null || v.type == type)
         .where((v) =>
             v.name.contains(query.trim()) ||
@@ -96,13 +94,6 @@ class _VenuesScreenState extends State<VenuesScreen> {
                 selected: type == t,
                 selectedColor: brand,
                 onSelected: (on) => setState(() => type = on ? t : null),
-              ),
-            for (final a in Repository.areas)
-              FilterChip(
-                label: Text(a),
-                selected: area == a,
-                selectedColor: brand,
-                onSelected: (on) => setState(() => area = on ? a : null),
               ),
           ],
         ),

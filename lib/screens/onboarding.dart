@@ -89,7 +89,7 @@ class _AreaScreenState extends State<AreaScreen> {
                       Text('وين منوصّلك؟',
                           style: Theme.of(context).textTheme.headlineMedium),
                       const SizedBox(height: 8),
-                      const Text('اختر منطقتك لنعرض لك الأماكن القريبة',
+                      const Text('الحراك - درعا · اختر منطقتك لنحسب التوصيل',
                           style: TextStyle(color: muted)),
                       const SizedBox(height: 24),
                       Wrap(

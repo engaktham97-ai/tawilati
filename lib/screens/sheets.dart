@@ -192,7 +192,7 @@ class _BookingSheetState extends State<BookingSheet> {
             ),
             Text('$guests'),
             IconButton(
-              onPressed: guests < 10
+              onPressed: guests < widget.venue.tables.fold<int>(0, (m, t) => t.seats > m ? t.seats : m)
                   ? () => setState(() {
                         guests++;
                         table = null;
