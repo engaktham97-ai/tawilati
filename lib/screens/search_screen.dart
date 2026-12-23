@@ -3,12 +3,9 @@ import 'package:flutter/material.dart';
 import '../anim.dart';
 import '../repository.dart';
 import '../theme.dart';
+import '../typewriter.dart';
 import '../widgets.dart';
 import 'home_screen.dart';
-import 'venue_card.dart';
-
-/// خلفية صفحة البحث سوداء مثل خلفية صورة الفنجان.
-const searchBackground = Colors.black;
 
 class SearchScreen extends StatefulWidget {
   final Repository repo;
@@ -123,76 +120,73 @@ class _SearchScreenState extends State<SearchScreen> {
         borderSide: BorderSide(color: color));
 
     return Container(
-      color: searchBackground,
-      child: Stack(
+      // تدرّج بنفس ألوان التطبيق
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [bg, bg2, brand],
+        ),
+      ),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
         children: [
-          // فنجان القهوة المتحرك خلف المحتوى
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Align(
-                alignment: const Alignment(0, 0.5),
-                child: Image.asset('assets/cup.gif',
-                    width: double.infinity, fit: BoxFit.contain),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  initialValue: query,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: cardColor,
+                    prefixIcon: const Icon(Icons.search, color: gold),
+                    hintText: 'ابحث عن مطعم أو كافيه...',
+                    enabledBorder: border(line),
+                    focusedBorder: border(gold),
+                  ),
+                  onChanged: (value) => setState(() => query = value),
+                ),
+              ),
+              const SizedBox(width: 10),
+              IconButton(
+                tooltip: 'فلترة',
+                onPressed: filters,
+                style: IconButton.styleFrom(
+                  backgroundColor: cardColor,
+                  fixedSize: const Size.square(56),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      side: const BorderSide(color: line)),
+                ),
+                icon: const Icon(Icons.tune, color: gold),
+              ),
+            ],
+          ),
+          const SizedBox(height: 28),
+          const Typewriter('Booking Advisor'),
+          const SizedBox(height: 28),
+          const Text('مطاعم قد تهمك',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          if (list.isEmpty) const Center(child: Text('لا توجد نتائج')),
+          for (final (i, v) in list.indexed)
+            FadeSlideIn(
+              index: i,
+              // مستطيل فيه اسم المكان فقط
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                decoration: cardBox(),
+                child: ListTile(
+                  title: Text(v.name,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontSize: 17, fontWeight: FontWeight.bold)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                  onTap: () => openVenue(context, repo, v),
+                ),
               ),
             ),
-          ),
-          Positioned.fill(
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        initialValue: query,
-                        style: const TextStyle(color: Colors.white),
-                        cursorColor: Colors.white,
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: const Color(0x1FFFFFFF),
-                          prefixIcon: const Icon(Icons.search,
-                              color: Colors.white70),
-                          hintText: 'ابحث عن مطعم أو كافيه...',
-                          hintStyle: const TextStyle(color: Colors.white70),
-                          enabledBorder: border(const Color(0x33FFFFFF)),
-                          focusedBorder: border(brand),
-                        ),
-                        onChanged: (value) => setState(() => query = value),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    IconButton(
-                      tooltip: 'فلترة',
-                      onPressed: filters,
-                      style: IconButton.styleFrom(
-                        backgroundColor: const Color(0x1FFFFFFF),
-                        fixedSize: const Size.square(56),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                            side:
-                                const BorderSide(color: Color(0x33FFFFFF))),
-                      ),
-                      icon: const Icon(Icons.tune, color: Colors.white),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                const Text('مطاعم قد تهمك',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold)),
-                const SizedBox(height: 12),
-                if (list.isEmpty)
-                  const Center(
-                      child: Text('لا توجد نتائج',
-                          style: TextStyle(color: Colors.white70))),
-                for (final (i, v) in list.indexed)
-                  FadeSlideIn(
-                      index: i, child: VenueCard(repo: repo, venue: v)),
-              ],
-            ),
-          ),
         ],
       ),
     );

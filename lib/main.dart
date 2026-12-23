@@ -198,8 +198,7 @@ class _RootState extends State<Root> {
         return Scaffold(
           // اسم التطبيق يمين الصفحة والإشعارات يسارها
           appBar: AppBar(
-            backgroundColor: index == 1 ? searchBackground : tabColors[index],
-            foregroundColor: index == 1 ? Colors.white : fg,
+            backgroundColor: index == 1 ? bg : tabColors[index],
             scrolledUnderElevation: 0,
             centerTitle: false,
             title: Row(
@@ -207,7 +206,7 @@ class _RootState extends State<Root> {
                 Text('Booking Advisor',
                     textDirection: TextDirection.ltr,
                     style: TextStyle(
-                        color: index == 1 ? Colors.white : fg,
+                        color: fg,
                         fontSize: index == 1 ? 22 : 28,
                         fontWeight: FontWeight.w900)),
                 if (index == 1)
