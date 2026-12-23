@@ -46,7 +46,9 @@ class VenueCard extends StatelessWidget {
                   ),
                 ],
               ),
-              Text('${repo.rating(venue)} · ${venue.type} · ${venue.area}',
+              Text(
+                  '${repo.rating(venue)} · ${venue.type} · ${venue.area}'
+                  '${repo.distanceKm(venue) == null ? '' : ' · يبعد ${repo.distanceKm(venue)!.toStringAsFixed(1)} كم'}',
                   style: const TextStyle(color: muted, fontSize: 12)),
               const SizedBox(height: 6),
               if (free.isEmpty)

@@ -3,11 +3,14 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'anim.dart';
 import 'firebase_options.dart';
 import 'models.dart' show BookingStatus;
+import 'notify.dart';
 import 'repository.dart';
+import 'screens/permissions_screen.dart';
 import 'screens/bookings_screen.dart';
 import 'screens/account_screen.dart';
 import 'screens/favorites_screen.dart';
@@ -70,6 +73,7 @@ class _RootState extends State<Root> {
   bool welcomed = false;
   bool splashDone = false;
   bool brandDone = false;
+  bool askPermissions = false;
   bool areaDone = false;
   int index = 0;
 
@@ -77,7 +81,35 @@ class _RootState extends State<Root> {
   void initState() {
     super.initState();
     repo.newRequests.addListener(alertOwner);
+    repo.news.addListener(alertCustomer);
     repo.connect();
+    repo.locate();
+    checkPermissions();
+  }
+
+  Future<void> checkPermissions() async {
+    try {
+      final store = await SharedPreferences.getInstance();
+      if (!(store.getBool('permissions') ?? false) && mounted) {
+        setState(() => askPermissions = true);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> permissionsDone() async {
+    setState(() => askPermissions = false);
+    repo.locate();
+    try {
+      final store = await SharedPreferences.getInstance();
+      await store.setBool('permissions', true);
+    } catch (_) {}
+  }
+
+  void alertCustomer() {
+    final text = repo.news.value;
+    if (text == null) return;
+    showNotification('Booking Advisor', text);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   final player = AudioPlayer();
@@ -86,6 +118,7 @@ class _RootState extends State<Root> {
     player.play(AssetSource('ding.wav'));
     HapticFeedback.vibrate();
     ringBell(context);
+    showNotification('Booking Advisor', 'وصلك حجز أو طلب جديد');
     ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('🔔 وصلك حجز أو طلب جديد')));
   }
@@ -93,6 +126,7 @@ class _RootState extends State<Root> {
   @override
   void dispose() {
     repo.newRequests.removeListener(alertOwner);
+    repo.news.removeListener(alertCustomer);
     player.dispose();
     repo.dispose();
     super.dispose();
@@ -129,6 +163,9 @@ class _RootState extends State<Root> {
         if (!brandDone) {
           return BrandSplash(onDone: () => setState(() => brandDone = true));
         }
+        if (askPermissions) {
+          return PermissionsScreen(onDone: permissionsDone);
+        }
         if (!welcomed && repo.user == null) {
           return WelcomeScreen(
               onStart: () => setState(() => welcomed = true));
@@ -161,13 +198,27 @@ class _RootState extends State<Root> {
         return Scaffold(
           // اسم التطبيق يمين الصفحة والإشعارات يسارها
           appBar: AppBar(
-            backgroundColor: tabColors[index],
+            backgroundColor: index == 1 ? searchBackground : tabColors[index],
+            foregroundColor: index == 1 ? Colors.white : fg,
             scrolledUnderElevation: 0,
             centerTitle: false,
-            title: const Text('Booking Advisor',
-                textDirection: TextDirection.ltr,
-                style: TextStyle(
-                    color: fg, fontSize: 28, fontWeight: FontWeight.w900)),
+            title: Row(
+              children: [
+                Text('Booking Advisor',
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(
+                        color: index == 1 ? Colors.white : fg,
+                        fontSize: index == 1 ? 22 : 28,
+                        fontWeight: FontWeight.w900)),
+                if (index == 1)
+                  const Expanded(
+                    child: Text('البحث',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.bold)),
+                  ),
+              ],
+            ),
             toolbarHeight: 68,
             actions: [
               IconButton(
@@ -188,6 +239,7 @@ class _RootState extends State<Root> {
             child: Material(
               type: MaterialType.transparency,
               child: WinterScene(
+               hidden: index == 1,
                child: SafeArea(
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 400),

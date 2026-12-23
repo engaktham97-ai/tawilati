@@ -113,6 +113,13 @@ class _MenuEditorState extends State<MenuEditor> {
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
+          onPressed: () async =>
+              report(await widget.repo.saveVenueLocation(venue)),
+          icon: const Icon(Icons.add_location_alt, color: gold),
+          label: const Text('أنا بالمحل هلق: احفظ موقعه'),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
           onPressed: editHours,
           icon: const Icon(Icons.schedule, color: gold),
           label: Text(widget.repo.workingHours(venue) == null

@@ -239,7 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final repo = widget.repo;
     final now = DateTime.now().hour;
-    final active = repo.venues.where((v) => v.active).toList();
+    final active = repo.nearest(repo.venues.where((v) => v.active));
     final open = active
         .where((v) => repo.isOpenAt(v, now))
         .where((v) => type == null || v.type == type)

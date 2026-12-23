@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:firebase_auth/firebase_auth.dart' hide User;
 import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart';
 
 import 'coffee_infinity.dart';
 import 'models.dart';
@@ -181,6 +182,58 @@ class Repository extends ChangeNotifier {
 
   Future<String?> setHours(Venue venue, int open, int close) =>
       _editMenu(venue, {'open': open, 'close': close});
+
+  Position? position; // موقع الزبون إذا سمح
+  final ValueNotifier<String?> news = ValueNotifier(null); // تغيّر حالة طلبي
+
+  /// يقرأ الموقع إذا كان مسموحاً، بدون أن يطلب الإذن.
+  Future<void> locate() async {
+    try {
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.whileInUse &&
+          permission != LocationPermission.always) return;
+      position = await Geolocator.getLastKnownPosition() ?? position;
+      notifyListeners();
+      position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.medium,
+              timeLimit: Duration(seconds: 20)));
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  /// بعد المكان بالكيلومتر، أو null إذا لم يُعرف موقعه أو موقع الزبون.
+  double? distanceKm(Venue venue) {
+    final me = position;
+    final lat = _menus[venue.name]?['lat'];
+    final lng = _menus[venue.name]?['lng'];
+    if (me == null || lat is! num || lng is! num) return null;
+    return Geolocator.distanceBetween(
+            me.latitude, me.longitude, lat.toDouble(), lng.toDouble()) /
+        1000;
+  }
+
+  /// الأقرب أولاً، والأماكن بلا موقع في الآخر.
+  List<Venue> nearest(Iterable<Venue> list) => list.toList()
+    ..sort((a, b) => (distanceKm(a) ?? double.infinity)
+        .compareTo(distanceKm(b) ?? double.infinity));
+
+  /// يحفظ موقع التلفون الحالي كموقع المكان (المدير واقف فيه).
+  Future<String?> saveVenueLocation(Venue venue) async {
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      final p = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.high,
+              timeLimit: Duration(seconds: 30)));
+      return _editMenu(venue, {'lat': p.latitude, 'lng': p.longitude});
+    } catch (_) {
+      return 'ما قدرنا نحدد الموقع، شغّل GPS واسمح للتطبيق';
+    }
+  }
 
   /// إعادة الاشتراك بالبيانات (سحب للتحديث).
   Future<void> refresh() async {
@@ -404,6 +457,19 @@ class Repository extends ChangeNotifier {
       {required bool Function() alert}) {
     var loaded = false;
     return query.snapshots().listen((s) {
+      if (loaded) {
+        for (final c in s.docChanges) {
+          final data = c.doc.data();
+          if (c.type == DocumentChangeType.modified &&
+              data != null &&
+              data['uid'] == uid &&
+              target[c.doc.id]?['status'] != data['status']) {
+            final status = BookingStatus.values.byName(data['status']);
+            news.value =
+                'طلبك من ${data['venue']} رقم ${data['number']}: ${status.label}';
+          }
+        }
+      }
       target
         ..clear()
         ..addEntries(s.docs.map((d) => MapEntry(d.id, d.data())));

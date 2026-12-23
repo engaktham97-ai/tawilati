@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 /// واسم التطبيق يطفو بهدوء، وأشجار مغطاة بالثلج في الأسفل.
 class WinterScene extends StatefulWidget {
   final Widget child;
-  const WinterScene({super.key, required this.child});
+  final bool hidden; // الصفحة لها خلفيتها الخاصة
+  const WinterScene({super.key, required this.child, this.hidden = false});
 
   @override
   State<WinterScene> createState() => _WinterSceneState();
@@ -27,8 +28,9 @@ class _WinterSceneState extends State<WinterScene>
   @override
   Widget build(BuildContext context) => Stack(
         children: [
-          Positioned.fill(
-            child: RepaintBoundary(
+          if (!widget.hidden)
+            Positioned.fill(
+              child: RepaintBoundary(
               child: CustomPaint(painter: _WinterPainter(controller)),
             ),
           ),
