@@ -4,17 +4,18 @@ import '../anim.dart';
 import '../repository.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'home_screen.dart';
 import 'venue_card.dart';
 
-class VenuesScreen extends StatefulWidget {
+class SearchScreen extends StatefulWidget {
   final Repository repo;
-  const VenuesScreen({super.key, required this.repo});
+  const SearchScreen({super.key, required this.repo});
 
   @override
-  State<VenuesScreen> createState() => _VenuesScreenState();
+  State<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _VenuesScreenState extends State<VenuesScreen> {
+class _SearchScreenState extends State<SearchScreen> {
   String query = '';
   String? type;
 
@@ -56,11 +57,7 @@ class _VenuesScreenState extends State<VenuesScreen> {
     return RefreshCup(
       onRefresh: repo.refresh,
       children: [
-        Greeting(repo.user?.name ?? 'ضيف'),
-        if (repo.problem != null)
-          Text(repo.problem!, style: const TextStyle(color: gold)),
-        Text('وين بدك تروح؟',
-            style: Theme.of(context).textTheme.headlineMedium),
+        Text('البحث', style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -91,14 +88,7 @@ class _VenuesScreenState extends State<VenuesScreen> {
           children: [
             for (final t in Repository.types)
               FilterChip(
-                avatar: Icon(
-                    t == 'كافيه'
-                        ? Icons.local_cafe
-                        : t == 'ملاهي'
-                            ? Icons.attractions
-                            : Icons.restaurant,
-                    color: gold,
-                    size: 18),
+                avatar: Icon(categories[t]!.$2, color: gold, size: 18),
                 label: Text(t),
                 selected: type == t,
                 selectedColor: brand,
@@ -108,41 +98,11 @@ class _VenuesScreenState extends State<VenuesScreen> {
         ),
         const SizedBox(height: 12),
         if (list.isEmpty) const Center(child: Text('لا توجد نتائج')),
-        for (final t in Repository.types)
-          if (list.any((v) => v.type == t)) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(sectionTitle(t),
-                  style: Theme.of(context).textTheme.titleLarge),
-            ),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final (i, v)
-                      in list.where((v) => v.type == t).indexed)
-                    FadeSlideIn(
-                      index: i,
-                      child: Container(
-                        width: 270,
-                        margin: const EdgeInsetsDirectional.only(end: 12),
-                        child: VenueCard(repo: repo, venue: v),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
+        for (final (i, v) in list.indexed)
+          FadeSlideIn(index: i, child: VenueCard(repo: repo, venue: v)),
       ],
     );
   }
 }
 
 String formatDay(DateTime t) => '${t.day}/${t.month}';
-
-String sectionTitle(String type) => type == 'مطعم'
-    ? 'مطاعم قد تعجبك'
-    : type == 'كافيه'
-        ? 'كافيهات قريبة'
-        : 'سهرات وملاهي';

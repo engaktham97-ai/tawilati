@@ -20,6 +20,8 @@ jobs:
       - run: flutter create --platforms=android --project-name tawilati --org com.bookingadvisor .
       - run: sed -i 's/android:label="[^"]*"/android:label="Booking Advisor"/' android/app/src/main/AndroidManifest.xml
       - run: sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+      - name: App icon
+        run: cp -r icons/. android/app/src/main/res/
       - run: rm -rf test
       - name: Download Arabic font for invoices
         run: curl -fsSL -o assets/Amiri-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf

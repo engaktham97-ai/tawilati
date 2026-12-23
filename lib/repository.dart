@@ -26,7 +26,7 @@ class Repository extends ChangeNotifier {
     'الخربة',
     'أزرع',
   ];
-  static const types = ['مطعم', 'كافيه', 'ملاهي'];
+  static const types = ['مطعم', 'كافيه', 'فندق', 'ملاهي'];
   static const fees = {
     'الحي الشمالي': 50,
     'الحي الشرقي': 70,

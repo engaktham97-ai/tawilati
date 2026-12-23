@@ -6,13 +6,17 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'anim.dart';
 import 'firebase_options.dart';
+import 'models.dart' show BookingStatus;
 import 'repository.dart';
 import 'screens/bookings_screen.dart';
 import 'screens/account_screen.dart';
 import 'screens/favorites_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/onboarding.dart';
-import 'screens/venues_screen.dart';
+import 'screens/brand_splash.dart';
+import 'screens/home_screen.dart';
+import 'screens/notifications_screen.dart';
+import 'screens/search_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -46,6 +50,7 @@ class TawilatiApp extends StatelessWidget {
 // لون هادئ لكل تبويب: استكشاف، طلباتي، المحفوظات، الحساب
 const tabColors = [
   Color(0xFFFAF6F0), // كريمي
+  Color(0xFFEFF3F6), // سماوي
   Color(0xFFF0F4EC), // مريمية
   Color(0xFFF8EFEC), // وردي ترابي
   Color(0xFFF0F0F5), // خزامى
@@ -63,6 +68,7 @@ class _RootState extends State<Root> {
   bool guest = false;
   bool welcomed = false;
   bool splashDone = false;
+  bool brandDone = false;
   bool areaDone = false;
   int index = 0;
 
@@ -119,6 +125,9 @@ class _RootState extends State<Root> {
         if (!splashDone) {
           return SplashScreen(onDone: () => setState(() => splashDone = true));
         }
+        if (!brandDone) {
+          return BrandSplash(onDone: () => setState(() => brandDone = true));
+        }
         if (!welcomed && repo.user == null) {
           return WelcomeScreen(
               onStart: () => setState(() => welcomed = true));
@@ -137,12 +146,39 @@ class _RootState extends State<Root> {
           );
         }
         final pages = [
-          VenuesScreen(repo: repo),
-          BookingsScreen(repo: repo, forOwner: false),
+          HomeScreen(repo: repo),
+          SearchScreen(repo: repo),
           FavoritesScreen(repo: repo),
+          BookingsScreen(repo: repo, forOwner: false),
           AccountScreen(repo: repo, onLeave: leave),
         ];
+        final waiting = repo.manages
+            ? repo.managedRequests
+                .where((r) => r.status == BookingStatus.pending)
+                .length
+            : 0;
         return Scaffold(
+          // اسم التطبيق يمين الصفحة والإشعارات يسارها
+          appBar: AppBar(
+            backgroundColor: tabColors[index],
+            scrolledUnderElevation: 0,
+            centerTitle: false,
+            title: const Text('Booking Advisor',
+                textDirection: TextDirection.ltr,
+                style: TextStyle(color: gold, fontWeight: FontWeight.w900)),
+            actions: [
+              IconButton(
+                tooltip: 'الإشعارات',
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => NotificationsScreen(repo: repo))),
+                icon: Badge(
+                  isLabelVisible: waiting > 0,
+                  label: Text('$waiting'),
+                  child: const Icon(Icons.notifications_none),
+                ),
+              ),
+            ],
+          ),
           body: AnimatedContainer(
             duration: const Duration(milliseconds: 500),
             color: tabColors[index],
@@ -173,10 +209,11 @@ class _RootState extends State<Root> {
             onDestinationSelected: (i) => setState(() => index = i),
             destinations: [
               for (final (i, d) in const [
-                (Icons.search, 'استكشاف'),
-                (Icons.receipt_long, 'طلباتي'),
-                (Icons.favorite, 'المحفوظات'),
-                (Icons.person, 'الحساب'),
+                (Icons.home, 'الرئيسية'),
+                (Icons.search, 'البحث'),
+                (Icons.favorite, 'المفضلة'),
+                (Icons.receipt_long, 'الحجوزات'),
+                (Icons.settings, 'الإعدادات'),
               ].indexed)
                 NavigationDestination(
                     icon: BounceIcon(d.$1, on: index == i), label: d.$2),

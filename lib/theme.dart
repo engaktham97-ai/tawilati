@@ -88,7 +88,9 @@ class ItemPicture extends StatelessWidget {
   Widget build(BuildContext context) {
     final icon = type == 'كافيه'
         ? Icons.local_cafe
-        : type == 'ملاهي'
+        : type == 'فندق'
+            ? Icons.hotel
+            : type == 'ملاهي'
             ? Icons.nightlife
             : Icons.restaurant;
     return Container(

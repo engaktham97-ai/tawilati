@@ -11,7 +11,15 @@ import 'widgets.dart';
 /// ثلج هادئ يتساقط خلف المحتوى.
 class SnowBackground extends StatefulWidget {
   final Widget child;
-  const SnowBackground({super.key, required this.child});
+  final List<Color> colors;
+  const SnowBackground(
+      {super.key,
+      required this.child,
+      this.colors = const [
+        Color(0xFF8793AB),
+        Color(0xFFB9ADBA),
+        Color(0xFFE6CFC0)
+      ]});
 
   @override
   State<SnowBackground> createState() => _SnowBackgroundState();
@@ -31,11 +39,11 @@ class _SnowBackgroundState extends State<SnowBackground>
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF8793AB), Color(0xFFB9ADBA), Color(0xFFE6CFC0)],
+            colors: widget.colors,
           ),
         ),
         child: CustomPaint(
