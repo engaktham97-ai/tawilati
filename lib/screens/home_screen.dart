@@ -115,7 +115,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return RefreshCup(
       onRefresh: repo.refresh,
       children: [
-        Greeting(repo.user?.name ?? 'ضيف'),
         if (repo.problem != null)
           Text(repo.problem!, style: const TextStyle(color: gold)),
         header('مفتوح الآن', () => showAll('مفتوح الآن', true)),
@@ -123,7 +122,7 @@ class _HomeScreenState extends State<HomeScreen> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              for (final c in categories.entries)
+              for (final c in categories.entries.where((c) => c.key != 'ملاهي'))
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: 8),
                   child: ChoiceChip(
