@@ -136,7 +136,7 @@ class _Beanie extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final wool = Paint()..color = const Color(0xFF5F7A99);
+    final wool = Paint()..color = const Color(0xFF2F4F70);
     final dome = Path()
       ..moveTo(w * 0.08, h * 0.78)
       ..quadraticBezierTo(w * 0.1, h * 0.12, w * 0.5, h * 0.16)
@@ -146,7 +146,7 @@ class _Beanie extends CustomPainter {
     canvas.drawRRect(
         RRect.fromRectAndRadius(Rect.fromLTRB(0, h * 0.7, w, h),
             const Radius.circular(12)),
-        Paint()..color = const Color(0xFF45607E));
+        Paint()..color = const Color(0xFF223C57));
     final rib = Paint()
       ..color = const Color(0x55FFFFFF)
       ..strokeWidth = 3;

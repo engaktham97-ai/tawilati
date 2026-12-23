@@ -118,7 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
     ];
     return Scaffold(
       appBar: widget.onGuest == null
-          ? AppBar(backgroundColor: const Color(0xFF8793AB))
+          ? AppBar(backgroundColor: const Color(0xFF7C97B8))
           : null,
       body: SnowBackground(
         child: SafeArea(

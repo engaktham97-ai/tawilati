@@ -16,9 +16,9 @@ class SnowBackground extends StatefulWidget {
       {super.key,
       required this.child,
       this.colors = const [
-        Color(0xFF8793AB),
-        Color(0xFFB9ADBA),
-        Color(0xFFE6CFC0)
+        Color(0xFF7C97B8),
+        Color(0xFFAFC3DA),
+        Color(0xFFE4EEF8)
       ]});
 
   @override

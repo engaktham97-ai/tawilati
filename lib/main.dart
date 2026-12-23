@@ -50,11 +50,11 @@ class TawilatiApp extends StatelessWidget {
 
 // لون هادئ لكل تبويب: استكشاف، طلباتي، المحفوظات، الحساب
 const tabColors = [
-  Color(0xFFFAF6F0), // كريمي
-  Color(0xFFEFF3F6), // سماوي
-  Color(0xFFF0F4EC), // مريمية
-  Color(0xFFF8EFEC), // وردي ترابي
-  Color(0xFFF0F0F5), // خزامى
+  Color(0xFFF5F9FD), // كريمي
+  Color(0xFFF1F6FB), // سماوي
+  Color(0xFFF3F7FC), // مريمية
+  Color(0xFFF2F5FB), // وردي ترابي
+  Color(0xFFF4F6FA), // خزامى
 ];
 
 class Root extends StatefulWidget {

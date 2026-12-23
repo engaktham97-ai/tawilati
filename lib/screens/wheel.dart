@@ -8,7 +8,7 @@ import '../anim.dart';
 import '../theme.dart';
 import 'home_screen.dart';
 
-const _sliceColors = [Color(0xFFE9C6A6), Color(0xFFFFF4EA), Color(0xFFC9D8C5)];
+const _sliceColors = [Color(0xFFC3DDF2), Color(0xFFF4F9FE), Color(0xFFD8D9F0)];
 
 class _WheelPainter extends CustomPainter {
   final List<String> names; // فارغة للرسم المصغّر
@@ -74,7 +74,7 @@ class _BannerWheel extends CustomPainter {
     final center = size.center(Offset.zero);
     final radius = size.width / 2;
     final face = Rect.fromCircle(center: center, radius: radius - 12);
-    canvas.drawCircle(center, radius, Paint()..color = const Color(0xFFD9A273));
+    canvas.drawCircle(center, radius, Paint()..color = const Color(0xFFA9C9E6));
     for (var i = 0; i < 12; i++) {
       canvas.drawArc(
           face,
@@ -83,19 +83,19 @@ class _BannerWheel extends CustomPainter {
           true,
           Paint()
             ..color =
-                i.isEven ? const Color(0xFFB5653F) : const Color(0xFFFBEEDF));
+                i.isEven ? const Color(0xFF5B8DB8) : const Color(0xFFF4F9FE));
     }
     for (var i = 0; i < 12; i++) {
       final angle = i * math.pi / 6;
       final p = center +
           Offset(math.cos(angle), math.sin(angle)) * (radius - 6);
-      canvas.drawCircle(p, 6, Paint()..color = const Color(0x66FFE7A8));
-      canvas.drawCircle(p, 3, Paint()..color = const Color(0xFFFFF3CF));
+      canvas.drawCircle(p, 6, Paint()..color = const Color(0x66FFFFFF));
+      canvas.drawCircle(p, 3, Paint()..color = const Color(0xFFFFFFFF));
     }
     canvas.drawCircle(
-        center, radius * 0.19, Paint()..color = const Color(0xFFE5C07B));
+        center, radius * 0.19, Paint()..color = const Color(0xFFD9E8F5));
     canvas.drawCircle(
-        center, radius * 0.14, Paint()..color = const Color(0xFF9A4F30));
+        center, radius * 0.14, Paint()..color = const Color(0xFF3A6D99));
   }
 
   @override
@@ -135,10 +135,10 @@ class _WheelBannerState extends State<WheelBanner>
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(26),
             gradient: const LinearGradient(
-                colors: [Color(0xFF9A5F3F), Color(0xFF6A3D29)]),
+                colors: [Color(0xFF4F7FAB), Color(0xFF34587D)]),
             boxShadow: const [
               BoxShadow(
-                  color: Color(0x406A3D29),
+                  color: Color(0x4034587D),
                   blurRadius: 18,
                   offset: Offset(0, 8)),
             ],
@@ -181,7 +181,7 @@ class _WheelBannerState extends State<WheelBanner>
                               fontWeight: FontWeight.bold)),
                       const Text('الحظ',
                           style: TextStyle(
-                              color: Color(0xFFFFE3C4),
+                              color: Color(0xFFE6F4FF),
                               fontSize: 46,
                               height: 1.15,
                               fontWeight: FontWeight.w900,
