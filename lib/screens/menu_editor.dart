@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../photos.dart';
 import '../repository.dart';
 import '../theme.dart';
 
@@ -83,6 +84,34 @@ class _MenuEditorState extends State<MenuEditor> {
     report(await widget.repo.setHours(venue, open!, close!));
   }
 
+  Future<void> addOffer() async {
+    final title = await ask('اسم العرض');
+    if (title == null || title.isEmpty) return;
+    final details = await ask('شو فيه العرض؟');
+    if (details == null) return;
+    final price = await ask('سعر العرض (ل.س)', keyboard: TextInputType.number);
+    if (price == null) return;
+    final old =
+        await ask('السعر قبل العرض (ل.س)', keyboard: TextInputType.number);
+    if (old == null) return;
+    final p = parse(price);
+    final o = parse(old);
+    if (p == null || o == null || p <= 0 || o < p) {
+      return report('تأكد من السعرين');
+    }
+    report(await widget.repo
+        .addOffer(venue, title.replaceAll('.', ' '), details, p, o));
+  }
+
+  Future<void> addPhoto([String? item]) async {
+    final message =
+        await uploadPhoto(photoId(venue.name, item), venue.name);
+    if (message != null && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final items = widget.repo
@@ -105,6 +134,28 @@ class _MenuEditorState extends State<MenuEditor> {
           decoration: const InputDecoration(hintText: 'دوّر على صنف'),
           onChanged: (v) => setState(() => search = v),
         ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: addPhoto,
+          icon: const Icon(Icons.add_a_photo, color: gold),
+          label: const Text('صورة المحل'),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: addOffer,
+          icon: const Icon(Icons.local_offer, color: gold),
+          label: const Text('إضافة عرض'),
+        ),
+        for (final o in widget.repo.offersOf(venue))
+          ListTile(
+            title: Text(o.title),
+            subtitle: Text('${money(o.price)} بدل ${money(o.oldPrice)}'),
+            trailing: IconButton(
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () async =>
+                  report(await widget.repo.removeOffer(venue, o.title)),
+            ),
+          ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: add,
@@ -130,6 +181,11 @@ class _MenuEditorState extends State<MenuEditor> {
             style: TextStyle(color: muted, fontSize: 12)),
         for (final i in items)
           SwitchListTile(
+            secondary: IconButton(
+              tooltip: 'صورة الصنف',
+              icon: const Icon(Icons.add_a_photo_outlined, color: gold),
+              onPressed: () => addPhoto(i.name),
+            ),
             title: InkWell(
               onTap: () => editPrice(i),
               child: Padding(

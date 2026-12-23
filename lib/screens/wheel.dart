@@ -29,7 +29,8 @@ class _WheelPainter extends CustomPainter {
       final label = TextPainter(
         text: TextSpan(
             text: names[i % names.length],
-            style: const TextStyle(color: fg, fontSize: 11)),
+            style: const TextStyle(
+                fontFamily: 'Tajawal', color: fg, fontSize: 11)),
         textDirection: TextDirection.rtl,
         maxLines: 1,
         ellipsis: '…',

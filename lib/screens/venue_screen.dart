@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../anim.dart';
 import '../models.dart';
+import '../photos.dart';
 import '../repository.dart';
 import '../share.dart';
 import '../theme.dart';
@@ -47,7 +48,6 @@ class _VenueScreenState extends State<VenueScreen> {
   Widget overviewTab() => ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          SizedBox(height: 200, child: heroPicture(widget.venue.name)),
           if (widget.venue.phone.isNotEmpty) ...[
             const SizedBox(height: 10),
             Row(
@@ -171,7 +171,8 @@ class _VenueScreenState extends State<VenueScreen> {
         decoration: cardBox(),
         child: Row(
           children: [
-            ItemPicture(widget.venue.type),
+            ItemPicture(
+                widget.venue.type, photoId(widget.venue.name, title)),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -243,9 +244,9 @@ class _VenueScreenState extends State<VenueScreen> {
   Widget offersTab() => ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (widget.venue.offers.isEmpty)
+          if (widget.repo.offersOf(widget.venue).isEmpty)
             const Center(child: Text('لا توجد عروض حالياً')),
-          for (final o in widget.venue.offers)
+          for (final o in widget.repo.offersOf(widget.venue))
             card(
               o.title,
               '${o.details}\n${money(o.price)} بدل ${money(o.oldPrice)}',
@@ -295,43 +296,62 @@ class _VenueScreenState extends State<VenueScreen> {
     return DefaultTabController(
       length: 4,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(venue.name),
-          actions: [
-            ListenableBuilder(
-              listenable: widget.repo,
-              builder: (_, __) => HeartButton(
-                on: widget.repo.favorites.contains(venue),
-                onPressed: () => widget.repo.toggleFavorite(venue),
+        body: NestedScrollView(
+          headerSliverBuilder: (context, _) => [
+            SliverAppBar(
+              pinned: true,
+              expandedHeight: 230,
+              backgroundColor: bg,
+              actions: [
+                ListenableBuilder(
+                  listenable: widget.repo,
+                  builder: (_, __) => HeartButton(
+                    on: widget.repo.favorites.contains(venue),
+                    onPressed: () => widget.repo.toggleFavorite(venue),
+                  ),
+                ),
+              ],
+              flexibleSpace: FlexibleSpaceBar(
+                title: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                  decoration: BoxDecoration(
+                      color: bg.withAlpha(220),
+                      borderRadius: BorderRadius.circular(20)),
+                  child: Text(venue.name,
+                      style: const TextStyle(color: fg, fontSize: 16)),
+                ),
+                titlePadding: const EdgeInsetsDirectional.only(
+                    start: 48, bottom: 60),
+                background: heroPicture(venue.name),
+              ),
+              bottom: const PreferredSize(
+                preferredSize: Size.fromHeight(48),
+                child: ColoredBox(
+                  color: bg,
+                  child: TabBar(
+                    tabs: [
+                      Tab(text: 'نظرة عامة'),
+                      Tab(text: 'المينيو'),
+                      Tab(text: 'العروض'),
+                      Tab(text: 'الطاولات'),
+                    ],
+                  ),
+                ),
               ),
             ),
           ],
-          backgroundColor: bg,
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'نظرة عامة'),
-              Tab(text: 'المينيو'),
-              Tab(text: 'العروض'),
-              Tab(text: 'الطاولات'),
+          body: TabBarView(
+            children: [
+              overviewTab(),
+              ListenableBuilder(
+                listenable: widget.repo,
+                builder: (_, __) => menuTab(),
+              ),
+              offersTab(),
+              tablesTab(),
             ],
           ),
-        ),
-        body: Column(
-          children: [
-            Expanded(
-              child: TabBarView(
-                children: [
-                  overviewTab(),
-                  ListenableBuilder(
-                    listenable: widget.repo,
-                    builder: (_, __) => menuTab(),
-                  ),
-                  offersTab(),
-                  tablesTab(),
-                ],
-              ),
-            ),
-          ],
         ),
         bottomNavigationBar: SafeArea(
           child: Padding(

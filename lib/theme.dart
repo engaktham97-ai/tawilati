@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'anim.dart';
+import 'photos.dart';
 
 const bg = Color(0xFFF5F9FD);
 const bg2 = Color(0xFFEAF2FA);
@@ -15,6 +16,7 @@ ThemeData appTheme() {
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
   return ThemeData(
     useMaterial3: true,
+    fontFamily: 'Tajawal',
     brightness: Brightness.light,
     scaffoldBackgroundColor: bg,
     pageTransitionsTheme: const PageTransitionsTheme(
@@ -50,8 +52,12 @@ ThemeData appTheme() {
 
 BoxDecoration cardBox() => BoxDecoration(
       color: cardColor,
-      border: Border.all(color: line),
-      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: line.withAlpha(150)),
+      borderRadius: BorderRadius.circular(22),
+      boxShadow: const [
+        BoxShadow(
+            color: Color(0x123A6D99), blurRadius: 16, offset: Offset(0, 6)),
+      ],
     );
 
 /// مكان الصورة إلى حين توفر صور المطاعم.
@@ -60,7 +66,10 @@ class Picture extends StatelessWidget {
   const Picture(this.name, {super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      Photo(photoId(name), fallback: letter(context));
+
+  Widget letter(BuildContext context) {
     final words = name.trim().split(' ');
     var word = words.length > 1 ? words[1] : words[0];
     if (word.startsWith('ال') && word.length > 2) word = word.substring(2);
@@ -82,10 +91,14 @@ class Picture extends StatelessWidget {
 /// صورة مؤقتة للصنف أو العرض.
 class ItemPicture extends StatelessWidget {
   final String type;
-  const ItemPicture(this.type, {super.key});
+  final String id;
+  const ItemPicture(this.type, this.id, {super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => SizedBox(
+      width: 64, height: 64, child: Photo(id, fallback: symbol(context)));
+
+  Widget symbol(BuildContext context) {
     final icon = type == 'كافيه'
         ? Icons.local_cafe
         : type == 'فندق'

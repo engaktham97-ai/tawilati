@@ -61,6 +61,12 @@ service cloud.firestore {
         || (drives() && changes(['status'])
             && request.resource.data.status in ['onTheWay', 'delivered']);
     }
+    match /photos/{id} {
+      allow read: if signedIn();
+      allow create: if admin() || owns(request.resource.data.venue);
+      allow update: if admin()
+        || (owns(resource.data.venue) && request.resource.data.venue == resource.data.venue);
+    }
     match /menus/{id} {
       allow read: if signedIn();
       allow write: if admin() || owns(id);

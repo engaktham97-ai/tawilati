@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../anim.dart';
+import '../logo.dart';
 import '../theme.dart';
 import '../winter.dart';
 
@@ -62,28 +63,7 @@ class _BrandSplashState extends State<BrandSplash>
                       clipBehavior: Clip.none,
                       alignment: Alignment.bottomCenter,
                       children: [
-                        Container(
-                          width: 150,
-                          height: 150,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: gold,
-                            borderRadius: BorderRadius.circular(40),
-                            boxShadow: const [
-                              BoxShadow(
-                                  color: Color(0x33000000),
-                                  blurRadius: 18,
-                                  offset: Offset(0, 8)),
-                            ],
-                          ),
-                          child: const Text('B',
-                              textDirection: TextDirection.ltr,
-                              style: TextStyle(
-                                  fontSize: 104,
-                                  height: 1,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.white)),
-                        ),
+                        const Logo(),
                         Positioned(
                           top: 0,
                           child: SlideTransition(

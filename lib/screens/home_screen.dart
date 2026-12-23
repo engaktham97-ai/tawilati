@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../anim.dart';
 import '../models.dart';
 import '../repository.dart';
+import '../shimmer.dart';
+import 'offers_banner.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'venue_card.dart';
@@ -249,6 +251,10 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         if (repo.problem != null)
           Text(repo.problem!, style: const TextStyle(color: gold)),
+        if (repo.loading)
+          const Shimmer()
+        else
+          OffersBanner(repo: repo),
         header('مفتوح الآن', () => showAll('مفتوح الآن', true)),
         openPanel(open),
         const SizedBox(height: 26),

@@ -32,7 +32,22 @@ class VenueCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(height: 140, child: heroPicture(venue.name)),
+              SizedBox(
+                height: 140,
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: heroPicture(venue.name)),
+                    // يظهر فقط إذا حدد المكان أوقات دوامه
+                    if (repo.workingHours(venue) != null)
+                      PositionedDirectional(
+                        top: 8,
+                        start: 8,
+                        child: OpenSticker(
+                            repo.isOpenAt(venue, DateTime.now().hour)),
+                      ),
+                  ],
+                ),
+              ),
               Row(
                 children: [
                   Expanded(
@@ -71,4 +86,21 @@ class VenueCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class OpenSticker extends StatelessWidget {
+  final bool open;
+  const OpenSticker(this.open, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+        decoration: BoxDecoration(
+          color: open ? const Color(0xFF2E9E62) : const Color(0xFFD64545),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(open ? 'مفتوح' : 'مسكّر',
+            style: const TextStyle(
+                color: Colors.white, fontWeight: FontWeight.bold)),
+      );
 }

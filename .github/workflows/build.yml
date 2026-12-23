@@ -27,6 +27,12 @@ jobs:
       - run: rm -rf test
       - name: Download Arabic font for invoices
         run: curl -fsSL -o assets/Amiri-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf
+      - name: Download app font
+        run: |
+          mkdir -p fonts
+          for w in Regular Bold ExtraBold Black; do
+            curl -fsSL -o fonts/Tajawal-$w.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-$w.ttf
+          done
       - run: flutter pub get
       # أداة lintVital تنهار على مكتبات Firebase، لذلك نوقفها
       - name: Disable release lint

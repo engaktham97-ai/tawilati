@@ -247,6 +247,31 @@ class Repository extends ChangeNotifier {
   Future<String?> setHours(Venue venue, int open, int close) =>
       _editMenu(venue, {'open': open, 'close': close});
 
+  bool loading = true; // قبل وصول أول بيانات
+
+  /// عروض المكان: الثابتة وما أضافه صاحب المحل.
+  List<Offer> offersOf(Venue venue) {
+    final extra = _menus[venue.name]?['offers'] as Map? ?? const {};
+    return [
+      ...venue.offers,
+      for (final e in extra.entries)
+        Offer(e.key, e.value['details'] ?? '', e.value['price'] ?? 0,
+            e.value['old'] ?? 0),
+    ];
+  }
+
+  Future<String?> addOffer(
+          Venue venue, String title, String details, int price, int old) =>
+      _editMenu(venue, {
+        'offers': {
+          title: {'details': details, 'price': price, 'old': old}
+        }
+      });
+
+  Future<String?> removeOffer(Venue venue, String title) => _editMenu(venue, {
+        'offers': {title: FieldValue.delete()}
+      });
+
   Position? position; // موقع الزبون إذا سمح
   final ValueNotifier<String?> news = ValueNotifier(null); // تغيّر حالة طلبي
 
@@ -486,6 +511,7 @@ class Repository extends ChangeNotifier {
         _menus
           ..clear()
           ..addEntries(s.docs.map((d) => MapEntry(d.id, d.data())));
+        loading = false;
         notifyListeners();
       }, onError: _fail));
       _subs.add(_db.collection('admins').doc(uid).snapshots().listen((d) {
@@ -514,6 +540,7 @@ class Repository extends ChangeNotifier {
   }
 
   void _fail(Object error) {
+    loading = false;
     problem = 'تعذّر الاتصال بقاعدة البيانات: $error';
     notifyListeners();
   }

@@ -12,6 +12,7 @@ import 'models.dart' show BookingStatus;
 import 'notify.dart';
 import 'repository.dart';
 import 'screens/permissions_screen.dart';
+import 'screens/quick_book.dart';
 import 'screens/bookings_screen.dart';
 import 'screens/account_screen.dart';
 import 'screens/favorites_screen.dart';
@@ -272,6 +273,17 @@ class _RootState extends State<Root> {
               ),
             ),
           ),
+          floatingActionButton: index == 0
+              ? FloatingActionButton.extended(
+                  onPressed: () => quickBook(context, repo),
+                  backgroundColor: gold,
+                  foregroundColor: Colors.white,
+                  icon: const Icon(Icons.bolt),
+                  label: const Text('حجز سريع'),
+                )
+              : null,
+          floatingActionButtonLocation:
+              FloatingActionButtonLocation.centerFloat,
           bottomNavigationBar: BottomBar(
             index: index,
             onTap: (i) => setState(() => index = i),
@@ -295,10 +307,14 @@ class BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+        decoration: BoxDecoration(
           color: cardColor,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-          boxShadow: [BoxShadow(color: Color(0x1A000000), blurRadius: 12)],
+          borderRadius: BorderRadius.circular(32),
+          boxShadow: const [
+            BoxShadow(
+                color: Color(0x2A3A6D99), blurRadius: 20, offset: Offset(0, 6))
+          ],
         ),
         child: SafeArea(
           top: false,

@@ -47,6 +47,7 @@ class _WinterPainter extends CustomPainter {
     text: const TextSpan(
       text: 'Booking Advisor',
       style: TextStyle(
+          fontFamily: 'Tajawal',
           fontSize: 44,
           fontWeight: FontWeight.w900,
           color: Color(0x1F5F7A99)),

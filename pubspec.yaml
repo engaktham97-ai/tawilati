@@ -19,6 +19,7 @@ dependencies:
   pdf: any
   printing: any
   geolocator: any
+  image_picker: any
   shared_preferences: any
 
 dev_dependencies:
@@ -29,3 +30,13 @@ flutter:
   uses-material-design: true
   assets:
     - assets/
+  fonts:
+    - family: Tajawal
+      fonts:
+        - asset: fonts/Tajawal-Regular.ttf
+        - asset: fonts/Tajawal-Bold.ttf
+          weight: 700
+        - asset: fonts/Tajawal-ExtraBold.ttf
+          weight: 800
+        - asset: fonts/Tajawal-Black.ttf
+          weight: 900
