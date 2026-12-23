@@ -101,6 +101,44 @@ class Repository extends ChangeNotifier {
   final Map<String, Map<String, dynamic>> _all = {}; // كل الطلبات للمدير أو طلباتي
   final Map<String, Map<String, dynamic>> _owned = {}; // طلبات مكاني
   StreamSubscription<Object?>? _ownedSub;
+  bool isDriver = false;
+  final Map<String, Map<String, dynamic>> _delivery = {}; // طلبات أوصلها
+  StreamSubscription<Object?>? _deliverySub;
+
+  Stream<List<Map<String, dynamic>>> drivers() => _db
+      .collection('drivers')
+      .snapshots()
+      .map((s) => [for (final d in s.docs) {...d.data(), 'id': d.id}]);
+
+  Future<String?> addDriver(String id, String name, String phone) =>
+      _save('drivers', id, {'name': name, 'phone': phone});
+
+  Future<void> removeDriver(String id) async {
+    try {
+      await _db.collection('drivers').doc(id).delete();
+    } catch (e) {
+      _fail(e);
+    }
+  }
+
+  Future<String?> assignDriver(Order order, String id, String name) async {
+    try {
+      await _db.collection('requests').doc(order.id).update(
+          {'driver': id, 'driverName': name}).timeout(const Duration(seconds: 15));
+      return null;
+    } catch (e) {
+      return 'ما انبعت: $e';
+    }
+  }
+
+  void _listenDelivery() {
+    _deliverySub?.cancel();
+    _delivery.clear();
+    if (!isDriver) return _rebuild();
+    _deliverySub = _watch(
+        _db.collection('requests').where('driver', isEqualTo: uid), _delivery,
+        alert: () => true);
+  }
 
   List<Request> get myRequests =>
       requests.where((r) => r.uid == uid).toList();
@@ -271,6 +309,7 @@ class Repository extends ChangeNotifier {
   Future<void> _cancel() async {
     await _requestsSub?.cancel();
     await _ownedSub?.cancel();
+    await _deliverySub?.cancel();
     for (final s in _subs) {
       await s.cancel();
     }
@@ -464,6 +503,10 @@ class Repository extends ChangeNotifier {
         ownedVenue = d.data()?['venue'] as String?;
         _listenOwned();
       }, onError: (Object _) {}));
+      _subs.add(_db.collection('drivers').doc(uid).snapshots().listen((d) {
+        isDriver = d.exists;
+        _listenDelivery();
+      }, onError: (Object _) {}));
     } catch (e) {
       _fail(e);
     }
@@ -525,7 +568,7 @@ class Repository extends ChangeNotifier {
   }
 
   void _rebuild() {
-    final docs = {..._all, ..._owned}.entries.toList()
+    final docs = {..._all, ..._owned, ..._delivery}.entries.toList()
       ..sort((a, b) =>
           (a.value['created'] as int).compareTo(b.value['created'] as int));
     requests
@@ -573,6 +616,10 @@ class Repository extends ChangeNotifier {
     }
     request.id = id;
     request.uid = m['uid'] ?? '';
+    if (request is Order) {
+      request.driver = m['driver'] ?? '';
+      request.driverName = m['driverName'] ?? '';
+    }
     request.stars = m['stars'] ?? 0;
     request.review = m['review'] ?? '';
     request.status = BookingStatus.values.byName(m['status']);
@@ -695,6 +742,8 @@ class Repository extends ChangeNotifier {
     _all.clear();
     _owned.clear();
     ownedVenue = null;
+    isDriver = false;
+    _delivery.clear();
     isAdmin = false;
     uid = null;
     user = null;

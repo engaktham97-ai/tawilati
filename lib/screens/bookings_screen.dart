@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../invoice.dart';
 import '../share.dart';
 import '../widgets.dart';
+import 'role_screens.dart';
 import 'venue_screen.dart';
 
 class BookingsScreen extends StatelessWidget {
@@ -109,6 +110,17 @@ class BookingsScreen extends StatelessWidget {
               r.status != BookingStatus.cancelled)
             OrderTimeline(r.status),
           Text(r.status.label, style: const TextStyle(color: gold)),
+          if (r is Order && r.driverName.isNotEmpty)
+            Text('الدليفري: ${r.driverName}'),
+          if (forOwner &&
+              r is Order &&
+              (r.status == BookingStatus.pending ||
+                  r.status == BookingStatus.confirmed))
+            OutlinedButton.icon(
+              onPressed: () => pickDriver(context, repo, r),
+              icon: const Icon(Icons.two_wheeler, color: gold),
+              label: Text(r.driver.isEmpty ? 'أرسل للدليفري' : 'غيّر السائق'),
+            ),
           if (r.review.isNotEmpty) Text('«${r.review}»'),
           if (forOwner && r is Order && r.location.isNotEmpty)
             OutlinedButton.icon(

@@ -4,17 +4,19 @@ import '../appearance.dart';
 import '../repository.dart';
 import '../theme.dart';
 import '../widgets.dart';
-import 'bookings_screen.dart';
-import 'menu_editor.dart';
+import 'role_screens.dart';
 import 'settings_pages.dart';
-import 'stats_screen.dart';
-import 'subscribers_screen.dart';
 
 /// صفحة الإعدادات.
 class AccountScreen extends StatelessWidget {
   final Repository repo;
   final VoidCallback onLeave;
-  const AccountScreen({super.key, required this.repo, required this.onLeave});
+  final VoidCallback onUser; // يرجع المدير لواجهة الزبون
+  const AccountScreen(
+      {super.key,
+      required this.repo,
+      required this.onLeave,
+      required this.onUser});
 
   void push(BuildContext context, String title, Widget Function() page) =>
       openPage(context, title,
@@ -119,28 +121,27 @@ class AccountScreen extends StatelessWidget {
         ]),
         if (repo.problem != null)
           Text(repo.problem!, style: const TextStyle(color: gold)),
-        if (repo.manages) ...[
-          label('إدارة المحل'),
+        if (repo.isAdmin || repo.manages || repo.isDriver) ...[
+          label('لوحات التحكم'),
           group([
-            row(Icons.store, gold, 'شاشة المطعم', () {
-              push(context, 'طلبات المطعم',
-                  () => BookingsScreen(repo: repo, forOwner: true));
-            }),
-            row(Icons.menu_book, gold, 'تعديل المينيو والأسعار', () {
-              push(context, 'تعديل المينيو', () => MenuEditor(repo: repo));
-            }),
             if (repo.isAdmin)
-              row(Icons.bar_chart, gold, 'إحصائيات', () {
-                push(context, 'إحصائيات', () => StatsScreen(repo: repo));
+              row(Icons.admin_panel_settings, gold, 'مدير التطبيق', () {
+                openRole(context, repo, 'مدير التطبيق',
+                    (_) => AdminScreen(repo: repo));
+              }),
+            if (repo.manages)
+              row(Icons.storefront, gold, 'مدير المطعم', () {
+                openRole(context, repo, 'مدير المطعم',
+                    (_) => ManagerScreen(repo: repo));
+              }),
+            if (repo.isAdmin || repo.isDriver)
+              row(Icons.delivery_dining, gold, 'الدليفري', () {
+                openRole(context, repo, 'الدليفري',
+                    (_) => DriverScreen(repo: repo));
               }),
             if (repo.isAdmin)
-              row(Icons.group, gold, 'المطاعم المشتركة', () {
-                push(context, 'الإدارة', () => SubscribersScreen(repo: repo));
-              }),
-            if (repo.isAdmin)
-              row(Icons.inbox, gold, 'رسائل الزبائن', () {
-                openPage(context, 'رسائل الزبائن', InboxPage(repo: repo));
-              }),
+              row(Icons.person_pin, gold, 'المستخدم (متل ما بيشوفه الزبون)',
+                  onUser),
           ]),
         ],
         label('المساعدة والدعم الفني'),
@@ -224,7 +225,7 @@ class AccountScreen extends StatelessWidget {
         const SizedBox(height: 22),
         InkWell(
           onTap: () => openPage(
-              context, 'انضم إلينا', MessagePage(repo: repo, join: true)),
+              context, 'انضم إلينا', MessagePage(repo: repo, kind: 'join')),
           child: Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -258,6 +259,13 @@ class AccountScreen extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        group([
+          row(Icons.two_wheeler, gold, 'اشتغل معنا دليفري', () {
+            openPage(context, 'دليفري',
+                MessagePage(repo: repo, kind: 'driver'));
+          }),
+        ]),
         const SizedBox(height: 24),
       ],
     );

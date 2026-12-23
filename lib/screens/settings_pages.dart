@@ -143,8 +143,9 @@ class PrivacyPage extends StatelessWidget {
 /// إرسال شكوى، أو طلب انضمام مطعم.
 class MessagePage extends StatefulWidget {
   final Repository repo;
-  final bool join;
-  const MessagePage({super.key, required this.repo, this.join = false});
+  final String kind; // complaint أو join (مطعم) أو driver
+  const MessagePage(
+      {super.key, required this.repo, this.kind = 'complaint'});
 
   @override
   State<MessagePage> createState() => _MessagePageState();
@@ -173,8 +174,8 @@ class _MessagePageState extends State<MessagePage> {
       return;
     }
     setState(() => busy = true);
-    final error = await widget.repo.sendMessage(widget.join ? 'join' : 'complaint',
-        name.text.trim(), phone.text.trim(), text.text.trim());
+    final error = await widget.repo.sendMessage(
+        widget.kind, name.text.trim(), phone.text.trim(), text.text.trim());
     if (!mounted) return;
     setState(() {
       busy = false;
@@ -201,8 +202,13 @@ class _MessagePageState extends State<MessagePage> {
         children: [
           field(name, 'الاسم'),
           field(phone, 'رقم الهاتف', keyboard: TextInputType.phone),
-          field(text,
-              widget.join ? 'اسم المحل ومكانه ونوعه' : 'اكتب شكواك',
+          field(
+              text,
+              widget.kind == 'join'
+                  ? 'اسم المحل ومكانه ونوعه'
+                  : widget.kind == 'driver'
+                      ? 'وين ساكن وشو عندك (موتور، سيارة)'
+                      : 'اكتب شكواك',
               lines: 4),
           if (result != null)
             Padding(
@@ -223,6 +229,31 @@ class InboxPage extends StatelessWidget {
   final Repository repo;
   const InboxPage({super.key, required this.repo});
 
+  void report(BuildContext context, String? error) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(error ?? 'تمت الموافقة')));
+  }
+
+  Future<void> approveOwner(BuildContext context, String uid) async {
+    final venue = await showDialog<Venue>(
+      context: context,
+      builder: (dialog) => SimpleDialog(
+        title: const Text('أي محل إلو؟ (ضيفه أولاً من المطاعم المشتركة)'),
+        children: [
+          for (final v in repo.venues)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialog).pop(v),
+              child: Text(v.name),
+            ),
+        ],
+      ),
+    );
+    if (venue == null) return;
+    final error = await repo.setOwner(uid, venue);
+    if (context.mounted) report(context, error);
+  }
+
   @override
   Widget build(BuildContext context) => StreamBuilder(
         stream: repo.messages(),
@@ -242,16 +273,40 @@ class InboxPage extends StatelessWidget {
                 Container(
                   margin: const EdgeInsets.only(bottom: 8),
                   decoration: cardBox(),
-                  child: ListTile(
-                    leading: Icon(
-                        m['kind'] == 'join' ? Icons.store : Icons.support_agent,
-                        color: gold),
-                    title: Text('${m['name']} - ${m['phone']}'),
-                    subtitle: Text('${m['text']}'),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.call, color: gold),
-                      onPressed: () => callPhone(context, '${m['phone']}'),
-                    ),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: Icon(
+                            m['kind'] == 'join'
+                                ? Icons.store
+                                : m['kind'] == 'driver'
+                                    ? Icons.two_wheeler
+                                    : Icons.support_agent,
+                            color: gold),
+                        title: Text('${m['name']} - ${m['phone']}'),
+                        subtitle: Text('${m['text']}'),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.call, color: gold),
+                          onPressed: () =>
+                              callPhone(context, '${m['phone']}'),
+                        ),
+                      ),
+                      if (m['kind'] == 'driver')
+                        TextButton.icon(
+                          onPressed: () async => report(
+                              context,
+                              await repo.addDriver('${m['uid']}',
+                                  '${m['name']}', '${m['phone']}')),
+                          icon: const Icon(Icons.check_circle),
+                          label: const Text('وافق كسائق'),
+                        ),
+                      if (m['kind'] == 'join')
+                        TextButton.icon(
+                          onPressed: () => approveOwner(context, '${m['uid']}'),
+                          icon: const Icon(Icons.check_circle),
+                          label: const Text('وافق واربطه بمحل'),
+                        ),
+                    ],
                   ),
                 ),
             ],

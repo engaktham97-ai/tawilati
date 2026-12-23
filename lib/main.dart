@@ -197,7 +197,10 @@ class _RootState extends State<Root> {
               repo: repo,
               forOwner: false,
               onExplore: () => setState(() => index = 0)),
-          AccountScreen(repo: repo, onLeave: leave),
+          AccountScreen(
+              repo: repo,
+              onLeave: leave,
+              onUser: () => setState(() => index = 0)),
         ];
         final waiting = repo.manages
             ? repo.managedRequests

@@ -145,6 +145,9 @@ class Order extends Request {
   /// رابط موقع الزبون على الخريطة. فارغ إذا لم يرسله.
   final String location;
 
+  String driver = ''; // معرّف سائق التوصيل
+  String driverName = '';
+
   Order({
     required int number,
     required Venue venue,
