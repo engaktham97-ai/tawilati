@@ -30,10 +30,14 @@ Future<void> openWhatsApp(BuildContext context, String text,
 Future<void> callPhone(BuildContext context, String phone) =>
     _launch(context, Uri(scheme: 'tel', path: phone));
 
+Future<void> openLink(BuildContext context, String url) =>
+    _launch(context, Uri.parse(url));
+
 String requestText(Request r) => [
       '${r.title} رقم ${r.number} - ${r.venue.name}',
       'الاسم: ${r.name}',
       'الهاتف: ${r.phone}',
       for (final d in r.details) '${d[0]}: ${d[1]}',
       if (r.note.isNotEmpty) 'ملاحظة: ${r.note}',
+      if (r is Order && r.location.isNotEmpty) 'الموقع: ${r.location}',
     ].join('\n');

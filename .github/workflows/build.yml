@@ -19,7 +19,7 @@ jobs:
           channel: stable
       - run: flutter create --platforms=android --project-name tawilati --org com.bookingadvisor .
       - run: sed -i 's/android:label="[^"]*"/android:label="Booking Advisor"/' android/app/src/main/AndroidManifest.xml
-      - run: sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+      - run: sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application|' android/app/src/main/AndroidManifest.xml
       - run: rm -rf test
       - name: Download Arabic font for invoices
         run: curl -fsSL -o assets/Amiri-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf
@@ -33,8 +33,19 @@ jobs:
             tasks.configureEach { if (name.startsWith('lintVital')) enabled = false }
           }
           G
-      - run: flutter build apk --release
+      # مفتاح توقيع ثابت من أسرار المستودع، حتى يتحدّث التطبيق بدون مسحه
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            mkdir -p ~/.android
+            printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > ~/.android/debug.keystore
+            keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey
+            echo "SIGNED=yes" >> "$GITHUB_ENV"
+          fi
+      - run: flutter build apk --release --build-number=${{ github.run_number }}
       - run: cp build/app/outputs/flutter-apk/app-release.apk tawilati.apk
-      - run: gh release create "build-${{ github.run_number }}" tawilati.apk --title "نسخة ${{ github.run_number }}" --notes "نسخة تجريبية"
+      - run: gh release create "build-${{ github.run_number }}" tawilati.apk --title "نسخة ${{ github.run_number }}" --notes "نسخة تجريبية - المفتاح الثابت: ${SIGNED:-لا}"
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../anim.dart';
 import '../repository.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -22,6 +23,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool busy = false;
   bool hidden = true;
   String? message;
+  int attempts = 0;
 
   @override
   void dispose() {
@@ -36,11 +38,17 @@ class _LoginScreenState extends State<LoginScreen> {
     final mail = email.text.trim();
     if (creating &&
         (name.text.trim().isEmpty || phone.text.trim().length < 9)) {
-      setState(() => message = 'اكتب اسمك ورقم من 9 خانات على الأقل');
+      setState(() {
+        message = 'اكتب اسمك ورقم من 9 خانات على الأقل';
+        attempts++;
+      });
       return;
     }
     if (!mail.contains('@') || password.text.length < 6) {
-      setState(() => message = 'اكتب إيميل صحيح وكلمة سر من 6 أحرف على الأقل');
+      setState(() {
+        message = 'اكتب إيميل صحيح وكلمة سر من 6 أحرف على الأقل';
+        attempts++;
+      });
       return;
     }
     setState(() {
@@ -58,6 +66,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       busy = false;
       message = error;
+      if (error != null) attempts++;
     });
     if (error == null && pushed) navigator.pop();
   }
@@ -109,14 +118,22 @@ class _LoginScreenState extends State<LoginScreen> {
     ];
     return Scaffold(
       appBar: widget.onGuest == null
-          ? AppBar(backgroundColor: const Color(0xFFFDF4EC))
+          ? AppBar(backgroundColor: const Color(0xFF8793AB))
           : null,
-      body: FloatingBackground(
-        colors: const [Color(0xFFFDF4EC), Color(0xFFF3DECF)],
+      body: SnowBackground(
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(16),
             children: [
+             Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: bg.withAlpha(232),
+                borderRadius: BorderRadius.circular(28),
+              ),
+              child: Column(
+               crossAxisAlignment: CrossAxisAlignment.stretch,
+               children: [
               const CoffeeCup(),
               Text(creating ? 'أهلاً فيك' : 'اشتقنالك',
                   textAlign: TextAlign.center,
@@ -129,13 +146,17 @@ class _LoginScreenState extends State<LoginScreen> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(message!, textAlign: TextAlign.center),
                 ),
-              FilledButton(
-                onPressed: busy ? null : submit,
-                child: Text(busy
-                    ? 'لحظة...'
-                    : creating
-                        ? 'إنشاء حساب'
-                        : 'تسجيل الدخول'),
+              Shake(
+                trigger: attempts,
+                child: FilledButton.icon(
+                  onPressed: busy ? null : submit,
+                  icon: Icon(creating ? Icons.person_add : Icons.login),
+                  label: Text(busy
+                      ? 'لحظة...'
+                      : creating
+                          ? 'إنشاء حساب'
+                          : 'تسجيل الدخول'),
+                ),
               ),
               TextButton(
                 onPressed: () => setState(() {
@@ -150,10 +171,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextButton(
                     onPressed: forgot, child: const Text('نسيت كلمة السر')),
               if (widget.onGuest != null)
-                OutlinedButton(
+                OutlinedButton.icon(
                   onPressed: widget.onGuest,
-                  child: const Text('تصفّح بدون حساب'),
+                  icon: const Icon(Icons.explore_outlined),
+                  label: const Text('تصفّح بدون حساب'),
                 ),
+               ],
+              ),
+             ),
             ],
           ),
         ),

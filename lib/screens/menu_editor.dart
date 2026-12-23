@@ -13,7 +13,7 @@ class MenuEditor extends StatefulWidget {
 }
 
 class _MenuEditorState extends State<MenuEditor> {
-  late Venue venue = widget.repo.venues.first;
+  late Venue venue = widget.repo.managedVenues.first;
   String search = '';
 
   void report(String? error) {
@@ -69,6 +69,20 @@ class _MenuEditorState extends State<MenuEditor> {
     report(await widget.repo.addItem(venue, name, category));
   }
 
+  Future<void> editHours() async {
+    final from = await ask('بيفتح الساعة (0 - 23)',
+        keyboard: TextInputType.number);
+    if (from == null) return;
+    final to = await ask('بيسكّر الساعة (0 - 23)',
+        keyboard: TextInputType.number);
+    if (to == null) return;
+    final open = parse(from);
+    final close = parse(to);
+    bool valid(int? h) => h != null && h >= 0 && h <= 23;
+    if (!valid(open) || !valid(close)) return report('اكتب ساعة من 0 لـ 23');
+    report(await widget.repo.setHours(venue, open!, close!));
+  }
+
   @override
   Widget build(BuildContext context) {
     final items = widget.repo
@@ -82,7 +96,7 @@ class _MenuEditorState extends State<MenuEditor> {
           value: venue,
           isExpanded: true,
           items: [
-            for (final v in widget.repo.venues)
+            for (final v in widget.repo.managedVenues)
               DropdownMenuItem(value: v, child: Text(v.name)),
           ],
           onChanged: (v) => setState(() => venue = v!),
@@ -92,7 +106,19 @@ class _MenuEditorState extends State<MenuEditor> {
           onChanged: (v) => setState(() => search = v),
         ),
         const SizedBox(height: 8),
-        OutlinedButton(onPressed: add, child: const Text('إضافة صنف')),
+        OutlinedButton.icon(
+          onPressed: add,
+          icon: const Icon(Icons.add, color: gold),
+          label: const Text('إضافة صنف'),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: editHours,
+          icon: const Icon(Icons.schedule, color: gold),
+          label: Text(widget.repo.workingHours(venue) == null
+              ? 'أوقات الدوام'
+              : 'الدوام: ${widget.repo.workingHours(venue)![0]}:00 - ${widget.repo.workingHours(venue)![1]}:00'),
+        ),
         const Text('اكبس على الصنف لتغيّر سعره. الزر يعني متوفر أو خلص.',
             style: TextStyle(color: muted, fontSize: 12)),
         for (final i in items)

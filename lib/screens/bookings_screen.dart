@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../anim.dart';
 import '../repository.dart';
 import '../theme.dart';
 import '../invoice.dart';
@@ -15,13 +16,22 @@ class BookingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (repo.requests.isEmpty) {
-      return const Center(child: Text('لا توجد حجوزات أو طلبات بعد'));
-    }
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    final list = forOwner ? repo.managedRequests : repo.myRequests;
+    return RefreshCup(
+      onRefresh: repo.refresh,
       children: [
-        for (final (i, r) in repo.requests.reversed.indexed)
+        if (list.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 120),
+            child: Column(
+              children: [
+                Icon(Icons.receipt_long, size: 64, color: line),
+                SizedBox(height: 12),
+                Text('لا توجد حجوزات أو طلبات بعد'),
+              ],
+            ),
+          ),
+        for (final (i, r) in list.reversed.indexed)
           FadeSlideIn(index: i, child: card(context, r)),
       ],
     );
@@ -49,6 +59,12 @@ class BookingsScreen extends StatelessWidget {
             OrderTimeline(r.status),
           Text(r.status.label, style: const TextStyle(color: gold)),
           if (r.review.isNotEmpty) Text('«${r.review}»'),
+          if (forOwner && r is Order && r.location.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => openLink(context, r.location),
+              icon: const Icon(Icons.map, color: gold),
+              label: const Text('موقع الزبون عالخريطة'),
+            ),
           InvoiceButtons(r),
           if (!forOwner && r.venue.phone.isNotEmpty)
             TextButton.icon(
@@ -72,9 +88,10 @@ class BookingsScreen extends StatelessWidget {
               label: const Text('اكتب رأيك'),
             ),
           if (!forOwner && r.status == BookingStatus.pending)
-            TextButton(
+            TextButton.icon(
               onPressed: () => repo.setStatus(r, BookingStatus.cancelled),
-              child: const Text('إلغاء'),
+              icon: const Icon(Icons.cancel_outlined),
+              label: const Text('إلغاء'),
             ),
           if (!forOwner &&
               (r.status == BookingStatus.confirmed ||
@@ -92,27 +109,31 @@ class BookingsScreen extends StatelessWidget {
               ],
             ),
           if (forOwner && r is Order && r.status == BookingStatus.confirmed)
-            FilledButton(
+            FilledButton.icon(
               onPressed: () => repo.setStatus(r, BookingStatus.onTheWay),
-              child: const Text('طلع التوصيل'),
+              icon: const Icon(Icons.two_wheeler),
+              label: const Text('طلع التوصيل'),
             ),
           if (forOwner && r.status == BookingStatus.onTheWay)
-            FilledButton(
+            FilledButton.icon(
               onPressed: () => repo.setStatus(r, BookingStatus.delivered),
-              child: const Text('تم التوصيل'),
+              icon: const Icon(Icons.done_all),
+              label: const Text('تم التوصيل'),
             ),
           if (forOwner && r.status == BookingStatus.pending) ...[
             if (r is Order && r.paymentRef.isNotEmpty)
               const Text('تأكد من وصول التحويل على شام كاش قبل التأكيد'),
             const SizedBox(height: 8),
-            FilledButton(
+            FilledButton.icon(
               onPressed: () => repo.setStatus(r, BookingStatus.confirmed),
-              child: const Text('تأكيد'),
+              icon: const Icon(Icons.check_circle),
+              label: const Text('تأكيد'),
             ),
             const SizedBox(height: 8),
-            OutlinedButton(
+            OutlinedButton.icon(
               onPressed: () => repo.setStatus(r, BookingStatus.rejected),
-              child: const Text('رفض'),
+              icon: const Icon(Icons.close),
+              label: const Text('رفض'),
             ),
           ],
         ],

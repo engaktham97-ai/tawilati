@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'anim.dart';
 import 'firebase_options.dart';
 import 'repository.dart';
 import 'screens/bookings_screen.dart';
@@ -44,10 +45,10 @@ class TawilatiApp extends StatelessWidget {
 
 // لون هادئ لكل تبويب: استكشاف، طلباتي، المحفوظات، الحساب
 const tabColors = [
-  Color(0xFFFFF9F3),
-  Color(0xFFF1F7F0),
-  Color(0xFFFDF1F2),
-  Color(0xFFF3F2F9),
+  Color(0xFFFAF6F0), // كريمي
+  Color(0xFFF0F4EC), // مريمية
+  Color(0xFFF8EFEC), // وردي ترابي
+  Color(0xFFF0F0F5), // خزامى
 ];
 
 class Root extends StatefulWidget {
@@ -77,6 +78,7 @@ class _RootState extends State<Root> {
   void alertOwner() {
     player.play(AssetSource('ding.wav'));
     HapticFeedback.vibrate();
+    ringBell(context);
     ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('🔔 وصلك حجز أو طلب جديد')));
   }
@@ -103,6 +105,17 @@ class _RootState extends State<Root> {
     return ListenableBuilder(
       listenable: repo,
       builder: (context, _) {
+        // تأثير ناعم عند الانتقال بين مراحل البداية
+        final page = stage();
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 600),
+          child: KeyedSubtree(key: ValueKey(page.runtimeType), child: page),
+        );
+      },
+    );
+  }
+
+  Widget stage() {
         if (!splashDone) {
           return SplashScreen(onDone: () => setState(() => splashDone = true));
         }
@@ -137,7 +150,16 @@ class _RootState extends State<Root> {
               type: MaterialType.transparency,
               child: SafeArea(
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 350),
+                  duration: const Duration(milliseconds: 400),
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween(
+                              begin: const Offset(0.08, 0), end: Offset.zero)
+                          .animate(animation),
+                      child: child,
+                    ),
+                  ),
                   child: KeyedSubtree(
                       key: ValueKey(index), child: pages[index]),
                 ),
@@ -149,18 +171,17 @@ class _RootState extends State<Root> {
             indicatorColor: brand,
             selectedIndex: index,
             onDestinationSelected: (i) => setState(() => index = i),
-            destinations: const [
-              NavigationDestination(icon: Icon(Icons.search), label: 'استكشاف'),
-              NavigationDestination(
-                  icon: Icon(Icons.receipt_long), label: 'طلباتي'),
-              NavigationDestination(
-                  icon: Icon(Icons.favorite_border), label: 'المحفوظات'),
-              NavigationDestination(
-                  icon: Icon(Icons.person_outline), label: 'الحساب'),
+            destinations: [
+              for (final (i, d) in const [
+                (Icons.search, 'استكشاف'),
+                (Icons.receipt_long, 'طلباتي'),
+                (Icons.favorite, 'المحفوظات'),
+                (Icons.person, 'الحساب'),
+              ].indexed)
+                NavigationDestination(
+                    icon: BounceIcon(d.$1, on: index == i), label: d.$2),
             ],
           ),
         );
-      },
-    );
   }
 }

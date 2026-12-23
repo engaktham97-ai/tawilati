@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../models.dart';
 import '../repository.dart';
 import '../theme.dart';
 
@@ -29,18 +30,56 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
     super.dispose();
   }
 
-  void add() {
-    if (name.text.trim().isEmpty || phone.text.trim().length < 9) {
+  void report(String? message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message ?? 'انحفظ')));
+  }
+
+  Future<void> add() async {
+    final title = name.text.trim();
+    if (title.isEmpty || title.contains('/') || phone.text.trim().length < 9) {
       setState(() => error = 'اكتب اسم المكان ورقم من 9 خانات على الأقل');
       return;
     }
-    widget.repo.addVenue(Repository.sample(name.text.trim(), type, area,
-        phone: phone.text.trim(), delivers: delivers,
-        shamCash: shamCash.text.trim()));
-    name.clear();
-    phone.clear();
-    shamCash.clear();
+    if (widget.repo.venues.any((v) => v.name == title)) {
+      setState(() => error = 'في مكان بنفس الاسم');
+      return;
+    }
     setState(() => error = null);
+    final failure = await widget.repo.addVenue(title, type, area,
+        phone.text.trim(), shamCash.text.trim(), delivers);
+    if (!mounted) return;
+    report(failure);
+    if (failure == null) {
+      name.clear();
+      phone.clear();
+      shamCash.clear();
+    }
+  }
+
+  Future<void> link(Venue venue) async {
+    var text = '';
+    final id = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text('معرّف صاحب ${venue.name}'),
+        content: TextField(
+          autofocus: true,
+          onChanged: (v) => text = v,
+          decoration: const InputDecoration(
+              hintText: 'من صفحة «الحساب» على تلفونه'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(text.trim()),
+            child: const Text('ربط'),
+          ),
+        ],
+      ),
+    );
+    if (id == null || id.isEmpty || id.contains('/')) return;
+    report(await widget.repo.setOwner(id, venue));
   }
 
   Widget choices(
@@ -75,12 +114,21 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
             Container(
               margin: const EdgeInsets.only(top: 12),
               decoration: cardBox(),
-              child: SwitchListTile(
-                title: Text(v.name),
-                subtitle: Text(
-                    '${v.type} - ${v.area} · ${v.active ? 'فعّال' : 'موقوف'}'),
-                value: v.active,
-                onChanged: (_) => widget.repo.toggle(v),
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    title: Text(v.name),
+                    subtitle: Text(
+                        '${v.type} - ${v.area} · ${v.active ? 'فعّال' : 'موقوف'}'),
+                    value: v.active,
+                    onChanged: (_) async => report(await widget.repo.toggle(v)),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => link(v),
+                    icon: const Icon(Icons.person_add_alt),
+                    label: const Text('ربط صاحب المحل'),
+                  ),
+                ],
               ),
             ),
           const SizedBox(height: 24),
@@ -110,7 +158,10 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
           if (error != null)
             Text(error!, style: const TextStyle(color: Color(0xFFB3261E))),
           const SizedBox(height: 8),
-          FilledButton(onPressed: add, child: const Text('إضافة')),
+          FilledButton.icon(
+              onPressed: add,
+              icon: const Icon(Icons.add_business),
+              label: const Text('إضافة')),
         ],
       ),
     );

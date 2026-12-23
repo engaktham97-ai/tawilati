@@ -108,9 +108,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  FilledButton(
+                  FilledButton.icon(
                     onPressed: next,
-                    child: Text(
+                    icon: Icon(page == slides.length - 1
+                        ? Icons.local_cafe
+                        : Icons.arrow_forward),
+                    label: Text(
                         page == slides.length - 1 ? 'ابدأ' : 'التالي'),
                   ),
                 ],
@@ -182,6 +185,7 @@ class _AreaScreenState extends State<AreaScreen> {
                         children: [
                           for (final a in Repository.areas)
                             ActionChip(
+                              avatar: const Icon(Icons.place, color: gold),
                               label: Text(a),
                               backgroundColor: brand,
                               onPressed: () => choose(a),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 
+import '../anim.dart';
 import '../models.dart';
 import '../invoice.dart';
 import '../repository.dart';
@@ -20,7 +22,12 @@ class Receipt extends StatelessWidget {
         curve: Curves.easeOutCubic,
         builder: (_, offset, child) =>
             FractionalTranslation(translation: offset, child: child),
-        child: paper(context),
+        child: Stack(
+          children: [
+            paper(context),
+            const Positioned.fill(child: Confetti()),
+          ],
+        ),
       );
 
   Widget paper(BuildContext context) => Column(
@@ -63,9 +70,10 @@ class Receipt extends StatelessWidget {
             ),
             const SizedBox(height: 8),
           ],
-          FilledButton(
+          FilledButton.icon(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('تمام'),
+            icon: const Icon(Icons.thumb_up),
+            label: const Text('تمام'),
           ),
         ],
       );
@@ -111,6 +119,7 @@ class _BookingSheetState extends State<BookingSheet> {
   String occasion = 'عادي';
   TableSpot? table;
   String? error;
+  int attempts = 0;
   bool sending = false;
   Booking? done;
 
@@ -147,11 +156,16 @@ class _BookingSheetState extends State<BookingSheet> {
       problem = 'اكتب الاسم ورقم هاتف صحيح';
     } else if (!time.isAfter(DateTime.now())) {
       problem = 'اختر وقتاً قادماً';
+    } else if (!widget.repo.isOpenAt(widget.venue, hour)) {
+      problem = 'المكان مسكّر بهالساعة';
     } else if (chosen == null) {
       problem = 'اختر طاولة';
     }
     if (problem != null || chosen == null) {
-      setState(() => error = problem);
+      setState(() {
+        error = problem;
+        attempts++;
+      });
       return;
     }
     final booking = Booking(
@@ -198,7 +212,8 @@ class _BookingSheetState extends State<BookingSheet> {
         Wrap(
           spacing: 8,
           children: [
-            for (final h in const [13, 14, 15, 18, 19, 20, 21, 22])
+            for (final h in Repository.hours
+                .where((h) => widget.repo.isOpenAt(widget.venue, h)))
               ChoiceChip(
                 label: Text('$h:00'),
                 selected: hour == h,
@@ -260,9 +275,13 @@ class _BookingSheetState extends State<BookingSheet> {
         const SizedBox(height: 12),
         field(note, 'ملاحظة (اختياري)'),
         if (error != null) Text(error!, style: _errorStyle),
-        FilledButton(
-            onPressed: sending ? null : submit,
-            child: Text(sending ? 'عم نرسل...' : 'أرسل طلب الحجز')),
+        Shake(
+          trigger: attempts,
+          child: FilledButton.icon(
+              onPressed: sending ? null : submit,
+              icon: const Icon(Icons.event_available),
+              label: Text(sending ? 'عم نرسل...' : 'أرسل طلب الحجز')),
+        ),
         if (sending) const CoffeeLoader(),
       ],
     );
@@ -302,10 +321,13 @@ class _OrderSheetState extends State<OrderSheet> {
     for (final l in widget.lines) TextEditingController(text: l.note)
   ];
   bool shamCash = false;
+  String location = '';
+  bool locating = false;
   late String? area = widget.venue.deliveryFees.containsKey(widget.repo.homeArea)
       ? widget.repo.homeArea
       : null;
   String? error;
+  int attempts = 0;
   bool sending = false;
   Order? done;
 
@@ -322,17 +344,53 @@ class _OrderSheetState extends State<OrderSheet> {
     super.dispose();
   }
 
+  Future<void> locate() async {
+    setState(() => locating = true);
+    String? problem;
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        problem = 'شغّل الموقع (GPS) وجرّب مرة تانية';
+      } else if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        problem = 'لازم تسمح للتطبيق يعرف موقعك';
+      } else {
+        final p = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+                accuracy: LocationAccuracy.high,
+                timeLimit: Duration(seconds: 30)));
+        location = 'https://maps.google.com/?q=${p.latitude},${p.longitude}';
+      }
+    } catch (_) {
+      problem = 'ما قدرنا نحدد موقعك، اكتب العنوان بالتفصيل';
+    }
+    if (!mounted) return;
+    setState(() {
+      locating = false;
+      error = problem;
+    });
+  }
+
   Future<void> submit() async {
     final chosen = area;
     if (name.text.trim().isEmpty ||
         phone.text.trim().length < 9 ||
         address.text.trim().isEmpty ||
         chosen == null) {
-      setState(() => error = 'عبّي الاسم والهاتف والمنطقة والعنوان');
+      setState(() {
+        error = 'عبّي الاسم والهاتف والمنطقة والعنوان';
+        attempts++;
+      });
       return;
     }
     if (shamCash && reference.text.trim().isEmpty) {
-      setState(() => error = 'اكتب رقم عملية التحويل');
+      setState(() {
+        error = 'اكتب رقم عملية التحويل';
+        attempts++;
+      });
       return;
     }
     final order = Order(
@@ -350,6 +408,7 @@ class _OrderSheetState extends State<OrderSheet> {
       address: address.text.trim(),
       fee: widget.venue.deliveryFees[chosen]!,
       paymentRef: shamCash ? reference.text.trim() : '',
+      location: location,
     );
     setState(() {
       sending = true;
@@ -392,6 +451,17 @@ class _OrderSheetState extends State<OrderSheet> {
         ),
         const SizedBox(height: 12),
         field(address, 'العنوان بالتفصيل'),
+        OutlinedButton.icon(
+          onPressed: locating ? null : locate,
+          icon: Icon(location.isEmpty ? Icons.my_location : Icons.check_circle,
+              color: gold),
+          label: Text(locating
+              ? 'عم نحدد موقعك...'
+              : location.isEmpty
+                  ? 'أضف موقعي عالخريطة (اختياري)'
+                  : 'انضاف موقعك'),
+        ),
+        const SizedBox(height: 12),
         for (var i = 0; i < widget.lines.length; i++)
           field(notes[i], 'ملاحظة على ${widget.lines[i].name} (اختياري)'),
         field(note, 'ملاحظة (اختياري)'),
@@ -433,9 +503,13 @@ class _OrderSheetState extends State<OrderSheet> {
         ],
         if (error != null) Text(error!, style: _errorStyle),
         const SizedBox(height: 8),
-        FilledButton(
-            onPressed: sending ? null : submit,
-            child: Text(sending ? 'عم نرسل...' : 'أرسل الطلب')),
+        Shake(
+          trigger: attempts,
+          child: FilledButton.icon(
+              onPressed: sending ? null : submit,
+              icon: const Icon(Icons.send),
+              label: Text(sending ? 'عم نرسل...' : 'أرسل الطلب')),
+        ),
         if (sending) const CoffeeLoader(),
       ],
     );

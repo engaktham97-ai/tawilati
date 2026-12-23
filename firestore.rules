@@ -8,6 +8,12 @@ service cloud.firestore {
       return signedIn() &&
         exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
+    // صاحب المحل: المدير يربط معرّفه باسم المكان
+    function owns(venue) {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/owners/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/owners/$(request.auth.uid)).data.venue == venue;
+    }
     function mine() {
       return signedIn() && resource.data.uid == request.auth.uid;
     }
@@ -19,23 +25,31 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid == uid;
       allow write: if false;
     }
+    match /owners/{uid} {
+      allow read: if admin() || (signedIn() && request.auth.uid == uid);
+      allow write: if admin();
+    }
+    match /venues/{id} {
+      allow read: if signedIn();
+      allow write: if admin();
+    }
     match /requests/{id} {
-      allow read: if admin() || mine();
+      allow read: if admin() || mine() || owns(resource.data.venue);
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending';
-      allow update: if (admin() && changes(['status']))
+      allow update: if ((admin() || owns(resource.data.venue)) && changes(['status']))
         || (mine() && changes(['stars', 'review']))
         || (mine() && changes(['status']) && request.resource.data.status == 'cancelled');
     }
     match /menus/{id} {
       allow read: if signedIn();
-      allow write: if admin();
+      allow write: if admin() || owns(id);
     }
     match /slots/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-      allow delete: if admin() || mine();
+      allow delete: if admin() || mine() || owns(resource.data.get('venue', ''));
     }
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../anim.dart';
 import '../models.dart';
 import '../repository.dart';
 import '../share.dart';
@@ -91,6 +92,15 @@ class _VenueScreenState extends State<VenueScreen> {
           ),
           const SizedBox(height: 12),
           DetailRows([
+            if (widget.repo.workingHours(widget.venue) case final w?) ...[
+              ['الدوام', 'من ${w[0]}:00 إلى ${w[1]}:00'],
+              [
+                'هلق',
+                widget.repo.isOpenAt(widget.venue, DateTime.now().hour)
+                    ? 'فاتح'
+                    : 'مسكّر'
+              ],
+            ],
             ['النوع', widget.venue.type],
             ['المنطقة', widget.venue.area],
             [
@@ -254,7 +264,8 @@ class _VenueScreenState extends State<VenueScreen> {
         Wrap(
           spacing: 8,
           children: [
-            for (final h in const [13, 15, 19, 20, 21, 22])
+            for (final h in const [13, 15, 19, 20, 21, 22]
+                .where((h) => widget.repo.isOpenAt(widget.venue, h)))
               ChoiceChip(
                 label: Text('$h:00'),
                 selected: hour == h,
@@ -328,21 +339,27 @@ class _VenueScreenState extends State<VenueScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                const FirstHint(
+                    id: 'hint-venue',
+                    text:
+                        'اكبس + جنب الصنف لتطلب توصيل، أو «احجز طاولة» تحت'),
                 if (cart.isNotEmpty) ...[
-                  FilledButton(
+                  FilledButton.icon(
+                    icon: const Icon(Icons.delivery_dining),
                     onPressed: () => open(OrderSheet(
                       repo: widget.repo,
                       venue: venue,
                       lines: cart.values.toList(),
                       onSent: () => setState(cart.clear),
                     )),
-                    child: Text('اطلب توصيل · ${money(total)}'),
+                    label: AnimatedMoney('اطلب توصيل · ', total),
                   ),
                   const SizedBox(height: 8),
                 ],
-                OutlinedButton(
+                OutlinedButton.icon(
                   onPressed: book,
-                  child: const Text('احجز طاولة'),
+                  icon: const Icon(Icons.table_restaurant, color: gold),
+                  label: const Text('احجز طاولة'),
                 ),
               ],
             ),

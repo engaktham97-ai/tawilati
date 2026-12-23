@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
-const bg = Color(0xFFFFF9F3);
-const bg2 = Color(0xFFFFF1E6);
-const cardColor = Color(0xFFFFFFFF);
-const line = Color(0xFFEBDCCD);
-const fg = Color(0xFF3B2F2A);
-const muted = Color(0xFF85756B);
-const brand = Color(0xFFF0C3A4);
-const gold = Color(0xFF96592E);
+import 'anim.dart';
+
+const bg = Color(0xFFFAF6F0);
+const bg2 = Color(0xFFF4EDE3);
+const cardColor = Color(0xFFFFFDF9);
+const line = Color(0xFFE6DACB);
+const fg = Color(0xFF3E342F);
+const muted = Color(0xFF766A61);
+const brand = Color(0xFFE9C6A6);
+const gold = Color(0xFF8A5638);
 
 ThemeData appTheme() {
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
@@ -15,6 +17,9 @@ ThemeData appTheme() {
     useMaterial3: true,
     brightness: Brightness.light,
     scaffoldBackgroundColor: bg,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {TargetPlatform.android: SoftTransition()},
+    ),
     colorScheme: ColorScheme.fromSeed(
       seedColor: brand,
       brightness: Brightness.light,

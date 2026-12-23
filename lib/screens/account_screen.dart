@@ -38,7 +38,7 @@ class AccountScreen extends StatelessWidget {
             style: const TextStyle(color: muted)),
         const SizedBox(height: 16),
         if (user != null)
-          LoyaltyCard(repo.requests
+          LoyaltyCard(repo.myRequests
               .whereType<Order>()
               .where((o) =>
                   o.phone == user.phone && o.status == BookingStatus.delivered)
@@ -50,13 +50,13 @@ class AccountScreen extends StatelessWidget {
           title: const Text('معرّف هذا الجهاز'),
           subtitle: SelectableText(repo.uid ?? 'غير متصل'),
         ),
-        if (repo.isAdmin) ListTile(
+        if (repo.manages) ListTile(
           leading: const Icon(Icons.store),
           title: const Text('شاشة المطعم'),
           onTap: () => push(context, 'طلبات المطعم',
               () => BookingsScreen(repo: repo, forOwner: true)),
         ),
-        if (repo.isAdmin)
+        if (repo.manages)
           ListTile(
             leading: const Icon(Icons.menu_book),
             title: const Text('تعديل المينيو والأسعار'),
@@ -77,9 +77,10 @@ class AccountScreen extends StatelessWidget {
               context, 'الإدارة', () => SubscribersScreen(repo: repo)),
         ),
         const SizedBox(height: 16),
-        OutlinedButton(
+        OutlinedButton.icon(
           onPressed: onLeave,
-          child: Text(user == null ? 'تسجيل الدخول' : 'تسجيل الخروج'),
+          icon: Icon(user == null ? Icons.login : Icons.logout),
+          label: Text(user == null ? 'تسجيل الدخول' : 'تسجيل الخروج'),
         ),
       ],
     );

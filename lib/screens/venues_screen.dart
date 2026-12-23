@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../anim.dart';
 import '../repository.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -52,11 +53,10 @@ class _VenuesScreenState extends State<VenuesScreen> {
             v.menu.any((i) => i.name.contains(query.trim())))
         .toList();
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return RefreshCup(
+      onRefresh: repo.refresh,
       children: [
-        Text('أهلاً ${repo.user?.name ?? 'ضيف'}',
-            style: const TextStyle(color: muted)),
+        Greeting(repo.user?.name ?? 'ضيف'),
         if (repo.problem != null)
           Text(repo.problem!, style: const TextStyle(color: gold)),
         Text('وين بدك تروح؟',
@@ -91,6 +91,14 @@ class _VenuesScreenState extends State<VenuesScreen> {
           children: [
             for (final t in Repository.types)
               FilterChip(
+                avatar: Icon(
+                    t == 'كافيه'
+                        ? Icons.local_cafe
+                        : t == 'ملاهي'
+                            ? Icons.attractions
+                            : Icons.restaurant,
+                    color: gold,
+                    size: 18),
                 label: Text(t),
                 selected: type == t,
                 selectedColor: brand,

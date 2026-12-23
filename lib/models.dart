@@ -83,6 +83,7 @@ abstract class Request {
   int stars = 0; // تقييم الزبون، صفر يعني لم يقيّم
   String id = ''; // معرّف المستند في قاعدة البيانات
   String review = ''; // تقييم مكتوب
+  String uid = ''; // صاحب الطلب
 
   Request(this.number, this.venue, this.name, this.phone, this.note);
 
@@ -141,6 +142,9 @@ class Order extends Request {
   /// رقم عملية شام كاش. فارغ يعني الدفع نقداً.
   final String paymentRef;
 
+  /// رابط موقع الزبون على الخريطة. فارغ إذا لم يرسله.
+  final String location;
+
   Order({
     required int number,
     required Venue venue,
@@ -152,6 +156,7 @@ class Order extends Request {
     required this.address,
     required this.fee,
     this.paymentRef = '',
+    this.location = '',
   }) : super(number, venue, name, phone, note);
 
   int get subtotal => lines.fold(0, (sum, l) => sum + l.total);

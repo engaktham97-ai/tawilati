@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'anim.dart';
 import 'models.dart';
 import 'theme.dart';
 
@@ -278,7 +279,17 @@ class TableMap extends StatelessWidget {
                     math.cos(2 * math.pi * i / t.seats - math.pi / 2),
                     math.sin(2 * math.pi * i / t.seats - math.pi / 2),
                   ),
-                  child: CircleAvatar(radius: 7, backgroundColor: color),
+                  // الكراسي تنط عند اختيار الطاولة
+                  child: TweenAnimationBuilder<double>(
+                    key: ValueKey(chosen),
+                    tween: Tween(begin: 0, end: chosen ? 1 : 0),
+                    duration: Duration(milliseconds: 500 + i * 60),
+                    builder: (_, v, child) => Transform.translate(
+                      offset: Offset(0, -9 * math.sin(math.pi * v).abs()),
+                      child: child,
+                    ),
+                    child: CircleAvatar(radius: 7, backgroundColor: color),
+                  ),
                 ),
               CircleAvatar(
                 radius: 23,
@@ -314,6 +325,18 @@ class OrderTimeline extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         children: [
+          SizedBox(
+            height: 36,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: step / (steps.length - 1)),
+              duration: const Duration(milliseconds: 1500),
+              curve: Curves.easeInOut,
+              builder: (_, value, __) => Align(
+                alignment: AlignmentDirectional(value * 2 - 1, 0),
+                child: Rider(moving: status == BookingStatus.onTheWay),
+              ),
+            ),
+          ),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: (step + 1) / steps.length),
             duration: const Duration(milliseconds: 900),

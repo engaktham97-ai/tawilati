@@ -94,6 +94,109 @@ class Repository extends ChangeNotifier {
       );
 
   final List<Venue> venues = [coffeeInfinity(fees)];
+  String? ownedVenue; // المكان المربوط بصاحب المحل
+  final Map<String, Map<String, dynamic>> _venueDocs = {};
+  final Map<String, Map<String, dynamic>> _all = {}; // كل الطلبات للمدير أو طلباتي
+  final Map<String, Map<String, dynamic>> _owned = {}; // طلبات مكاني
+  StreamSubscription<Object?>? _ownedSub;
+
+  List<Request> get myRequests =>
+      requests.where((r) => r.uid == uid).toList();
+  List<Request> get managedRequests => isAdmin
+      ? requests
+      : requests.where((r) => r.venue.name == ownedVenue).toList();
+  bool get manages => managedVenues.isNotEmpty;
+  List<Venue> get managedVenues => isAdmin
+      ? venues
+      : venues.where((v) => v.name == ownedVenue).toList();
+
+  /// الأماكن المضافة محفوظة في Firestore وتظهر عند الجميع.
+  void _applyVenues() {
+    for (final e in _venueDocs.entries) {
+      final m = e.value;
+      var found = venues.where((v) => v.name == e.key);
+      if (found.isEmpty) {
+        if (m['type'] == null) continue;
+        venues.add(Venue(
+          name: e.key,
+          type: m['type'],
+          area: m['area'] ?? '',
+          phone: m['phone'] ?? '',
+          tables: tables,
+          deliveryFees: m['delivers'] == true ? fees : const {},
+          shamCash: m['shamCash'] ?? '',
+        ));
+        found = venues.where((v) => v.name == e.key);
+      }
+      found.first.active = m['active'] ?? true;
+    }
+    _rebuild();
+  }
+
+  Future<String?> _save(
+      String collection, String id, Map<String, Object> data) async {
+    try {
+      await _db
+          .collection(collection)
+          .doc(id)
+          .set(data, SetOptions(merge: true))
+          .timeout(const Duration(seconds: 15));
+      return null;
+    } catch (e) {
+      return 'ما انحفظ: $e';
+    }
+  }
+
+  Future<String?> addVenue(String name, String type, String area, String phone,
+      String shamCash, bool delivers) {
+    return _save('venues', name.replaceAll('/', '-'), {
+      'type': type,
+      'area': area,
+      'phone': phone,
+      'shamCash': shamCash,
+      'delivers': delivers,
+      'active': true,
+    });
+  }
+
+  Future<String?> toggle(Venue venue) =>
+      _save('venues', venue.name, {'active': !venue.active});
+
+  Future<String?> setOwner(String ownerUid, Venue venue) =>
+      _save('owners', ownerUid, {'venue': venue.name});
+
+  /// أوقات الدوام [من، إلى]، أو null إذا لم تُحدد.
+  List<int>? workingHours(Venue venue) {
+    final doc = _menus[venue.name];
+    final open = doc?['open'];
+    final close = doc?['close'];
+    return open is int && close is int ? [open, close] : null;
+  }
+
+  bool isOpenAt(Venue venue, int h) {
+    final w = workingHours(venue);
+    if (w == null || w[0] == w[1]) return true;
+    return w[0] < w[1] ? h >= w[0] && h < w[1] : h >= w[0] || h < w[1];
+  }
+
+  Future<String?> setHours(Venue venue, int open, int close) =>
+      _editMenu(venue, {'open': open, 'close': close});
+
+  /// إعادة الاشتراك بالبيانات (سحب للتحديث).
+  Future<void> refresh() async {
+    await _cancel();
+    await connect();
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+  }
+
+  Future<void> _cancel() async {
+    await _requestsSub?.cancel();
+    await _ownedSub?.cancel();
+    for (final s in _subs) {
+      await s.cancel();
+    }
+    _subs.clear();
+  }
 
   /// الحجوزات والطلبات معاً بترتيب إرسالها.
   final List<Request> requests = [];
@@ -126,6 +229,7 @@ class Repository extends ChangeNotifier {
     final list = hours.where((h) {
       final time = DateTime(date.year, date.month, date.day, h);
       return time.isAfter(DateTime.now()) &&
+          isOpenAt(venue, h) &&
           venue.tables.any(
               (t) => t.seats >= guests && !isTaken(venue, t, time));
     }).toList()
@@ -135,10 +239,7 @@ class Repository extends ChangeNotifier {
 
   @override
   void dispose() {
-    _requestsSub?.cancel();
-    for (final s in _subs) {
-      s.cancel();
-    }
+    _cancel();
     super.dispose();
   }
 
@@ -177,7 +278,6 @@ class Repository extends ChangeNotifier {
   final Set<String> _slots = {};
   final Map<String, Map<String, dynamic>> _menus = {};
   final ValueNotifier<int> newRequests = ValueNotifier(0); // تنبيه المدير
-  bool _loaded = false;
 
   /// المينيو بعد تعديلات المدير المحفوظة في Firestore.
   List<MenuItem> menuOf(Venue venue) {
@@ -260,6 +360,17 @@ class Repository extends ChangeNotifier {
         isAdmin = d.exists;
         _listenRequests();
       }, onError: _fail));
+      // لا نوقف التطبيق إذا لم تُنشر القواعد الجديدة بعد
+      _subs.add(_db.collection('venues').snapshots().listen((s) {
+        _venueDocs
+          ..clear()
+          ..addEntries(s.docs.map((d) => MapEntry(d.id, d.data())));
+        _applyVenues();
+      }, onError: (Object _) {}));
+      _subs.add(_db.collection('owners').doc(uid).snapshots().listen((d) {
+        ownedVenue = d.data()?['venue'] as String?;
+        _listenOwned();
+      }, onError: (Object _) {}));
     } catch (e) {
       _fail(e);
     }
@@ -273,25 +384,48 @@ class Repository extends ChangeNotifier {
 
   void _listenRequests() {
     _requestsSub?.cancel();
-    _loaded = false;
     Query<Map<String, dynamic>> query = _db.collection('requests');
     if (!isAdmin) query = query.where('uid', isEqualTo: uid);
-    _requestsSub = query.snapshots().listen((s) {
-      final docs = s.docs.toList()
-        ..sort((a, b) => (a.data()['created'] as int)
-            .compareTo(b.data()['created'] as int));
-      requests
+    _requestsSub = _watch(query, _all, alert: () => isAdmin);
+  }
+
+  void _listenOwned() {
+    _ownedSub?.cancel();
+    _owned.clear();
+    final venue = ownedVenue;
+    if (venue == null) return _rebuild();
+    _ownedSub = _watch(
+        _db.collection('requests').where('venue', isEqualTo: venue), _owned,
+        alert: () => !isAdmin);
+  }
+
+  StreamSubscription<Object?> _watch(Query<Map<String, dynamic>> query,
+      Map<String, Map<String, dynamic>> target,
+      {required bool Function() alert}) {
+    var loaded = false;
+    return query.snapshots().listen((s) {
+      target
         ..clear()
-        ..addAll(docs.map((d) => _read(d.id, d.data())));
-      if (_loaded &&
-          isAdmin &&
+        ..addEntries(s.docs.map((d) => MapEntry(d.id, d.data())));
+      if (loaded &&
+          alert() &&
           s.docChanges.any((c) => c.type == DocumentChangeType.added)) {
         newRequests.value++;
       }
-      _loaded = true;
+      loaded = true;
       problem = null;
-      notifyListeners();
+      _rebuild();
     }, onError: _fail);
+  }
+
+  void _rebuild() {
+    final docs = {..._all, ..._owned}.entries.toList()
+      ..sort((a, b) =>
+          (a.value['created'] as int).compareTo(b.value['created'] as int));
+    requests
+      ..clear()
+      ..addAll(docs.map((d) => _read(d.key, d.value)));
+    notifyListeners();
   }
 
   Request _read(String id, Map<String, dynamic> m) {
@@ -328,9 +462,11 @@ class Repository extends ChangeNotifier {
         address: m['address'],
         fee: m['fee'],
         paymentRef: m['paymentRef'] ?? '',
+        location: m['location'] ?? '',
       );
     }
     request.id = id;
+    request.uid = m['uid'] ?? '';
     request.stars = m['stars'] ?? 0;
     request.review = m['review'] ?? '';
     request.status = BookingStatus.values.byName(m['status']);
@@ -363,6 +499,7 @@ class Repository extends ChangeNotifier {
           'address': r.address,
           'fee': r.fee,
           'paymentRef': r.paymentRef,
+          'location': r.location,
           'lines': [
             for (final l in r.lines)
               {
@@ -447,12 +584,11 @@ class Repository extends ChangeNotifier {
   }
 
   Future<void> _restart() async {
-    await _requestsSub?.cancel();
-    for (final s in _subs) {
-      await s.cancel();
-    }
-    _subs.clear();
+    await _cancel();
     requests.clear();
+    _all.clear();
+    _owned.clear();
+    ownedVenue = null;
     favorites.clear();
     isAdmin = false;
     uid = null;
@@ -482,7 +618,7 @@ class Repository extends ChangeNotifier {
               .collection('slots')
               .doc(_slotId(request.venue, request.table, request.time));
           if ((await tx.get(slot)).exists) return true;
-          tx.set(slot, {'uid': uid});
+          tx.set(slot, {'uid': uid, 'venue': request.venue.name});
         }
         tx.set(doc, _write(request));
         return false;
@@ -509,15 +645,5 @@ class Repository extends ChangeNotifier {
     } catch (e) {
       _fail(e);
     }
-  }
-
-  void addVenue(Venue venue) {
-    venues.add(venue);
-    notifyListeners();
-  }
-
-  void toggle(Venue venue) {
-    venue.active = !venue.active;
-    notifyListeners();
   }
 }
