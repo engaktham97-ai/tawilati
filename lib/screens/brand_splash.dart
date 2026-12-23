@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../anim.dart';
 import '../theme.dart';
+import '../winter.dart';
 
 /// شاشة شتوية: أيقونة التطبيق بحرف B مع قبعة صوف، ثم الاسم.
 class BrandSplash extends StatefulWidget {
@@ -160,59 +161,9 @@ class _Beanie extends CustomPainter {
   bool shouldRepaint(_Beanie old) => false;
 }
 
-/// تلال ثلج وأشجار صنوبر مغطاة بالثلج.
 class _WinterGround extends CustomPainter {
   @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    void hill(double top, Color color, double bend) {
-      canvas.drawPath(
-          Path()
-            ..moveTo(0, h - top)
-            ..quadraticBezierTo(w * 0.3, h - top - bend, w * 0.6, h - top)
-            ..quadraticBezierTo(w * 0.85, h - top + bend, w, h - top - 10)
-            ..lineTo(w, h)
-            ..lineTo(0, h)
-            ..close(),
-          Paint()..color = color);
-    }
-
-    void tree(double x, double base, double s) {
-      canvas.drawRect(Rect.fromLTWH(x - s * 0.06, base - s * 0.15, s * 0.12, s * 0.2),
-          Paint()..color = const Color(0xFF7A6152));
-      for (var i = 0; i < 3; i++) {
-        final y = base - s * 0.12 - i * s * 0.24;
-        final half = s * (0.36 - i * 0.07);
-        final tip = y - s * 0.42;
-        canvas.drawPath(
-            Path()
-              ..moveTo(x - half, y)
-              ..lineTo(x, tip)
-              ..lineTo(x + half, y)
-              ..close(),
-            Paint()..color = const Color(0xFF6E8B86));
-        // ثلج على رأس كل طبقة
-        final k = 0.42;
-        canvas.drawPath(
-            Path()
-              ..moveTo(x - half * k, tip + (y - tip) * k)
-              ..lineTo(x, tip)
-              ..lineTo(x + half * k, tip + (y - tip) * k)
-              ..quadraticBezierTo(x, tip + (y - tip) * (k - 0.14),
-                  x - half * k, tip + (y - tip) * k)
-              ..close(),
-            Paint()..color = Colors.white);
-      }
-    }
-
-    hill(95, const Color(0xFFDCE4EE), 36);
-    tree(w * 0.1, h - 62, 95);
-    tree(w * 0.23, h - 72, 65);
-    tree(w * 0.82, h - 58, 105);
-    tree(w * 0.94, h - 70, 70);
-    hill(55, Colors.white, 22);
-  }
+  void paint(Canvas canvas, Size size) => paintWinterGround(canvas, size, 1);
 
   @override
   bool shouldRepaint(_WinterGround old) => false;

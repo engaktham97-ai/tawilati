@@ -18,6 +18,7 @@ import 'screens/home_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/search_screen.dart';
 import 'theme.dart';
+import 'winter.dart';
 import 'widgets.dart';
 
 Future<void> main() async {
@@ -186,7 +187,8 @@ class _RootState extends State<Root> {
             color: tabColors[index],
             child: Material(
               type: MaterialType.transparency,
-              child: SafeArea(
+              child: WinterScene(
+               child: SafeArea(
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 400),
                   transitionBuilder: (child, animation) => FadeTransition(
@@ -201,6 +203,7 @@ class _RootState extends State<Root> {
                   child: KeyedSubtree(
                       key: ValueKey(index), child: pages[index]),
                 ),
+               ),
               ),
             ),
           ),
