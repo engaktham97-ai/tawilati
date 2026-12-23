@@ -165,7 +165,9 @@ class _RootState extends State<Root> {
             centerTitle: false,
             title: const Text('Booking Advisor',
                 textDirection: TextDirection.ltr,
-                style: TextStyle(color: gold, fontWeight: FontWeight.w900)),
+                style: TextStyle(
+                    color: fg, fontSize: 28, fontWeight: FontWeight.w900)),
+            toolbarHeight: 68,
             actions: [
               IconButton(
                 tooltip: 'الإشعارات',
@@ -174,7 +176,7 @@ class _RootState extends State<Root> {
                 icon: Badge(
                   isLabelVisible: waiting > 0,
                   label: Text('$waiting'),
-                  child: const Icon(Icons.notifications_none),
+                  child: const Icon(Icons.notifications_none, size: 30),
                 ),
               ),
             ],
@@ -202,23 +204,73 @@ class _RootState extends State<Root> {
               ),
             ),
           ),
-          bottomNavigationBar: NavigationBar(
-            backgroundColor: bg2,
-            indicatorColor: brand,
-            selectedIndex: index,
-            onDestinationSelected: (i) => setState(() => index = i),
-            destinations: [
-              for (final (i, d) in const [
-                (Icons.home, 'الرئيسية'),
-                (Icons.search, 'البحث'),
-                (Icons.favorite, 'المفضلة'),
-                (Icons.receipt_long, 'الحجوزات'),
-                (Icons.settings, 'الإعدادات'),
-              ].indexed)
-                NavigationDestination(
-                    icon: BounceIcon(d.$1, on: index == i), label: d.$2),
-            ],
+          bottomNavigationBar: BottomBar(
+            index: index,
+            onTap: (i) => setState(() => index = i),
           ),
         );
   }
+}
+
+class BottomBar extends StatelessWidget {
+  final int index;
+  final ValueChanged<int> onTap;
+  const BottomBar({super.key, required this.index, required this.onTap});
+
+  static const items = [
+    (Icons.local_cafe, 'الرئيسية'),
+    (Icons.search, 'البحث'),
+    (Icons.favorite, 'المفضلة'),
+    (Icons.calendar_month, 'الحجوزات'),
+    (Icons.settings, 'الإعدادات'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: const BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+          boxShadow: [BoxShadow(color: Color(0x1A000000), blurRadius: 12)],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 12, 6, 8),
+            child: Row(
+              children: [
+                for (final (i, item) in items.indexed)
+                  Expanded(
+                    child: InkResponse(
+                      onTap: () => onTap(i),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 250),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 18, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: index == i
+                                  ? gold.withAlpha(30)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(30),
+                            ),
+                            child: BounceIcon(item.$1, on: index == i),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(item.$2,
+                              maxLines: 1,
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: index == i ? gold : muted)),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
 }

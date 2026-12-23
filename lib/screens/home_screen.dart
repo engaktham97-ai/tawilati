@@ -32,16 +32,32 @@ class _HomeScreenState extends State<HomeScreen> {
   String? type;
 
   Widget header(String title, VoidCallback onAll) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.only(top: 22, bottom: 14),
         child: Row(
           children: [
-            Container(width: 4, height: 20, color: gold),
-            const SizedBox(width: 8),
+            Container(
+              width: 5,
+              height: 28,
+              decoration: BoxDecoration(
+                  color: gold, borderRadius: BorderRadius.circular(4)),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(title,
-                  style: Theme.of(context).textTheme.titleLarge),
+                  style: const TextStyle(
+                      fontSize: 22, fontWeight: FontWeight.bold)),
             ),
-            TextButton(onPressed: onAll, child: const Text('عرض الكل')),
+            TextButton(
+              onPressed: onAll,
+              style: TextButton.styleFrom(
+                backgroundColor: gold.withAlpha(26),
+                shape: StadiumBorder(
+                    side: BorderSide(color: gold.withAlpha(50))),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+              ),
+              child: const Text('عرض الكل',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
           ],
         ),
       );
@@ -87,7 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(height: 90, child: Picture(venue.name)),
+                Expanded(child: Picture(venue.name)),
                 const SizedBox(height: 6),
                 Text(venue.name,
                     maxLines: 1,
@@ -100,6 +116,122 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
+        ),
+      );
+
+  Widget circle(double size) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+            shape: BoxShape.circle, color: gold.withAlpha(12)),
+      );
+
+  Widget emptyState() => Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 116,
+            height: 116,
+            child: Stack(
+              children: [
+                Center(
+                  child: CircleAvatar(
+                    radius: 52,
+                    backgroundColor: gold.withAlpha(24),
+                    child: const Icon(Icons.storefront_outlined,
+                        size: 48, color: gold),
+                  ),
+                ),
+                const Positioned(
+                  left: 4,
+                  bottom: 10,
+                  child: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: Color(0xFFD4A017),
+                    child: Icon(Icons.nightlight_round,
+                        size: 18, color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text('لا يوجد مكان مفتوح الآن',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          const Text('تحقق لاحقاً، تفتح الأماكن في أوقات مختلفة خلال اليوم',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: muted)),
+        ],
+      );
+
+  Widget openPanel(List<Venue> open) => Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: cardColor,
+          border: Border.all(color: line),
+          borderRadius: BorderRadius.circular(28),
+        ),
+        child: Stack(
+          children: [
+            Positioned(top: -50, left: -40, child: circle(150)),
+            Positioned(bottom: -60, right: -50, child: circle(170)),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      for (final c in categories.entries
+                          .where((c) => c.key != 'ملاهي'))
+                        Expanded(
+                          child: Padding(
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 3),
+                            child: ChoiceChip(
+                              showCheckmark: false,
+                              shape: const StadiumBorder(),
+                              label: Center(
+                                child: FittedBox(
+                                  child: Row(
+                                    children: [
+                                      Icon(c.value.$2, size: 16, color: gold),
+                                      const SizedBox(width: 4),
+                                      Text(c.value.$1),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              selected: type == c.key,
+                              selectedColor: brand,
+                              onSelected: (on) =>
+                                  setState(() => type = on ? c.key : null),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 240,
+                    width: double.infinity,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      child: open.isEmpty
+                          ? KeyedSubtree(
+                              key: ValueKey('empty-$type'),
+                              child: emptyState())
+                          : ListView(
+                              key: ValueKey(type),
+                              scrollDirection: Axis.horizontal,
+                              children: [for (final v in open) openCard(v)],
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       );
 
@@ -118,54 +250,9 @@ class _HomeScreenState extends State<HomeScreen> {
         if (repo.problem != null)
           Text(repo.problem!, style: const TextStyle(color: gold)),
         header('مفتوح الآن', () => showAll('مفتوح الآن', true)),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final c in categories.entries.where((c) => c.key != 'ملاهي'))
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8),
-                  child: ChoiceChip(
-                    avatar: Icon(c.value.$2, size: 18, color: gold),
-                    showCheckmark: false,
-                    label: Text(c.value.$1),
-                    selected: type == c.key,
-                    selectedColor: brand,
-                    onSelected: (on) =>
-                        setState(() => type = on ? c.key : null),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 300),
-          child: open.isEmpty
-              ? Container(
-                  key: ValueKey('empty-$type'),
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(28),
-                  decoration: cardBox(),
-                  child: const Column(
-                    children: [
-                      Icon(Icons.storefront, size: 40, color: gold),
-                      SizedBox(height: 8),
-                      Text('لا يوجد مكان مفتوح الآن'),
-                    ],
-                  ),
-                )
-              : SingleChildScrollView(
-                  key: ValueKey(type),
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [for (final v in open) openCard(v)],
-                  ),
-                ),
-        ),
-        const SizedBox(height: 16),
+        openPanel(open),
+        const SizedBox(height: 26),
         WheelBanner(repo: repo),
-        const SizedBox(height: 8),
         header('جميع الأماكن', () => showAll('جميع الأماكن', false)),
         for (final (i, v) in active.indexed)
           FadeSlideIn(index: i, child: VenueCard(repo: repo, venue: v)),

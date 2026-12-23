@@ -52,6 +52,56 @@ class _WheelPainter extends CustomPainter {
   bool shouldRepaint(_WheelPainter old) => false;
 }
 
+/// أشعة خلف الدولاب.
+class _Rays extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width * 0.08, size.height * 0.57);
+    final rect = Rect.fromCircle(center: center, radius: size.width * 1.2);
+    final paint = Paint()..color = const Color(0x14FFFFFF);
+    for (var i = 0; i < 12; i++) {
+      canvas.drawArc(rect, i * math.pi / 6, math.pi / 12, true, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Rays old) => false;
+}
+
+class _BannerWheel extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = size.width / 2;
+    final face = Rect.fromCircle(center: center, radius: radius - 12);
+    canvas.drawCircle(center, radius, Paint()..color = const Color(0xFFD9A273));
+    for (var i = 0; i < 12; i++) {
+      canvas.drawArc(
+          face,
+          i * math.pi / 6,
+          math.pi / 6,
+          true,
+          Paint()
+            ..color =
+                i.isEven ? const Color(0xFFB5653F) : const Color(0xFFFBEEDF));
+    }
+    for (var i = 0; i < 12; i++) {
+      final angle = i * math.pi / 6;
+      final p = center +
+          Offset(math.cos(angle), math.sin(angle)) * (radius - 6);
+      canvas.drawCircle(p, 6, Paint()..color = const Color(0x66FFE7A8));
+      canvas.drawCircle(p, 3, Paint()..color = const Color(0xFFFFF3CF));
+    }
+    canvas.drawCircle(
+        center, radius * 0.19, Paint()..color = const Color(0xFFE5C07B));
+    canvas.drawCircle(
+        center, radius * 0.14, Paint()..color = const Color(0xFF9A4F30));
+  }
+
+  @override
+  bool shouldRepaint(_BannerWheel old) => false;
+}
+
 /// بطاقة «دولاب الحظ» في الصفحة الرئيسية.
 class WheelBanner extends StatefulWidget {
   final Repository repo;
@@ -64,7 +114,7 @@ class WheelBanner extends StatefulWidget {
 class _WheelBannerState extends State<WheelBanner>
     with SingleTickerProviderStateMixin {
   late final AnimationController controller =
-      AnimationController(vsync: this, duration: const Duration(seconds: 9))
+      AnimationController(vsync: this, duration: const Duration(seconds: 14))
         ..repeat();
 
   @override
@@ -77,42 +127,95 @@ class _WheelBannerState extends State<WheelBanner>
       MaterialPageRoute(builder: (_) => WheelScreen(repo: widget.repo)));
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => GestureDetector(
         onTap: open,
-        borderRadius: BorderRadius.circular(20),
         child: Container(
-          padding: const EdgeInsets.all(14),
+          height: 180,
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(26),
             gradient: const LinearGradient(
-                colors: [Color(0xFFF6D9C3), Color(0xFFF1E7F0)]),
+                colors: [Color(0xFF9A5F3F), Color(0xFF6A3D29)]),
+            boxShadow: const [
+              BoxShadow(
+                  color: Color(0x406A3D29),
+                  blurRadius: 18,
+                  offset: Offset(0, 8)),
+            ],
           ),
-          child: Row(
+          child: Stack(
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('دولاب الحظ',
-                        style: Theme.of(context).textTheme.titleLarge),
-                    const Text('وين بدك تسهر؟'),
-                    const SizedBox(height: 8),
-                    FilledButton.icon(
-                      onPressed: open,
-                      style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          minimumSize: const Size(0, 40)),
-                      icon: const Icon(Icons.casino),
-                      label: const Text('لف الدولاب'),
-                    ),
-                  ],
+              Positioned.fill(child: CustomPaint(painter: _Rays())),
+              Positioned(
+                left: -70,
+                top: 2,
+                child: RotationTransition(
+                  turns: controller,
+                  child: CustomPaint(
+                      size: const Size.square(205), painter: _BannerWheel()),
                 ),
               ),
-              RotationTransition(
-                turns: controller,
-                child: CustomPaint(
-                    size: const Size.square(110),
-                    painter: _WheelPainter(const [], 12)),
+              const Positioned(
+                left: 17,
+                top: -10,
+                child: Icon(Icons.arrow_drop_down,
+                    size: 34, color: Colors.white),
+              ),
+              Positioned(
+                right: 20,
+                top: 10,
+                bottom: 10,
+                left: 135,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('دولاب',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 24,
+                              height: 1.1,
+                              fontWeight: FontWeight.bold)),
+                      const Text('الحظ',
+                          style: TextStyle(
+                              color: Color(0xFFFFE3C4),
+                              fontSize: 46,
+                              height: 1.15,
+                              fontWeight: FontWeight.w900,
+                              shadows: [
+                                Shadow(
+                                    color: Color(0x80000000),
+                                    offset: Offset(2, 3)),
+                              ])),
+                      const Text('خلي الدولاب يختارلك وين بدك تسهر',
+                          style:
+                              TextStyle(color: Colors.white, fontSize: 13)),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 22, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(40),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('لف الدولاب',
+                                style: TextStyle(
+                                    color: gold,
+                                    fontWeight: FontWeight.bold)),
+                            SizedBox(width: 10),
+                            Icon(Icons.arrow_forward, color: gold, size: 20),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
