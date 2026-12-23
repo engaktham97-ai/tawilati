@@ -164,6 +164,31 @@ class Repository extends ChangeNotifier {
   Future<String?> toggle(Venue venue) =>
       _save('venues', venue.name, {'active': !venue.active});
 
+  Future<String?> sendMessage(
+      String kind, String name, String phone, String text) async {
+    if (uid == null) await connect();
+    try {
+      await _db.collection('messages').add({
+        'uid': uid,
+        'kind': kind,
+        'name': name,
+        'phone': phone,
+        'text': text,
+        'created': DateTime.now().millisecondsSinceEpoch,
+      }).timeout(const Duration(seconds: 15));
+      return null;
+    } catch (e) {
+      return 'ما انبعت: $e';
+    }
+  }
+
+  /// للمدير فقط، الأحدث أولاً.
+  Stream<List<Map<String, dynamic>>> messages() => _db
+      .collection('messages')
+      .orderBy('created', descending: true)
+      .snapshots()
+      .map((s) => s.docs.map((d) => d.data()).toList());
+
   Future<String?> setOwner(String ownerUid, Venue venue) =>
       _save('owners', ownerUid, {'venue': venue.name});
 

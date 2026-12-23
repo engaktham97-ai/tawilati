@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'anim.dart';
+import 'appearance.dart';
 import 'models.dart';
 import 'theme.dart';
 
@@ -560,13 +561,15 @@ class CoffeeCup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: ClipRRect(
+        child: KeepColors(
+          child: ClipRRect(
           borderRadius: BorderRadius.circular(28),
           child: Container(
             color: Colors.black,
             child: Image.asset('assets/cup.gif',
                 width: size * 1.4, fit: BoxFit.contain),
           ),
+        ),
         ),
       );
 }

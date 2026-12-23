@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'anim.dart';
+import 'appearance.dart';
 import 'firebase_options.dart';
 import 'models.dart' show BookingStatus;
 import 'notify.dart';
@@ -27,6 +28,7 @@ import 'widgets.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: firebaseOptions);
+  await loadAppearance();
   runApp(const TawilatiApp());
 }
 
@@ -46,6 +48,8 @@ class TawilatiApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      // الوضع الداكن يشمل كل الصفحات
+      builder: (context, child) => DarkFilter(child: child!),
       home: const Root(),
     );
   }
