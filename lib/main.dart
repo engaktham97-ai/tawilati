@@ -84,6 +84,7 @@ class _RootState extends State<Root> {
     repo.news.addListener(alertCustomer);
     repo.connect();
     repo.locate();
+    repo.loadFavorites();
     checkPermissions();
   }
 
@@ -186,8 +187,12 @@ class _RootState extends State<Root> {
         final pages = [
           HomeScreen(repo: repo),
           SearchScreen(repo: repo),
-          FavoritesScreen(repo: repo),
-          BookingsScreen(repo: repo, forOwner: false),
+          FavoritesScreen(
+              repo: repo, onExplore: () => setState(() => index = 0)),
+          BookingsScreen(
+              repo: repo,
+              forOwner: false,
+              onExplore: () => setState(() => index = 0)),
           AccountScreen(repo: repo, onLeave: leave),
         ];
         final waiting = repo.manages
@@ -198,7 +203,7 @@ class _RootState extends State<Root> {
         return Scaffold(
           // اسم التطبيق يمين الصفحة والإشعارات يسارها
           appBar: AppBar(
-            backgroundColor: index == 1 ? bg : tabColors[index],
+            backgroundColor: tabColors[index],
             scrolledUnderElevation: 0,
             centerTitle: false,
             title: Row(
@@ -207,14 +212,16 @@ class _RootState extends State<Root> {
                     textDirection: TextDirection.ltr,
                     style: TextStyle(
                         color: fg,
-                        fontSize: index == 1 ? 22 : 28,
+                        fontSize: index == 0 ? 28 : 20,
                         fontWeight: FontWeight.w900)),
-                if (index == 1)
-                  const Expanded(
-                    child: Text('البحث',
+                if (index != 0)
+                  Expanded(
+                    child: Text(
+                        const ['', 'البحث', 'المفضلة', 'حجوزاتي', 'الإعدادات']
+                            [index],
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.bold)),
+                        style: const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold)),
                   ),
               ],
             ),

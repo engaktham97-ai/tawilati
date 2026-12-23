@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:firebase_auth/firebase_auth.dart' hide User;
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'coffee_infinity.dart';
 import 'models.dart';
@@ -261,7 +262,18 @@ class Repository extends ChangeNotifier {
     homeArea = area;
     notifyListeners();
   }
-  final Set<Venue> favorites = {};
+  // المفضلة تُحفظ على التلفون بأسماء الأماكن
+  final Set<String> _favorites = {};
+  Set<Venue> get favorites =>
+      venues.where((v) => _favorites.contains(v.name)).toSet();
+
+  Future<void> loadFavorites() async {
+    try {
+      final store = await SharedPreferences.getInstance();
+      _favorites.addAll(store.getStringList('favorites') ?? const []);
+      notifyListeners();
+    } catch (_) {}
+  }
 
   // معايير البحث في الصفحة الرئيسية
   DateTime date = DateTime.now().add(const Duration(days: 1));
@@ -297,8 +309,11 @@ class Repository extends ChangeNotifier {
   }
 
   void toggleFavorite(Venue venue) {
-    if (!favorites.remove(venue)) favorites.add(venue);
+    if (!_favorites.remove(venue.name)) _favorites.add(venue.name);
     notifyListeners();
+    SharedPreferences.getInstance()
+        .then((s) => s.setStringList('favorites', _favorites.toList()))
+        .ignore();
   }
 
   Future<void> writeReview(Request request, String text) async {
@@ -655,7 +670,6 @@ class Repository extends ChangeNotifier {
     _all.clear();
     _owned.clear();
     ownedVenue = null;
-    favorites.clear();
     isAdmin = false;
     uid = null;
     user = null;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../anim.dart';
+import '../empty_state.dart';
 import '../repository.dart';
 import '../theme.dart';
 import '../invoice.dart';
@@ -12,30 +13,80 @@ import 'venue_screen.dart';
 class BookingsScreen extends StatelessWidget {
   final Repository repo;
   final bool forOwner;
-  const BookingsScreen({super.key, required this.repo, required this.forOwner});
+  final VoidCallback? onExplore; // زر «اطلب حجز» في الصفحة الفارغة
+  const BookingsScreen(
+      {super.key,
+      required this.repo,
+      required this.forOwner,
+      this.onExplore});
+
+  /// القادم: ما زال قيد التنفيذ، والحجز لم يمضِ وقته.
+  static bool upcoming(Request r) {
+    final open = r.status == BookingStatus.pending ||
+        r.status == BookingStatus.confirmed ||
+        r.status == BookingStatus.onTheWay;
+    return open &&
+        (r is! Booking ||
+            r.time.isAfter(DateTime.now().subtract(const Duration(hours: 2))));
+  }
 
   @override
   Widget build(BuildContext context) {
-    final list = forOwner ? repo.managedRequests : repo.myRequests;
-    return RefreshCup(
-      onRefresh: repo.refresh,
-      children: [
-        if (list.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 120),
-            child: Column(
+    final all = forOwner ? repo.managedRequests : repo.myRequests;
+    final next = all.where(upcoming).toList();
+    final past = all.where((r) => !upcoming(r)).toList();
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        children: [
+          const TabBar(
+            indicatorColor: gold,
+            labelColor: gold,
+            unselectedLabelColor: muted,
+            indicatorSize: TabBarIndicatorSize.tab,
+            indicatorWeight: 3,
+            labelStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+            tabs: [Tab(text: 'حجوزات قادمة'), Tab(text: 'حجوزات سابقة')],
+          ),
+          Expanded(
+            child: TabBarView(
               children: [
-                Icon(Icons.receipt_long, size: 64, color: line),
-                SizedBox(height: 12),
-                Text('لا توجد حجوزات أو طلبات بعد'),
+                page(
+                    context,
+                    next,
+                    EmptyState(
+                      icon: Icons.calendar_today,
+                      title: 'لا توجد حجوزات قادمة',
+                      text: 'قم بطلب حجز لمشاهدته وتتبع حالته',
+                      button: forOwner ? null : 'اطلب حجز',
+                      onPressed: onExplore,
+                    )),
+                page(
+                    context,
+                    past,
+                    const EmptyState(
+                      icon: Icons.history,
+                      title: 'لا توجد حجوزات سابقة',
+                      text: 'الحجوزات والطلبات المنتهية بتظهر هون',
+                    )),
               ],
             ),
           ),
-        for (final (i, r) in list.reversed.indexed)
-          FadeSlideIn(index: i, child: card(context, r)),
-      ],
+        ],
+      ),
     );
   }
+
+  Widget page(BuildContext context, List<Request> list, Widget empty) =>
+      RefreshCup(
+        onRefresh: repo.refresh,
+        children: [
+          if (list.isEmpty)
+            Padding(padding: const EdgeInsets.only(top: 90), child: empty),
+          for (final (i, r) in list.reversed.indexed)
+            FadeSlideIn(index: i, child: card(context, r)),
+        ],
+      );
 
   Widget card(BuildContext context, Request r) {
     return Container(
