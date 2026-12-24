@@ -60,10 +60,16 @@ jobs:
       # ملف جوجل بلاي، موقّع بنفس المفتاح
       - run: flutter build appbundle --release --build-number=${{ github.run_number }}
       - run: cp build/app/outputs/bundle/release/app-release.aab tawilati.aab
+      # أداة البناء بتوقّع الحزمة بمفتاح تجريبي، فمنعيد توقيعها بمفتاحنا الثابت
+      - name: Sign the bundle with our key
+        run: |
+          zip -q -d tawilati.aab 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/MANIFEST.MF'
+          jarsigner -keystore ~/.android/debug.keystore -storepass android -keypass android \
+            -sigalg SHA256withRSA -digestalg SHA-256 tawilati.aab androiddebugkey
+          keytool -printcert -jarfile tawilati.aab | grep "CN=Booking Advisor"
       - name: Show target SDK and signer
         run: |
           "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt" dump badging tawilati.apk | grep -i "sdkVersion\|^package"
-          keytool -printcert -jarfile tawilati.aab | grep Owner
       - run: |
           gh release create "build-${{ github.run_number }}" tawilati.apk tawilati.aab --title "نسخة ${{ github.run_number }}" --notes "نسخة تجريبية - المفتاح الثابت: ${SIGNED:-لا}"
         env:
