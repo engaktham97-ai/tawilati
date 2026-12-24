@@ -472,9 +472,7 @@ class LanguagePage extends StatelessWidget {
             color: on ? brand : bg.withAlpha(90),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: on ? gold : line, width: on ? 1.6 : 1),
-            boxShadow: [
-              if (on) BoxShadow(color: gold.withAlpha(60), blurRadius: 14),
-            ],
+            boxShadow: on ? neonShadow : null,
           ),
           child: Row(
             children: [

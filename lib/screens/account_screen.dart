@@ -68,10 +68,8 @@ class AccountScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: on ? gold : Colors.transparent),
-            boxShadow: [
-              if (on) BoxShadow(color: gold.withAlpha(50), blurRadius: 10),
-            ],
+            border: Border.all(color: on ? neonColor : Colors.transparent),
+            boxShadow: on ? neonShadow : null,
             color: on ? brand : Colors.transparent,
           ),
           child: Row(

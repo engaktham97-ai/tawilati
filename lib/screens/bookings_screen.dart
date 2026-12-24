@@ -47,7 +47,7 @@ class BookingsScreen extends StatelessWidget {
             decoration: BoxDecoration(
               color: cardColor,
               borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: line),
+              border: Border.all(color: neonEdge),
             ),
             child: TabBar(
               dividerColor: Colors.transparent,
@@ -57,7 +57,8 @@ class BookingsScreen extends StatelessWidget {
               indicator: BoxDecoration(
                 color: brand,
                 borderRadius: BorderRadius.circular(30),
-                border: Border.all(color: gold),
+                border: Border.all(color: neonColor, width: 1.2),
+                boxShadow: neonShadow,
               ),
               labelStyle:
                   const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),

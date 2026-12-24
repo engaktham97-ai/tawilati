@@ -63,7 +63,7 @@ class SquareButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: cardColor,
             borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: neonEdge),
+            border: Border.all(color: neonColor, width: 1.2),
             boxShadow: neonShadow,
           ),
           child: Badge(

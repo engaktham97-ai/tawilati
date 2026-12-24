@@ -68,6 +68,16 @@ ThemeData appTheme() {
         minimumSize: const Size.fromHeight(46),
       ),
     ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: gold,
+        backgroundColor: cardColor,
+        side: neonSide,
+        elevation: 5,
+        shadowColor: neonColor,
+        shape: shape,
+      ),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       enabledBorder: OutlineInputBorder(
@@ -76,14 +86,23 @@ ThemeData appTheme() {
   );
 }
 
-/// وهج النيون الذهبي الخفيف: 0 0 18px بشفافية 0.22.
-const neonShadow = [BoxShadow(color: Color(0x38D4AF37), blurRadius: 18)];
+/// نيون الأزرار: وهج ذهبي ضيق ساطع وحوله هالة أوسع.
+const neonShadow = [
+  BoxShadow(color: Color(0x80E5C158), blurRadius: 6),
+  BoxShadow(color: Color(0x4DD4AF37), blurRadius: 16),
+];
+
+/// البطاقات وهجها أخف حتى تبقى الأزرار هي البارزة.
+const cardGlow = [BoxShadow(color: Color(0x38D4AF37), blurRadius: 18)];
 const neonColor = Color(0xFFE5C158);
-const neonEdge = Color(0x73D4AF37); // حافة ذهبية 0.45
-const neonSide = BorderSide(color: neonEdge, width: 1);
+const neonEdge = Color(0x73D4AF37); // حافة البطاقات
+const neonSide = BorderSide(color: neonColor, width: 1.2);
 
 /// وهج حول رسمة الأيقونة نفسها.
-const neonIcon = [Shadow(color: Color(0x80D4AF37), blurRadius: 8)];
+const neonIcon = [
+  Shadow(color: Color(0xCCE5C158), blurRadius: 6),
+  Shadow(color: Color(0x66D4AF37), blurRadius: 14),
+];
 
 BoxDecoration cardBox() => BoxDecoration(
       // تعبئة زجاجية: أبيض بشفافية 0.05 فوق الخلفية
@@ -93,7 +112,7 @@ BoxDecoration cardBox() => BoxDecoration(
           colors: [Color(0xFF1B1E26), Color(0xFF15181F)]),
       border: Border.all(color: neonEdge),
       borderRadius: BorderRadius.circular(20),
-      boxShadow: neonShadow,
+      boxShadow: cardGlow,
     );
 
 const goldGradient = LinearGradient(

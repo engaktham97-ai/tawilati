@@ -254,7 +254,7 @@ class BottomBar extends StatelessWidget {
             decoration: BoxDecoration(
               color: const Color(0xF211151F),
               borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: neonEdge),
+              border: Border.all(color: neonColor, width: 1.2),
               boxShadow: neonShadow,
             ),
             child: Row(
