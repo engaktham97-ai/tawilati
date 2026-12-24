@@ -73,7 +73,7 @@ class Ticket extends StatelessWidget {
         gradient: const LinearGradient(
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
-            colors: [Color(0xFF2C2A24), Color(0xFF191D27), Color(0xFF2A261C)]),
+            colors: [Color(0xFFFFF4EC), Color(0xFFFFFFFF), Color(0xFFFFF4EC)]),
       ),
       child: Column(
         children: [
@@ -197,7 +197,7 @@ class Ticket extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                        color: const Color(0xFF151A24),
+                        color: Colors.white,
                         border: Border.all(color: gold.withAlpha(110)),
                         borderRadius: BorderRadius.circular(16)),
                     child: CustomPaint(

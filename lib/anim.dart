@@ -30,16 +30,8 @@ class _SnowBackgroundState extends State<SnowBackground>
   }
 
   @override
-  Widget build(BuildContext context) => Container(
-        // ليلة شتوية بأضوية بعيدة
-        decoration: const BoxDecoration(
-          color: Color(0xFF0B0E14),
-          image: DecorationImage(
-              image: AssetImage('assets/night.jpg'), fit: BoxFit.cover),
-        ),
-        child: CustomPaint(
-            painter: _SnowPainter(controller), child: widget.child),
-      );
+  Widget build(BuildContext context) =>
+      ColoredBox(color: const Color(0xFFFFF8F4), child: widget.child);
 }
 
 class _SnowPainter extends CustomPainter {

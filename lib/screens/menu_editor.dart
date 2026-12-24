@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../payment.dart';
 import '../photos.dart';
 import '../repository.dart';
 import '../theme.dart';
@@ -103,6 +104,11 @@ class _MenuEditorState extends State<MenuEditor> {
         .addOffer(venue, title.replaceAll('.', ' '), details, p, o));
   }
 
+  Future<void> addQr() async {
+    final message = await uploadPhoto(qrId(venue.name), venue.name);
+    if (message != null) report(message);
+  }
+
   Future<void> addPhoto([String? item]) async {
     final message =
         await uploadPhoto(photoId(venue.name, item), venue.name);
@@ -161,6 +167,26 @@ class _MenuEditorState extends State<MenuEditor> {
           onPressed: add,
           icon: const Icon(Icons.add, color: gold),
           label: const Text('إضافة صنف'),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: addQr,
+          icon: const Icon(Icons.qr_code, color: gold),
+          label: const Text('رفع رمز شام كاش (QR)'),
+        ),
+        SizedBox(
+          height: 160,
+          child: Photo(qrId(venue.name),
+              fit: BoxFit.contain, fallback: const SizedBox()),
+        ),
+        OutlinedButton.icon(
+          onPressed: () async {
+            final code = await ask('رقم أو رمز حساب شام كاش');
+            if (code == null) return;
+            report(await widget.repo.setShamCashCode(venue, code));
+          },
+          icon: const Icon(Icons.numbers, color: gold),
+          label: const Text('رقم حساب شام كاش (اختياري)'),
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(

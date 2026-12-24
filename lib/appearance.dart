@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 final ValueNotifier<ThemeMode> appearance = ValueNotifier(ThemeMode.dark);
 
 /// الخلفية المتحركة: auto, snow, rain, petals, leaves, lanterns, steam, none.
-final ValueNotifier<String> backdrop = ValueNotifier('auto');
+final ValueNotifier<String> backdrop = ValueNotifier('none');
 
 final ValueNotifier<bool> haptics = ValueNotifier(true);
 final ValueNotifier<bool> sounds = ValueNotifier(true);
@@ -44,7 +44,7 @@ Future<void> loadAppearance() async {
     final saved = store.getString('appearance2');
     appearance.value = ThemeMode.values
         .firstWhere((m) => m.name == saved, orElse: () => ThemeMode.dark);
-    backdrop.value = store.getString('backdrop') ?? 'auto';
+    backdrop.value = 'none';
     haptics.value = store.getBool('haptics') ?? true;
     avatar.value = store.getString('avatar');
     searchRadius.value = store.getDouble('radius') ?? 5;
@@ -82,10 +82,8 @@ class DarkFilter extends StatelessWidget {
   final Widget child;
   const DarkFilter({super.key, required this.child});
 
-  static bool isLight(BuildContext context) =>
-      appearance.value == ThemeMode.light ||
-      (appearance.value == ThemeMode.system &&
-          MediaQuery.platformBrightnessOf(context) == Brightness.light);
+  // التطبيق صار فاتحاً بألوانه، فلا حاجة لقلب الإضاءة
+  static bool isLight(BuildContext context) => false;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<ThemeMode>(

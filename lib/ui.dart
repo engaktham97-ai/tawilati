@@ -307,7 +307,7 @@ class GoldButton extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: goldGradient,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0x66FFE7AE)),
+          border: Border.all(color: const Color(0x00000000)),
           boxShadow: neonShadow,
         ),
         child: Material(
@@ -555,9 +555,9 @@ class BigVenueCard extends StatelessWidget {
                       end: Alignment.bottomCenter,
                       stops: [0.3, 0.68, 1],
                       colors: [
-                        Color(0x00000000),
-                        Color(0xD9161B25),
-                        Color(0xFF161B25)
+                        Color(0x00FFFFFF),
+                        Color(0xE6FFFFFF),
+                        Color(0xFFFFFFFF)
                       ],
                     ),
                   ),

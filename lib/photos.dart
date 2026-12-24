@@ -56,7 +56,9 @@ Future<String?> uploadPhoto(String id, String venue) async {
 class Photo extends StatelessWidget {
   final String id;
   final Widget fallback;
-  const Photo(this.id, {super.key, required this.fallback});
+  final BoxFit fit;
+  const Photo(this.id,
+      {super.key, required this.fallback, this.fit = BoxFit.cover});
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<Uint8List?>(
@@ -67,7 +69,7 @@ class Photo extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(14),
                   child: Image.memory(bytes,
-                      fit: BoxFit.cover,
+                      fit: fit,
                       width: double.infinity,
                       height: double.infinity,
                       gaplessPlayback: true),

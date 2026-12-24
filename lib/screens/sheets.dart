@@ -1,7 +1,6 @@
 import '../address_picker.dart';
-import '../places.dart';
+import '../payment.dart';
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 
 import '../anim.dart';
 import '../models.dart';
@@ -124,6 +123,12 @@ class _BookingSheetState extends State<BookingSheet> {
   late int hour = widget.initialHour ?? widget.repo.hour;
   late int guests = widget.repo.guests;
   String occasion = 'عادي';
+  String governorate = 'درعا';
+  String? area;
+  String location = '';
+  bool shamCash = false;
+  final address = TextEditingController();
+  final reference = TextEditingController();
   late final Set<String> extras = {if (widget.extra != null) widget.extra!};
   TableSpot? table;
   String? error;
@@ -136,7 +141,25 @@ class _BookingSheetState extends State<BookingSheet> {
     name.dispose();
     phone.dispose();
     note.dispose();
+    address.dispose();
+    reference.dispose();
     super.dispose();
+  }
+
+  /// الملاحظة مع موقع الزبون وطريقة الدفع.
+  String get fullNote {
+    final where = [
+      if (area != null) '$governorate - $area',
+      if (address.text.trim().isNotEmpty) address.text.trim(),
+      if (location.isNotEmpty) location,
+    ].join('، ');
+    return [
+      note.text.trim(),
+      if (where.isNotEmpty) 'موقع الزبون: $where',
+      shamCash
+          ? 'الدفع: شام كاش، عملية ${reference.text.trim()}'
+          : 'الدفع: كاش بالمحل',
+    ].where((x) => x.isNotEmpty).join(' | ');
   }
 
   DateTime get time => DateTime(date.year, date.month, date.day, hour);
@@ -170,6 +193,8 @@ class _BookingSheetState extends State<BookingSheet> {
       problem = 'المكان موقّف الحجوزات هلق';
     } else if (chosen == null) {
       problem = 'اختر طاولة';
+    } else if (shamCash && reference.text.trim().isEmpty) {
+      problem = 'اكتب رقم عملية التحويل';
     }
     if (problem != null || chosen == null) {
       setState(() {
@@ -183,7 +208,7 @@ class _BookingSheetState extends State<BookingSheet> {
       venue: widget.venue,
       name: name.text.trim(),
       phone: phone.text.trim(),
-      note: note.text.trim(),
+      note: fullNote,
       time: time,
       guests: guests,
       table: chosen,
@@ -300,6 +325,28 @@ class _BookingSheetState extends State<BookingSheet> {
           ),
         ],
         const SizedBox(height: 12),
+        const Text('موقعك (اختياري)'),
+        const SizedBox(height: 8),
+        PlacePicker(
+          governorate: governorate,
+          area: area,
+          onChanged: (g, a) => setState(() {
+            governorate = g;
+            area = a;
+          }),
+        ),
+        field(address, 'العنوان بالتفصيل'),
+        ShareLocation(
+            link: location, onLink: (v) => setState(() => location = v)),
+        const SizedBox(height: 12),
+        PaySection(
+          venue: widget.venue.name,
+          account: widget.repo.shamCashCode(widget.venue),
+          shamCash: shamCash,
+          cashLabel: 'كاش بالمحل',
+          reference: reference,
+          onChanged: (v) => setState(() => shamCash = v),
+        ),
         field(note, 'ملاحظة (اختياري)'),
         if (error != null) Text(error!, style: _errorStyle),
         Shake(
@@ -349,11 +396,8 @@ class _OrderSheetState extends State<OrderSheet> {
   ];
   bool shamCash = false;
   String location = '';
-  bool locating = false;
   String governorate = 'درعا';
-  late String? area = places['درعا']!.contains(widget.repo.homeArea)
-      ? widget.repo.homeArea
-      : null;
+  String? area;
   String? error;
   int attempts = 0;
   bool sending = false;
@@ -370,36 +414,6 @@ class _OrderSheetState extends State<OrderSheet> {
     }
     note.dispose();
     super.dispose();
-  }
-
-  Future<void> locate() async {
-    setState(() => locating = true);
-    String? problem;
-    try {
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        problem = 'شغّل الموقع (GPS) وجرّب مرة تانية';
-      } else if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        problem = 'لازم تسمح للتطبيق يعرف موقعك';
-      } else {
-        final p = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(
-                accuracy: LocationAccuracy.high,
-                timeLimit: Duration(seconds: 30)));
-        location = 'https://maps.google.com/?q=${p.latitude},${p.longitude}';
-      }
-    } catch (_) {
-      problem = 'ما قدرنا نحدد موقعك، اكتب العنوان بالتفصيل';
-    }
-    if (!mounted) return;
-    setState(() {
-      locating = false;
-      error = problem;
-    });
   }
 
   Future<void> submit() async {
@@ -472,16 +486,8 @@ class _OrderSheetState extends State<OrderSheet> {
           }),
         ),
         field(address, 'العنوان بالتفصيل'),
-        OutlinedButton.icon(
-          onPressed: locating ? null : locate,
-          icon: Icon(location.isEmpty ? Icons.my_location : Icons.check_circle,
-              color: gold),
-          label: Text(locating
-              ? 'عم نحدد موقعك...'
-              : location.isEmpty
-                  ? 'أضف موقعي عالخريطة (اختياري)'
-                  : 'انضاف موقعك'),
-        ),
+        ShareLocation(
+            link: location, onLink: (v) => setState(() => location = v)),
         const SizedBox(height: 12),
         for (var i = 0; i < widget.lines.length; i++)
           field(notes[i], 'ملاحظة على ${widget.lines[i].name} (اختياري)'),
@@ -492,34 +498,15 @@ class _OrderSheetState extends State<OrderSheet> {
           ['الإجمالي', money(subtotal)],
         ]),
         const SizedBox(height: 8),
-        const Text('طريقة الدفع'),
-        Wrap(
-          spacing: 8,
-          children: [
-            ChoiceChip(
-              label: const Text('نقداً عند الاستلام'),
-              selected: !shamCash,
-              selectedColor: brand,
-              onSelected: (_) => setState(() => shamCash = false),
-            ),
-            if (widget.venue.shamCash.isNotEmpty)
-              ChoiceChip(
-                label: const Text('شام كاش'),
-                selected: shamCash,
-                selectedColor: brand,
-                onSelected: (_) => setState(() => shamCash = true),
-              ),
-          ],
+        PaySection(
+          venue: widget.venue.name,
+          account: widget.repo.shamCashCode(widget.venue),
+          shamCash: shamCash,
+          cashLabel: 'كاش عند وصول الدليفري',
+          amount: money(subtotal),
+          reference: reference,
+          onChanged: (v) => setState(() => shamCash = v),
         ),
-        if (shamCash) ...[
-          if (widget.venue.shamCash == Repository.testShamCash)
-            const Text('حساب تجريبي، لا تحوّل أي مبلغ', style: _errorStyle),
-          Text('حوّل ${money(subtotal)} إلى حساب:'),
-          SelectableText(widget.venue.shamCash,
-              style: const TextStyle(color: gold, fontSize: 16)),
-          const SizedBox(height: 8),
-          field(reference, 'رقم عملية التحويل'),
-        ],
         if (error != null) Text(error!, style: _errorStyle),
         const SizedBox(height: 8),
         Shake(

@@ -8,7 +8,9 @@ import '../widgets.dart';
 class LoginScreen extends StatefulWidget {
   final Repository repo;
   final VoidCallback? onGuest;
-  const LoginScreen({super.key, required this.repo, this.onGuest});
+  final bool gate; // بعد حذف الحساب: ما في رجوع للتطبيق بدون دخول
+  const LoginScreen(
+      {super.key, required this.repo, this.onGuest, this.gate = false});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -116,9 +118,11 @@ class _LoginScreenState extends State<LoginScreen> {
           keyboard: TextInputType.emailAddress),
       field(password, 'كلمة السر', Icons.lock_outline, secret: true),
     ];
-    return Scaffold(
-      appBar: widget.onGuest == null
-          ? AppBar(backgroundColor: const Color(0xFF0F0E13))
+    return PopScope(
+      canPop: !widget.gate,
+      child: Scaffold(
+      appBar: widget.onGuest == null && !widget.gate
+          ? AppBar(backgroundColor: const Color(0xFFFFF8F4))
           : null,
       body: SnowBackground(
         child: SafeArea(
@@ -183,6 +187,6 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 }

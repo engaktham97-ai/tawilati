@@ -149,7 +149,7 @@ class GoldWide extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: goldGradient,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0x66FFE7AE)),
+          border: Border.all(color: const Color(0x00000000)),
           boxShadow: neonShadow,
         ),
         child: Material(
@@ -311,7 +311,12 @@ class ProfileScreen extends StatelessWidget {
     final navigator = Navigator.of(context);
     final error = await repo.deleteAccount(password);
     messenger.showSnackBar(SnackBar(content: Text(error ?? 'انحذف حسابك')));
-    if (error == null) navigator.popUntil((r) => r.isFirst);
+    if (error == null) {
+      navigator.popUntil((r) => r.isFirst);
+      tabRequest.value = 0;
+      navigator.push(MaterialPageRoute(
+          builder: (_) => LoginScreen(repo: repo, gate: true)));
+    }
   }
 
   Widget info(IconData icon, String label, String value, [Widget? side]) =>
@@ -422,8 +427,8 @@ class ProfileScreen extends StatelessWidget {
                         (account?.emailVerified ?? false)
                             ? _badge('مؤكد ✓')
                             : null),
-                    info(Icons.location_on_outlined, 'المدينة والمنطقة',
-                        'درعا - ${repo.homeArea ?? 'الحراك'}، سوريا'),
+                    info(Icons.location_on_outlined, 'الموقع',
+                        repo.position == null ? 'الموقع غير مفعّل' : 'محدد عبر GPS'),
                     info(
                         Icons.calendar_month,
                         'تاريخ الانضمام',
@@ -514,8 +519,6 @@ class LocationPage extends StatefulWidget {
 }
 
 class _LocationPageState extends State<LocationPage> {
-  String query = '';
-
   Future<void> update() async {
     final messenger = ScaffoldMessenger.of(context);
     await setSwitch(useLocation, 'useLocation', true);
@@ -531,13 +534,9 @@ class _LocationPageState extends State<LocationPage> {
         listenable: widget.repo,
         builder: (context, _) {
           final repo = widget.repo;
-          final areas = ['الحراك', ...Repository.areas]
-              .where((a) => a.contains(query.trim()))
-              .toList();
-          final chosen = repo.homeArea ?? 'الحراك';
           return PageShell(
-            title: 'الموقع والمنطقة',
-            subtitle: 'درعا • الحراك والمناطق المحيطة',
+            title: 'موقعي',
+            subtitle: 'الأماكن القريبة منك حسب GPS',
             actions: [SquareButton(icon: Icons.my_location, onTap: update)],
             children: [
               Panel(
@@ -559,7 +558,7 @@ class _LocationPageState extends State<LocationPage> {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text('درعا - $chosen',
+                    Text(repo.position == null ? 'الموقع غير مفعّل' : 'تم تحديد موقعك',
                         style: const TextStyle(
                             fontSize: 17, fontWeight: FontWeight.w700)),
                     if (repo.position != null) _badge('GPS شغّال'),
@@ -568,63 +567,6 @@ class _LocationPageState extends State<LocationPage> {
                   ],
                 ),
               ),
-              TextField(
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: cardColor,
-                  prefixIcon: const Icon(Icons.search, color: gold),
-                  suffixIcon: IconButton(
-                      onPressed: update,
-                      icon: const Icon(Icons.my_location, color: gold)),
-                  hintText: 'ابحث عن مدينة أو حي أو بلدة...',
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14)),
-                ),
-                onChanged: (v) => setState(() => query = v),
-              ),
-              const SizedBox(height: 14),
-              _title('اختر المنطقة أو الحي يدوياً'),
-              LayoutBuilder(
-                builder: (_, c) => Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final a in areas)
-                      GestureDetector(
-                        onTap: () => repo.chooseArea(a),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 250),
-                          width: (c.maxWidth - 16) / 3,
-                          padding: const EdgeInsets.all(8),
-                          decoration: cardBox().copyWith(
-                              border: Border.all(
-                                  color: a == chosen ? gold : line)),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(
-                                  a == chosen
-                                      ? Icons.check_circle
-                                      : Icons.location_on,
-                                  color: gold,
-                                  size: 16),
-                              Text(a,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700)),
-                              Text(a == chosen ? 'المنطقة الحالية' : 'اختر',
-                                  style: const TextStyle(
-                                      color: muted, fontSize: 11)),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
               Panel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -12,41 +12,8 @@ import 'models.dart';
 
 /// الحجوزات والطلبات في Firestore. الأماكن ما زالت أمثلة داخل التطبيق.
 class Repository extends ChangeNotifier {
-  static const areas = [
-    'الحي الشمالي',
-    'الحي الشرقي',
-    'الحي الجنوبي',
-    'الحريك',
-    'دير السلط',
-    'مليحة العطش',
-    'الصورة',
-    'ناحتة',
-    'المليحة الغربية',
-    'علما',
-    'المليحة الشرقية',
-    'نامر',
-    'الكرك',
-    'الخربة',
-    'أزرع',
-  ];
   static const types = ['مطعم', 'كافيه', 'فندق', 'ملاهي', 'هدايا'];
-  static const fees = {
-    'الحي الشمالي': 50,
-    'الحي الشرقي': 70,
-    'الحي الجنوبي': 70,
-    'الحريك': 120,
-    'دير السلط': 120,
-    'مليحة العطش': 30,
-    'الصورة': 200,
-    'ناحتة': 200,
-    'المليحة الغربية': 200,
-    'علما': 300,
-    'المليحة الشرقية': 300,
-    'نامر': 300,
-    'الكرك': 300,
-    'الخربة': 400,
-    'أزرع': 400,
-  };
+  static const fees = {'توصيل': 0}; // فارغة تعني لا يوجد توصيل
   static const tables = [
     TableSpot(1, 2, 'داخلي'),
     TableSpot(2, 4, 'داخلي'),
@@ -274,6 +241,10 @@ class Repository extends ChangeNotifier {
       });
 
   // حالة المكان الفورية، يضبطها صاحبه من لوحة التحكم
+  String shamCashCode(Venue venue) =>
+      _menus[venue.name]?['shamCash'] as String? ?? venue.shamCash;
+  Future<String?> setShamCashCode(Venue venue, String code) =>
+      _editMenu(venue, {'shamCash': code});
   bool accepting(Venue venue) => _menus[venue.name]?['accepting'] != false;
   bool giftsOn(Venue venue) => _menus[venue.name]?['gifts'] == true;
   String crowd(Venue venue) => _menus[venue.name]?['crowd'] as String? ?? '';
@@ -380,25 +351,8 @@ class Repository extends ChangeNotifier {
   /// الحجوزات والطلبات معاً بترتيب إرسالها.
   final List<Request> requests = [];
   User? user;
-  String? homeArea; // منطقة الزبون
   static const testShamCash = 'TEST-ACCOUNT';
 
-  // تُختار من الإعدادات وتُحفظ على التلفون
-  void chooseArea(String? area) {
-    homeArea = area;
-    notifyListeners();
-    SharedPreferences.getInstance()
-        .then((s) => area == null ? s.remove('area') : s.setString('area', area))
-        .ignore();
-  }
-
-  Future<void> loadArea() async {
-    try {
-      final store = await SharedPreferences.getInstance();
-      homeArea = store.getString('area');
-      notifyListeners();
-    } catch (_) {}
-  }
   // المفضلة تُحفظ على التلفون بأسماء الأماكن
   final Set<String> _favorites = {};
   Set<Venue> get favorites =>

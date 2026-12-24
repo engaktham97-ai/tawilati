@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 
 import 'places.dart';
 import 'theme.dart';
@@ -124,6 +125,75 @@ class PlacePicker extends StatelessWidget {
             custom: true,
             onPicked: (v) => onChanged(governorate, v),
           ),
+        ],
+      );
+}
+
+/// زر «شارك موقعي»: يرجع رابط الخريطة.
+class ShareLocation extends StatefulWidget {
+  final String link;
+  final ValueChanged<String> onLink;
+  const ShareLocation({super.key, required this.link, required this.onLink});
+
+  @override
+  State<ShareLocation> createState() => _ShareLocationState();
+}
+
+class _ShareLocationState extends State<ShareLocation> {
+  bool busy = false;
+  String? problem;
+
+  Future<void> locate() async {
+    setState(() {
+      busy = true;
+      problem = null;
+    });
+    String? failed;
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        failed = 'شغّل الموقع (GPS) وجرّب مرة تانية';
+      } else if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        failed = 'لازم تسمح للتطبيق يعرف موقعك';
+      } else {
+        final p = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+                accuracy: LocationAccuracy.high,
+                timeLimit: Duration(seconds: 30)));
+        widget.onLink('https://maps.google.com/?q=${p.latitude},${p.longitude}');
+      }
+    } catch (_) {
+      failed = 'ما قدرنا نحدد موقعك، اكتب العنوان بالتفصيل';
+    }
+    if (mounted) {
+      setState(() {
+        busy = false;
+        problem = failed;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OutlinedButton.icon(
+            onPressed: busy ? null : locate,
+            icon: Icon(
+                widget.link.isEmpty ? Icons.my_location : Icons.check_circle,
+                color: gold),
+            label: Text(busy
+                ? 'عم نحدد موقعك...'
+                : widget.link.isEmpty
+                    ? 'شارك موقعي (GPS)'
+                    : 'انضاف موقعك'),
+          ),
+          if (problem != null)
+            Text(problem!, style: const TextStyle(color: danger)),
         ],
       );
 }

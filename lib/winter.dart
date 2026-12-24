@@ -58,7 +58,9 @@ class _WinterSceneState extends State<WinterScene>
   }
 
   @override
-  Widget build(BuildContext context) => Listener(
+  Widget build(BuildContext context) => backdrop.value == 'none'
+      ? widget.child
+      : Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (e) {
           touch.at = e.localPosition;

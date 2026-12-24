@@ -46,102 +46,6 @@ class AccountScreen extends StatelessWidget {
   Widget group(List<Widget> rows) =>
       Column(children: [for (final r in rows) FrostCard(child: r)]);
 
-  Widget segment(ThemeMode value, IconData icon, String title) {
-    final on = appearance.value == value;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setAppearance(value),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(30),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 16, color: on ? gold : muted),
-              const SizedBox(width: 6),
-              Text(title,
-                  style: TextStyle(fontSize: 13, color: on ? gold : muted)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  static const scenes = {
-    'auto': '✨ تلقائي',
-    'snow': '❄️ ثلج',
-    'rain': '🌧️ مطر',
-    'petals': '🌸 ورد',
-    'leaves': '🍁 خريف',
-    'lanterns': '🏮 فوانيس',
-    'steam': '☕ قهوة',
-    'none': '🚫 إيقاف',
-  };
-
-  Widget looks() => FrostCard(
-          child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('المظهر',
-                style: TextStyle(color: muted, fontSize: 12)),
-            const SizedBox(height: 8),
-            ValueListenableBuilder<ThemeMode>(
-              valueListenable: appearance,
-              builder: (_, __, ___) => SizedBox(
-                child: Row(
-                  children: [
-                    segment(ThemeMode.dark, Icons.dark_mode_outlined, 'ليلي'),
-                    segment(
-                        ThemeMode.light, Icons.light_mode_outlined, 'فاتح'),
-                    segment(
-                        ThemeMode.system, Icons.settings_outlined, 'النظام'),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Text('الخلفية المتحركة',
-                style: TextStyle(color: muted, fontSize: 12)),
-            const SizedBox(height: 6),
-            ValueListenableBuilder<String>(
-              valueListenable: backdrop,
-              builder: (_, chosen, __) => SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final e in scenes.entries)
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 6),
-                        child: ChoiceChip(
-                          label: Text(e.value,
-                              style: const TextStyle(fontSize: 12)),
-                          showCheckmark: false,
-                          shape: const StadiumBorder(),
-                          side: BorderSide.none,
-                          elevation: 0,
-                          pressElevation: 0,
-                          backgroundColor: Colors.transparent,
-                          selectedColor: Colors.transparent,
-                          labelStyle: TextStyle(
-                              fontFamily: 'Plex',
-                              color: chosen == e.key ? gold : muted),
-                          selected: chosen == e.key,
-                          onSelected: (_) => setBackdrop(e.key),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ));
-
   Widget tag(String text) =>
       Text(text, style: const TextStyle(color: gold, fontSize: 11));
 
@@ -241,13 +145,11 @@ class AccountScreen extends StatelessWidget {
                           context, CustomerView(repo: repo)))),
           ]),
         ],
-        label('المظهر والتخصيص'),
-        looks(),
         label('الإعدادات العامة'),
         group([
-          row(Icons.location_on_outlined, 'الموقع والمنطقة',
+          row(Icons.location_on_outlined, 'موقعي (GPS)',
               () => openScreen(context, LocationPage(repo: repo)),
-              value: repo.homeArea ?? 'اختر منطقتك'),
+              value: repo.position == null ? 'غير مفعّل' : 'GPS'),
         ]),
         label('المساعدة والأمان'),
         group([

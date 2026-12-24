@@ -1,36 +1,34 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import 'anim.dart';
 import 'appearance.dart';
 import 'photos.dart';
 
-const bg = Color(0xFF0B0E14);
-const bg2 = Color(0xFF11151F);
-const cardColor = Color(0xFF171A21);
-const line = Color(0xFF272A31);
-const fg = Color(0xFFF8FAFC);
-const muted = Color(0xFF94A3B8);
-const success = Color(0xFF22C55E);
-const warning = Color(0xFFF59E0B);
-const danger = Color(0xFFEF4444);
-const brand = Color(0xFF2C2614);
-const gold = Color(0xFFD4AF37);
+const bg = Color(0xFFFFFFFF);
+const bg2 = Color(0xFFFFFFFF);
+const cardColor = Color(0xFFFFFFFF);
+const line = Color(0xFFEAE6E3);
+const fg = Color(0xFF241C1F);
+const muted = Color(0xFF7A7275);
+const success = Color(0xFF178A4A);
+const warning = Color(0xFFC77700);
+const danger = Color(0xFFD93025);
+const brand = Color(0xFFFFEDE2);
+const gold = Color(0xFFFF5A00);
 
 ThemeData appTheme() {
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
   return ThemeData(
     useMaterial3: true,
     fontFamily: 'Plex',
-    brightness: Brightness.dark,
+    brightness: Brightness.light,
     scaffoldBackgroundColor: bg,
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {TargetPlatform.android: SoftTransition()},
     ),
     colorScheme: ColorScheme.fromSeed(
-      seedColor: brand,
-      brightness: Brightness.dark,
+      seedColor: gold,
+      brightness: Brightness.light,
       primary: gold,
       onPrimary: bg,
       surface: bg2,
@@ -88,43 +86,29 @@ ThemeData appTheme() {
   );
 }
 
-/// نيون الأزرار: وهج ذهبي ضيق ساطع وحوله هالة أوسع.
+/// ظلال خفيفة بدل النيون.
 const neonShadow = [
-  BoxShadow(color: Color(0x30E5C158), blurRadius: 6),
-  BoxShadow(color: Color(0x1ED4AF37), blurRadius: 16),
+  BoxShadow(color: Color(0x14000000), blurRadius: 8, offset: Offset(0, 2)),
 ];
-
-/// البطاقات وهجها أخف حتى تبقى الأزرار هي البارزة.
-const cardGlow = [BoxShadow(color: Color(0x16D4AF37), blurRadius: 18)];
-const neonColor = Color(0x66E5C158);
-const neonEdge = Color(0x30D4AF37); // حافة البطاقات
-const neonSide = BorderSide(color: neonColor, width: 1.2);
-
-/// وهج حول رسمة الأيقونة نفسها.
-const neonIcon = [
-  Shadow(color: Color(0x50E5C158), blurRadius: 6),
-  Shadow(color: Color(0x26D4AF37), blurRadius: 14),
+const cardGlow = [
+  BoxShadow(color: Color(0x12000000), blurRadius: 12, offset: Offset(0, 3)),
 ];
+const neonColor = Color(0xFFE4DEDA);
+const neonEdge = Color(0xFFEAE6E3); // حافة البطاقات
+const neonSide = BorderSide(color: neonColor, width: 1);
+const neonIcon = <Shadow>[];
 
-/// بطاقة ضبابية على زواياها نيون خفيف.
+/// بطاقة بيضاء بظل خفيف.
 class FrostCard extends StatelessWidget {
   final Widget child;
   const FrostCard({super.key, required this.child});
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: CustomPaint(
-          foregroundPainter: const _CornerGlow(),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: Material(
-                  color: Colors.white.withAlpha(14), child: child),
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        clipBehavior: Clip.antiAlias,
+        decoration: cardBox(),
+        child: Material(type: MaterialType.transparency, child: child),
       );
 }
 
@@ -133,7 +117,7 @@ BoxDecoration cardBox() => BoxDecoration(
       gradient: const LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [Color(0xFF1B1E26), Color(0xFF15181F)]),
+          colors: [cardColor, cardColor]),
       border: Border.all(color: neonEdge),
       borderRadius: BorderRadius.circular(20),
       boxShadow: cardGlow,
@@ -142,7 +126,7 @@ BoxDecoration cardBox() => BoxDecoration(
 const goldGradient = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0xFFE5C158), Color(0xFFB88A22)]);
+    colors: [Color(0xFFFF6A14), Color(0xFFFF5A00)]);
 
 /// مكان الصورة إلى حين توفر صور المطاعم.
 class Picture extends StatelessWidget {
@@ -163,7 +147,7 @@ class Picture extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        gradient: const RadialGradient(colors: [Color(0xFF3A3426), Color(0xFF26231D)]),
+        gradient: const RadialGradient(colors: [Color(0xFFFFF4EC), Color(0xFFFFE4D2)]),
       ),
       child: Text(
         word.substring(0, 1),
@@ -197,7 +181,7 @@ class ItemPicture extends StatelessWidget {
       height: 64,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        gradient: const RadialGradient(colors: [Color(0xFF3A3426), Color(0xFF26231D)]),
+        gradient: const RadialGradient(colors: [Color(0xFFFFF4EC), Color(0xFFFFE4D2)]),
       ),
       child: Icon(icon, color: gold),
     );
@@ -225,41 +209,4 @@ class DetailRows extends StatelessWidget {
             ),
         ],
       );
-}
-
-/// نيون خفيف على زوايا البطاقة فقط.
-class _CornerGlow extends CustomPainter {
-  const _CornerGlow();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const radius = Radius.circular(18);
-    const len = 30.0;
-    final box = RRect.fromRectAndRadius(Offset.zero & size, radius);
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..color = const Color(0x59E5C158);
-    final glow = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..color = gold.withAlpha(36)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
-    final w = size.width, h = size.height;
-    for (final corner in [
-      const Rect.fromLTWH(-6, -6, len, len),
-      Rect.fromLTWH(w - len + 6, -6, len, len),
-      Rect.fromLTWH(-6, h - len + 6, len, len),
-      Rect.fromLTWH(w - len + 6, h - len + 6, len, len),
-    ]) {
-      canvas.save();
-      canvas.clipRect(corner);
-      canvas.drawRRect(box, glow);
-      canvas.drawRRect(box, line);
-      canvas.restore();
-    }
-  }
-
-  @override
-  bool shouldRepaint(_CornerGlow old) => false;
 }

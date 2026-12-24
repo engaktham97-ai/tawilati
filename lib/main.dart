@@ -36,6 +36,8 @@ Future<void> main() async {
   }
   await Firebase.initializeApp(options: firebaseOptions);
   await loadAppearance();
+  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark
+      .copyWith(statusBarColor: Colors.transparent));
   runApp(const TawilatiApp());
 }
 
@@ -82,7 +84,6 @@ class _RootState extends State<Root> {
     repo.connect();
     repo.locate();
     repo.loadFavorites();
-    repo.loadArea();
     tabRequest.addListener(switchTab);
   }
 
@@ -195,9 +196,7 @@ class _RootState extends State<Root> {
               'حجوزاتي',
               'الإعدادات'
             ][index],
-            place: repo.homeArea == null
-                ? 'درعا، الحراك'
-                : 'درعا، ${repo.homeArea}',
+            place: repo.position == null ? 'فعّل الموقع' : 'حسب موقعك',
             waiting: waiting,
             onBell: () => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => NotificationsScreen(repo: repo))),

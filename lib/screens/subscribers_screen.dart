@@ -1,3 +1,4 @@
+import '../address_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../models.dart';
@@ -17,7 +18,8 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
   final name = TextEditingController();
   final phone = TextEditingController();
   String type = 'مطعم';
-  String area = Repository.areas.first;
+  String governorate = 'درعا';
+  String? area;
   bool delivers = false;
   final shamCash = TextEditingController();
   String? error;
@@ -47,7 +49,7 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
       return;
     }
     setState(() => error = null);
-    final failure = await widget.repo.addVenue(title, type, area,
+    final failure = await widget.repo.addVenue(title, type, area == null ? governorate : '$governorate - $area',
         phone.text.trim(), shamCash.text.trim(), delivers);
     if (!mounted) return;
     report(failure);
@@ -149,7 +151,15 @@ class _SubscribersScreenState extends State<SubscribersScreen> {
                   labelText: 'حساب شام كاش (اختياري)')),
           const SizedBox(height: 8),
           choices(Repository.types, type, (v) => type = v),
-          choices(Repository.areas, area, (v) => area = v),
+          const SizedBox(height: 10),
+          PlacePicker(
+            governorate: governorate,
+            area: area,
+            onChanged: (g, a) => setState(() {
+              governorate = g;
+              area = a;
+            }),
+          ),
           SwitchListTile(
             title: const Text('عنده توصيل'),
             value: delivers,
