@@ -26,14 +26,14 @@ jobs:
         run: cp -r icons/. android/app/src/main/res/
       - run: rm -rf test
       - name: Download Arabic font for invoices
-        run: curl -fsSL -o assets/Amiri-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf
+        run: curl -fsSL --retry 6 --retry-delay 10 --retry-all-errors -o assets/Amiri-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf
       - name: Download app font
         run: |
           mkdir -p fonts
           for w in Regular Medium SemiBold Bold; do
-            curl -fsSL -o fonts/Plex-$w.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-$w.ttf
+            curl -fsSL --retry 6 --retry-delay 10 --retry-all-errors -o fonts/Plex-$w.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-$w.ttf
           done
-          curl -fsSL -g -o fonts/Playfair.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf"
+          curl -fsSL --retry 6 --retry-delay 10 --retry-all-errors -g -o fonts/Playfair.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf"
       - run: flutter pub get
       # أداة lintVital تنهار على مكتبات Firebase، لذلك نوقفها
       - name: Disable release lint
@@ -87,12 +87,12 @@ jobs:
       - run: rm -rf test
       - name: Fonts
         run: |
-          curl -fsSL -o assets/Amiri-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf
+          curl -fsSL --retry 6 --retry-delay 10 --retry-all-errors -o assets/Amiri-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf
           mkdir -p fonts
           for w in Regular Medium SemiBold Bold; do
-            curl -fsSL -o fonts/Plex-$w.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-$w.ttf
+            curl -fsSL --retry 6 --retry-delay 10 --retry-all-errors -o fonts/Plex-$w.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-$w.ttf
           done
-          curl -fsSL -g -o fonts/Playfair.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf"
+          curl -fsSL --retry 6 --retry-delay 10 --retry-all-errors -g -o fonts/Playfair.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf"
       - name: App name, permissions and icons
         run: |
           P=ios/Runner/Info.plist
