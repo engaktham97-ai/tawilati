@@ -95,6 +95,43 @@ class _HomeScreenState extends State<HomeScreen> {
     ));
   }
 
+  Widget popularCard(Venue v) => Container(
+        width: 290,
+        margin: const EdgeInsetsDirectional.only(end: 10),
+        decoration: cardBox(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => openVenue(context, widget.repo, v),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              children: [
+                SizedBox(width: 72, height: 72, child: Picture(v.name)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(v.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text('${v.type} · ${v.area}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: muted, fontSize: 12)),
+                    ],
+                  ),
+                ),
+                Text(widget.repo.rating(v),
+                    style: const TextStyle(color: gold, fontSize: 12)),
+              ],
+            ),
+          ),
+        ),
+      );
+
   Widget emptyState() => Container(
         padding: const EdgeInsets.all(24),
         decoration: cardBox(),
@@ -120,6 +157,9 @@ class _HomeScreenState extends State<HomeScreen> {
         .where((v) => repo.isOpenAt(v, now))
         .where((v) => type == null || v.type == type)
         .toList();
+    // الأكثر طلباً حسب الحجوزات والطلبات المعروفة
+    int count(Venue v) => repo.requests.where((r) => r.venue == v).length;
+    final popular = [...active]..sort((a, b) => count(b) - count(a));
     return RefreshCup(
       onRefresh: repo.refresh,
       children: [
@@ -142,9 +182,16 @@ class _HomeScreenState extends State<HomeScreen> {
               child: BigVenueCard(repo: repo, venue: v)),
         const SizedBox(height: 12),
         WheelBanner(repo: repo),
-        header('جميع الأماكن', () => showAll('جميع الأماكن', false)),
-        for (final (i, v) in active.indexed)
-          FadeSlideIn(index: i, child: RowVenueCard(repo: repo, venue: v)),
+        header('الأكثر طلباً ومناسبة', () => showAll('جميع الأماكن', false)),
+        SizedBox(
+          height: 92,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final v in popular) popularCard(v),
+            ],
+          ),
+        ),
       ],
     );
   }

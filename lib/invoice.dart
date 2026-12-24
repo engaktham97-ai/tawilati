@@ -69,27 +69,31 @@ class InvoiceButtons extends StatelessWidget {
     }
   }
 
+  void share(BuildContext context) => run(context, () async {
+        await Printing.sharePdf(
+            bytes: await buildInvoice(request),
+            filename: 'invoice-${request.number}.pdf');
+      });
+
+  void printIt(BuildContext context) => run(context, () async {
+        await Printing.layoutPdf(
+            format: PdfPageFormat.roll80,
+            onLayout: (_) => buildInvoice(request));
+      });
+
   @override
   Widget build(BuildContext context) => Row(
         children: [
           Expanded(
             child: TextButton.icon(
-              onPressed: () => run(context, () async {
-                await Printing.sharePdf(
-                    bytes: await buildInvoice(request),
-                    filename: 'invoice-${request.number}.pdf');
-              }),
+              onPressed: () => share(context),
               icon: const Icon(Icons.picture_as_pdf),
               label: const Text('فاتورة PDF'),
             ),
           ),
           Expanded(
             child: TextButton.icon(
-              onPressed: () => run(context, () async {
-                await Printing.layoutPdf(
-                    format: PdfPageFormat.roll80,
-                    onLayout: (_) => buildInvoice(request));
-              }),
+              onPressed: () => printIt(context),
               icon: const Icon(Icons.print),
               label: const Text('طباعة'),
             ),

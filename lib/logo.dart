@@ -57,7 +57,7 @@ class _LogoPainter extends CustomPainter {
       text: TextSpan(
           text: 'B',
           style: TextStyle(
-              fontFamily: 'Tajawal',
+              fontFamily: 'Plex',
               fontSize: s * 0.3,
               height: 1,
               fontWeight: FontWeight.w900,

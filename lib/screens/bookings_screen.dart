@@ -119,12 +119,7 @@ class BookingsScreen extends StatelessWidget {
           if (r is Booking) ...[
             Ticket(repo: repo, booking: r, forOwner: forOwner),
             const SizedBox(height: 8),
-            if (!forOwner && repo.mapLink(r.venue) != null)
-              OutlinedButton.icon(
-                onPressed: () => openLink(context, repo.mapLink(r.venue)!),
-                icon: const Icon(Icons.location_on, color: gold),
-                label: const Text('موقع المكان'),
-              ),
+            if (!forOwner) ticketActions(context, r),
           ] else ...[
             Text('${r.title} رقم ${r.number} - ${r.venue.name}',
                 style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -159,8 +154,8 @@ class BookingsScreen extends StatelessWidget {
               icon: const Icon(Icons.map, color: gold),
               label: const Text('موقع الزبون عالخريطة'),
             ),
-          InvoiceButtons(r),
-          if (!forOwner && r.venue.phone.isNotEmpty)
+          if (!ticket || forOwner) InvoiceButtons(r),
+          if (!ticket && !forOwner && r.venue.phone.isNotEmpty)
             TextButton.icon(
               onPressed: () =>
                   openWhatsApp(context, requestText(r), r.venue.phone),
@@ -173,7 +168,8 @@ class BookingsScreen extends StatelessWidget {
               icon: const Icon(Icons.replay),
               label: const Text('اطلب نفس الطلب'),
             ),
-          if (!forOwner &&
+          if (!ticket &&
+              !forOwner &&
               (r.status == BookingStatus.confirmed ||
                   r.status == BookingStatus.delivered))
             TextButton.icon(
@@ -190,18 +186,7 @@ class BookingsScreen extends StatelessWidget {
           if (!forOwner &&
               (r.status == BookingStatus.confirmed ||
                   r.status == BookingStatus.delivered))
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text('قيّم:'),
-                for (var i = 1; i <= 5; i++)
-                  IconButton(
-                    onPressed: () => repo.rate(r, i),
-                    icon: Icon(i <= r.stars ? Icons.star : Icons.star_border,
-                        color: gold),
-                  ),
-              ],
-            ),
+            ratingBox(context, r),
           if (forOwner && r is Order && r.status == BookingStatus.confirmed)
             FilledButton.icon(
               onPressed: () => repo.setStatus(r, BookingStatus.onTheWay),
@@ -234,6 +219,67 @@ class BookingsScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget pill(IconData icon, String label, VoidCallback onTap) =>
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 36),
+          shape: const StadiumBorder(),
+          backgroundColor: cardColor,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+        ),
+        onPressed: onTap,
+        icon: Icon(icon, size: 16, color: gold),
+        label: Text(label, style: const TextStyle(fontSize: 12)),
+      );
+
+  Widget ticketActions(BuildContext context, Request r) {
+    final invoice = InvoiceButtons(r);
+    final map = repo.mapLink(r.venue);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      children: [
+        if (map != null)
+          pill(Icons.location_on, 'موقع المكان', () => openLink(context, map)),
+        if (r.venue.phone.isNotEmpty)
+          pill(Icons.chat, 'واتساب للمكان',
+              () => openWhatsApp(context, requestText(r), r.venue.phone)),
+        pill(Icons.print, 'طباعة التذكرة', () => invoice.printIt(context)),
+        pill(Icons.picture_as_pdf, 'فاتورة PDF', () => invoice.share(context)),
+      ],
+    );
+  }
+
+  Widget ratingBox(BuildContext context, Request r) => Container(
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.all(12),
+        decoration: cardBox(),
+        child: Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: () => askReview(context, r),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('تقييمك للمكان',
+                        style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text('اكتب رأيك أو ملاحظاتك',
+                        style: TextStyle(color: muted, fontSize: 11)),
+                  ],
+                ),
+              ),
+            ),
+            for (var i = 1; i <= 5; i++)
+              InkResponse(
+                onTap: () => repo.rate(r, i),
+                child: Icon(i <= r.stars ? Icons.star : Icons.star_border,
+                    color: gold, size: 26),
+              ),
+          ],
+        ),
+      );
 
   /// يعيد تعبئة السلة بأسعار اليوم، ويتجاهل ما خلص.
   void reorder(BuildContext context, Order order) {

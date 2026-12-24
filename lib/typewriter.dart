@@ -54,7 +54,7 @@ class _TypewriterState extends State<Typewriter> {
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
       style: const TextStyle(
-          fontFamily: 'Tajawal',
+          fontFamily: 'Plex',
           fontSize: 30,
           fontWeight: FontWeight.bold,
           color: gold),

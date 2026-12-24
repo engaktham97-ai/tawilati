@@ -30,9 +30,10 @@ jobs:
       - name: Download app font
         run: |
           mkdir -p fonts
-          for w in Regular Bold ExtraBold Black; do
-            curl -fsSL -o fonts/Tajawal-$w.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-$w.ttf
+          for w in Regular Medium SemiBold Bold; do
+            curl -fsSL -o fonts/Plex-$w.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-$w.ttf
           done
+          curl -fsSL -g -o fonts/Playfair.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf"
       - run: flutter pub get
       # أداة lintVital تنهار على مكتبات Firebase، لذلك نوقفها
       - name: Disable release lint

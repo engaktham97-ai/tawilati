@@ -110,7 +110,6 @@ class _ScenePainter extends CustomPainter {
     final h = size.height;
     final v = t.value;
     final now = DateTime.now();
-    final night = now.hour >= 18 || now.hour < 6;
     final kind = mode == 'auto' ? seasonal(now) : mode;
 
     // وهج ذهبي هادئ بالزاوية
@@ -122,8 +121,10 @@ class _ScenePainter extends CustomPainter {
               colors: [Color(0x1CE3BC5E), Color(0x00E3BC5E)]).createShader(glow));
 
     switch (kind) {
-      case 'rain':
+      case 'rain' when mode != 'auto':
         rain(canvas, size, v);
+      case 'rain':
+        falling(canvas, size, v, 'snow');
       case 'steam':
         steam(canvas, size, v);
       case 'lanterns':
@@ -132,7 +133,7 @@ class _ScenePainter extends CustomPainter {
         falling(canvas, size, v, kind);
     }
 
-    if (mode == 'lanterns' || (mode == 'auto' && night)) {
+    if (mode == 'lanterns') {
       lanterns(canvas, size, v);
     }
   }
@@ -140,7 +141,7 @@ class _ScenePainter extends CustomPainter {
   /// ثلج أو ورد أو ورق شجر أو لمعات.
   void falling(Canvas canvas, Size size, double v, String kind) {
     final random = math.Random(11);
-    final count = kind == 'snow' ? 80 : 28;
+    final count = mode == 'auto' ? 16 : (kind == 'snow' ? 80 : 28);
     for (var i = 0; i < count; i++) {
       final r = 1.4 + random.nextDouble() * 2.6;
       final laps = r > 2.8 ? 4 : 3;

@@ -1,22 +1,23 @@
 import 'package:flutter/material.dart';
 
 import 'anim.dart';
+import 'appearance.dart';
 import 'photos.dart';
 
-const bg = Color(0xFF0F121A);
-const bg2 = Color(0xFF151923);
-const cardColor = Color(0xFF1B1F29);
-const line = Color(0xFF353A46);
-const fg = Color(0xFFF4F1EA);
-const muted = Color(0xFF9BA0AD);
-const brand = Color(0xFF453A22);
-const gold = Color(0xFFE3BC5E);
+const bg = Color(0xFF0F131C);
+const bg2 = Color(0xFF161B25);
+const cardColor = Color(0xFF1C212C);
+const line = Color(0xFF333A48);
+const fg = Color(0xFFF5F3EE);
+const muted = Color(0xFF9CA1AE);
+const brand = Color(0xFF3D3524);
+const gold = Color(0xFFE2BC6A);
 
 ThemeData appTheme() {
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
   return ThemeData(
     useMaterial3: true,
-    fontFamily: 'Tajawal',
+    fontFamily: 'Plex',
     brightness: Brightness.dark,
     scaffoldBackgroundColor: bg,
     pageTransitionsTheme: const PageTransitionsTheme(
@@ -56,8 +57,8 @@ BoxDecoration cardBox() => BoxDecoration(
       gradient: const LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [Color(0xFF232835), Color(0xFF171B25)]),
-      border: Border.all(color: gold.withAlpha(60)),
+          colors: [Color(0xFF242A36), Color(0xFF191E29)]),
+      border: Border.all(color: gold.withAlpha(55)),
       borderRadius: BorderRadius.circular(20),
       boxShadow: const [
         BoxShadow(
@@ -68,16 +69,29 @@ BoxDecoration cardBox() => BoxDecoration(
 const goldGradient = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0xFFF2D487), Color(0xFFC99A3C)]);
+    colors: [Color(0xFFF0D594), Color(0xFFC59B4D)]);
 
 /// مكان الصورة إلى حين توفر صور المطاعم.
 class Picture extends StatelessWidget {
   final String name;
-  const Picture(this.name, {super.key});
+  final bool big;
+  const Picture(this.name, {super.key, this.big = false});
 
   @override
   Widget build(BuildContext context) =>
-      Photo(photoId(name), fallback: letter(context));
+      Photo(photoId(name),
+          fallback: name == 'Coffee infinity' ? cover() : letter(context));
+
+  Widget cover() => KeepColors(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Image.asset(
+              big ? 'assets/cover_coffee.jpg' : 'assets/cover_coffee_square.jpg',
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity),
+        ),
+      );
 
   Widget letter(BuildContext context) {
     final words = name.trim().split(' ');

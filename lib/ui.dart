@@ -1,3 +1,5 @@
+import 'dart:ui' show FontVariation;
+
 import 'package:flutter/material.dart';
 
 import 'models.dart';
@@ -70,74 +72,149 @@ class SquareButton extends StatelessWidget {
       );
 }
 
-/// الشريط العلوي: التاج واسم التطبيق يمين، الجرس والحساب يسار.
+/// رأس الرئيسية: اسم التطبيق بالوسط، وأزرار البحث والفلترة، والجرس والحساب.
 class AppHeader extends StatelessWidget implements PreferredSizeWidget {
+  final bool home;
   final String title;
-  final String subtitle;
+  final String place;
   final int waiting;
   final VoidCallback onBell;
   final VoidCallback onAvatar;
+  final VoidCallback onSearch;
+  final VoidCallback onBack;
   const AppHeader(
       {super.key,
+      required this.home,
       required this.title,
-      required this.subtitle,
+      required this.place,
       required this.waiting,
       required this.onBell,
-      required this.onAvatar});
+      required this.onAvatar,
+      required this.onSearch,
+      required this.onBack});
 
   @override
-  Size get preferredSize => const Size.fromHeight(76);
+  Size get preferredSize => Size.fromHeight(home ? 74 : 92);
+
+  Widget get bell => SquareButton(
+      icon: Icons.notifications_none, badge: waiting, onTap: onBell);
+
+  Widget get avatar => GestureDetector(
+      onTap: onAvatar, child: const Avatar(size: 44));
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-        color: bg,
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          color: bg,
+          border: Border(bottom: BorderSide(color: line.withAlpha(110))),
+        ),
         child: SafeArea(
           bottom: false,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: home ? homeRow() : pageColumn(),
+          ),
+        ),
+      );
+
+  Widget homeRow() => Row(
+        children: [
+          avatar,
+          const SizedBox(width: 8),
+          bell,
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const FittedBox(child: Wordmark()),
+                FittedBox(
+                  child: Row(
+                    children: [
+                      const Text('بوكينج أدفايزور ',
+                          style: TextStyle(color: gold, fontSize: 11)),
+                      const Icon(Icons.location_on, color: gold, size: 13),
+                      Text(' $place',
+                          style: const TextStyle(color: gold, fontSize: 11)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SquareButton(icon: Icons.tune, onTap: onSearch),
+          const SizedBox(width: 8),
+          SquareButton(icon: Icons.saved_search, onTap: onSearch),
+        ],
+      );
+
+  Widget pageColumn() => Column(
+        children: [
+          const Text('بوكينج أدفايزور • Booking Advisor',
+              style: TextStyle(color: muted, fontSize: 11)),
+          const SizedBox(height: 4),
+          Expanded(
             child: Row(
               children: [
+                SquareButton(icon: Icons.arrow_back, onTap: onBack),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Crown(),
-                          const SizedBox(width: 8),
                           Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(title,
-                                  style: const TextStyle(
-                                      color: gold,
-                                      fontSize: 22,
-                                      height: 1.2,
-                                      fontWeight: FontWeight.w900)),
-                            ),
+                            child: Text(title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 18,
+                                    height: 1.3,
+                                    fontWeight: FontWeight.w700)),
                           ),
+                          const SizedBox(width: 8),
+                          const Crown(size: 18),
                         ],
                       ),
-                      Text(subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: muted, fontSize: 12)),
+                      Text(place,
+                          style: const TextStyle(color: muted, fontSize: 11)),
                     ],
                   ),
                 ),
-                SquareButton(
-                    icon: Icons.notifications_none,
-                    badge: waiting,
-                    onTap: onBell),
+                bell,
                 const SizedBox(width: 10),
-                GestureDetector(
-                  onTap: onAvatar,
-                  child: const Avatar(size: 46),
-                ),
+                avatar,
               ],
             ),
           ),
+        ],
+      );
+}
+
+/// اسم التطبيق بالخط الذهبي وفوقه تاج.
+class Wordmark extends StatelessWidget {
+  const Wordmark({super.key});
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            ShaderMask(
+              shaderCallback: (r) => goldGradient.createShader(r),
+              child: const Text('Booking Advisor',
+                  style: TextStyle(
+                      fontFamily: 'Playfair',
+                      color: Colors.white,
+                      fontSize: 24,
+                      height: 1.3,
+                      fontVariations: [FontVariation('wght', 700)])),
+            ),
+            const Positioned(top: -1, right: 30, child: Crown(size: 13)),
+          ],
         ),
       );
 }
@@ -199,6 +276,28 @@ class GoldButton extends StatelessWidget {
       );
 }
 
+class GoldChip extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  const GoldChip({super.key, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          decoration: BoxDecoration(
+            color: brand,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: gold.withAlpha(90)),
+          ),
+          child: Text(label,
+              style: const TextStyle(color: gold, fontSize: 11)),
+        ),
+      );
+}
+
 /// بطاقة «احجز طاولتك الآن».
 class QuickBanner extends StatelessWidget {
   final VoidCallback onPressed;
@@ -229,7 +328,10 @@ class QuickBanner extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            GoldButton(label: 'حجز سريع', onTap: onPressed),
+            GoldButton(
+                label: 'حجز سريع',
+                icon: Icons.arrow_forward,
+                onTap: onPressed),
           ],
         ),
       );
@@ -240,25 +342,30 @@ class CategoryPills extends StatelessWidget {
   final String? selected;
   final ValueChanged<String?> onSelected;
   final Map<String?, int>? counts;
+  final List<(String, IconData, bool, VoidCallback)> extra;
   const CategoryPills(
       {super.key,
       required this.selected,
       required this.onSelected,
-      this.counts});
+      this.counts,
+      this.extra = const []});
 
-  Widget pill(String? key, String label, IconData? icon) {
-    final on = selected == key;
-    final count = counts == null ? '' : ' (${counts![key] ?? 0})';
+  Widget pill(String? key, String label, IconData? icon,
+      {bool? active, VoidCallback? tap}) {
+    final on = active ?? selected == key;
+    final count =
+        counts == null || tap != null ? '' : ' (${counts![key] ?? 0})';
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 8),
       child: InkWell(
         borderRadius: BorderRadius.circular(30),
-        onTap: () => onSelected(key),
+        onTap: tap ?? () => onSelected(key),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 250),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
           decoration: BoxDecoration(
-            color: on ? brand : cardColor,
+            gradient: on ? goldGradient : null,
+            color: on ? null : cardColor,
             borderRadius: BorderRadius.circular(30),
             border: Border.all(color: on ? gold : line),
           ),
@@ -266,11 +373,11 @@ class CategoryPills extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 18, color: gold),
+                Icon(icon, size: 18, color: on ? bg : gold),
                 const SizedBox(width: 6),
               ],
               Text('$label$count',
-                  style: TextStyle(color: on ? gold : fg)),
+                  style: TextStyle(color: on ? bg : fg)),
             ],
           ),
         ),
@@ -286,6 +393,8 @@ class CategoryPills extends StatelessWidget {
             pill(null, 'الكل', null),
             for (final c in categories.entries)
               pill(c.key, c.value.$1, c.value.$2),
+            for (final e in extra)
+              pill(null, e.$1, e.$2, active: e.$3, tap: e.$4),
           ],
         ),
       );
@@ -305,7 +414,9 @@ void bookVenue(BuildContext context, Repository repo, Venue venue) {
 class LiveStatus extends StatelessWidget {
   final Repository repo;
   final Venue venue;
-  const LiveStatus({super.key, required this.repo, required this.venue});
+  final bool mini; // تأخذ عرض نصها فقط
+  const LiveStatus(
+      {super.key, required this.repo, required this.venue, this.mini = false});
 
   @override
   Widget build(BuildContext context) {
@@ -320,6 +431,7 @@ class LiveStatus extends StatelessWidget {
               : repo.workingHours(venue) == null
                   ? 'متاح للحجز'
                   : 'مفتوح الآن',
+      if (ok && repo.freeHours(venue).isNotEmpty) 'طاولة لـ${repo.guests}',
       if (crowd.isNotEmpty) crowd,
     ].join(' · ');
     final color = ok ? const Color(0xFF4CD08A) : const Color(0xFFE57373);
@@ -332,11 +444,14 @@ class LiveStatus extends StatelessWidget {
         children: [
           Icon(Icons.circle, size: 8, color: color),
           const SizedBox(width: 6),
-          Flexible(
-              child: Text(text,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: color, fontSize: 12))),
+          if (mini)
+            Text(text, style: TextStyle(color: color, fontSize: 11))
+          else
+            Flexible(
+                child: Text(text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: color, fontSize: 12))),
         ],
       ),
     );
@@ -352,7 +467,7 @@ String _where(Repository repo, Venue venue) {
   ].where((s) => s.isNotEmpty).join(' · ');
 }
 
-/// بطاقة كبيرة: صورة فوق ومعلومات وزر حجز.
+/// بطاقة كبيرة: الصورة تملأ البطاقة والمعلومات فوقها.
 class BigVenueCard extends StatelessWidget {
   final Repository repo;
   final Venue venue;
@@ -360,65 +475,88 @@ class BigVenueCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
+        height: 330,
         margin: const EdgeInsets.only(bottom: 14),
         clipBehavior: Clip.antiAlias,
-        decoration: cardBox(),
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: gold.withAlpha(130)),
+          boxShadow: [BoxShadow(color: gold.withAlpha(30), blurRadius: 18)],
+        ),
         child: InkWell(
           onTap: () => openVenue(context, repo, venue),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Stack(
             children: [
-              SizedBox(
-                height: 170,
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: Picture(venue.name)),
-                    PositionedDirectional(
-                      top: 10,
-                      start: 10,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: bg.withAlpha(215),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: gold.withAlpha(70)),
-                        ),
-                        child: Text(venue.name,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.bold)),
-                      ),
+              Positioned.fill(child: Picture(venue.name, big: true)),
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0.3, 0.68, 1],
+                      colors: [
+                        Color(0x00000000),
+                        Color(0xD9161B25),
+                        Color(0xFF161B25)
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+              PositionedDirectional(
+                top: 12,
+                end: 12,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: bg.withAlpha(200),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: line),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.coffee, size: 18, color: gold),
+                      const SizedBox(width: 6),
+                      Text(venue.name,
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 14,
+                right: 14,
+                bottom: 14,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(venue.name,
-                              style: const TextStyle(
-                                  fontSize: 18, fontWeight: FontWeight.w800)),
-                          Text(_where(repo, venue),
-                              style: const TextStyle(
-                                  color: muted, fontSize: 12)),
-                          Text(repo.rating(venue),
-                              style:
-                                  const TextStyle(color: gold, fontSize: 13)),
-                          const SizedBox(height: 4),
-                          LiveStatus(repo: repo, venue: venue),
-                        ],
-                      ),
+                    Text('${venue.name} • ${venue.area.split(' - ').first}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 19, fontWeight: FontWeight.w700)),
+                    Text(_where(repo, venue),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: muted, fontSize: 12)),
+                    Text(repo.rating(venue),
+                        style: const TextStyle(color: gold, fontSize: 13)),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        GoldButton(
+                            label: 'احجز طاولة',
+                            icon: Icons.calendar_month,
+                            onTap: () => bookVenue(context, repo, venue)),
+                        const Spacer(),
+                        LiveStatus(repo: repo, venue: venue, mini: true),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    GoldButton(
-                        label: 'احجز طاولة',
-                        onTap: () => bookVenue(context, repo, venue)),
                   ],
                 ),
               ),
@@ -463,35 +601,39 @@ class RowVenueCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       LiveStatus(repo: repo, venue: venue),
                       const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: GoldButton(
-                                  label: 'احجز الآن',
-                                  icon: Icons.north_west,
-                                  onTap: () =>
-                                      bookVenue(context, repo, venue)),
-                            ),
-                          ),
-                          HeartButton(
+                      GoldButton(
+                          label: 'احجز الآن',
+                          icon: Icons.arrow_forward,
+                          onTap: () => bookVenue(context, repo, venue)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                SizedBox(
+                  width: 122,
+                  height: 148,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(child: Picture(venue.name)),
+                      PositionedDirectional(
+                        top: 2,
+                        end: 2,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: bg.withAlpha(180)),
+                          child: HeartButton(
                             on: repo.favorites.contains(venue),
                             onPressed: () => repo.toggleFavorite(venue),
                           ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
-                SizedBox(width: 112, height: 126, child: heroPictureFor(venue)),
               ],
             ),
           ),
         ),
       );
-
-  // بدون انتقال Hero: المكان نفسه قد يظهر مرتين بالصفحة
-  Widget heroPictureFor(Venue venue) => Picture(venue.name);
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../anim.dart';
+import '../appearance.dart';
 import '../models.dart';
 import '../repository.dart';
 import '../theme.dart';
@@ -21,6 +22,7 @@ class _SearchScreenState extends State<SearchScreen> {
   final text = TextEditingController();
   String? type;
   String? wish; // اقتراح مختار
+  bool near = false;
   List<String> recent = [];
 
   static const wishes = [
@@ -29,6 +31,12 @@ class _SearchScreenState extends State<SearchScreen> {
     'عنده توصيل',
     'هدية مع الحجز',
     'مفتوح هلق',
+  ];
+
+  static const occasions = [
+    ('جلسات عائلية', 'assets/occ_family.jpg'),
+    ('رومانسي', 'assets/occ_romantic.jpg'),
+    ('هدية مع الحجز', 'assets/occ_birthday.jpg'),
   ];
 
   @override
@@ -72,6 +80,7 @@ class _SearchScreenState extends State<SearchScreen> {
       'عنده توصيل' => v.deliveryFees.isNotEmpty,
       'هدية مع الحجز' => repo.giftsOn(v),
       'مفتوح هلق' => repo.isOpenAt(v, DateTime.now().hour),
+      'رومانسي' => v.tables.any((t) => t.seats == 2),
       _ => true,
     };
   }
@@ -114,11 +123,14 @@ class _SearchScreenState extends State<SearchScreen> {
             v.name.contains(query) ||
             repo.menuOf(v).any((i) => i.name.contains(query))));
     OutlineInputBorder border(Color color) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: color));
+    if (near) {
+      list.removeWhere((v) => (repo.distanceKm(v) ?? 999) > 5);
+    }
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       children: [
         Row(
           children: [
@@ -130,8 +142,17 @@ class _SearchScreenState extends State<SearchScreen> {
                   filled: true,
                   fillColor: cardColor,
                   prefixIcon: const Icon(Icons.search, color: gold),
-                  hintText: 'ابحث عن مطعم أو كافيه أو متجر...',
-                  enabledBorder: border(gold.withAlpha(90)),
+                  hintText: 'ابحث عن مطاعم، كافيهات...',
+                  suffixIcon: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: GoldChip(
+                        label: '✨ بحث ذكي',
+                        onTap: () {
+                          remember(text.text);
+                          setState(() => wish = 'مفتوح هلق');
+                        }),
+                  ),
+                  enabledBorder: border(line),
                   focusedBorder: border(gold),
                 ),
                 onChanged: (_) => setState(() {}),
@@ -142,32 +163,16 @@ class _SearchScreenState extends State<SearchScreen> {
             SquareButton(icon: Icons.tune, onTap: filters),
           ],
         ),
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: cardBox(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('اقتراحات لك ✨',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final w in wishes)
-                    ChoiceChip(
-                      label: Text(w),
-                      shape: const StadiumBorder(),
-                      showCheckmark: false,
-                      selected: wish == w,
-                      selectedColor: brand,
-                      onSelected: (on) => setState(() => wish = on ? w : null),
-                    ),
-                ],
-              ),
-            ],
-          ),
+        const SizedBox(height: 12),
+        CategoryPills(
+          selected: type,
+          onSelected: (t) => setState(() => type = t),
+          extra: [
+            ('قريب مني', Icons.location_on, near,
+                () => setState(() => near = !near)),
+            ('حسب المناسبة', Icons.star, wish != null,
+                () => setState(() => wish = null)),
+          ],
         ),
         if (recent.isNotEmpty) ...[
           const SizedBox(height: 16),
@@ -181,19 +186,57 @@ class _SearchScreenState extends State<SearchScreen> {
               TextButton(onPressed: forget, child: const Text('مسح الكل')),
             ],
           ),
-          for (final r in recent)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: ActionChip(
-                avatar: const Icon(Icons.history, size: 18, color: muted),
-                label: Text(r),
-                onPressed: () => setState(() => text.text = r),
-              ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final r in recent)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: ActionChip(
+                      avatar:
+                          const Icon(Icons.history, size: 18, color: gold),
+                      label: Text(r),
+                      onPressed: () => setState(() => text.text = r),
+                    ),
+                  ),
+              ],
             ),
+          ),
         ],
         const SizedBox(height: 16),
-        const Text('أماكن مقترحة لك',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const Text('اكتشف حسب المناسبة',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            for (final (key, image) in occasions)
+              Expanded(
+                child: GestureDetector(
+                  onTap: () =>
+                      setState(() => wish = wish == key ? null : key),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                          color: wish == key ? gold : line,
+                          width: wish == key ? 2 : 1),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: KeepColors(
+                          child: Image.asset(image, fit: BoxFit.cover)),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        const Text('أماكن مقترحة وقريبة منك',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         const SizedBox(height: 12),
         if (list.isEmpty) const Center(child: Text('لا توجد نتائج')),
         for (final (i, v) in list.indexed)

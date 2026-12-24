@@ -17,17 +17,24 @@ class Ticket extends StatelessWidget {
       required this.booking,
       required this.forOwner});
 
-  Widget cell(String label, String value) => Expanded(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: const TextStyle(color: muted, fontSize: 12)),
-              Text(value,
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-            ],
-          ),
+  Widget column(List<(String, String)> rows) => Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (label, value) in rows)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label,
+                        style: const TextStyle(color: muted, fontSize: 11)),
+                    Text(value,
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
+          ],
         ),
       );
 
@@ -77,8 +84,18 @@ class Ticket extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    SizedBox(width: 46, height: 46, child: Picture(b.venue.name)),
-                    const SizedBox(width: 10),
+                    Container(
+                      margin: const EdgeInsetsDirectional.only(end: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: brand,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: gold),
+                      ),
+                      child: Text('${b.status.label} • رقم الحجز ${b.number}',
+                          style: const TextStyle(color: gold, fontSize: 11)),
+                    ),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,36 +109,39 @@ class Ticket extends StatelessWidget {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                        width: 44, height: 44, child: Picture(b.venue.name)),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: brand,
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(color: gold),
-                    ),
-                    child: Text('${b.status.label} · رقم الحجز #${b.number}',
-                        style: const TextStyle(color: gold, fontSize: 13)),
+                Divider(color: gold.withAlpha(60), height: 22),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      column([
+                        ('التاريخ', formatDate(b.time)),
+                        ('الساعة', '${b.time.hour}:00'),
+                        ('الأشخاص', '${b.guests}'),
+                      ]),
+                      Container(
+                          width: 1,
+                          margin: const EdgeInsets.symmetric(horizontal: 12),
+                          color: line),
+                      column([
+                        ('المناسبة', parts.first),
+                        (
+                          'الطاولة',
+                          'رقم ${b.table.number} • ${b.table.place}'
+                        ),
+                        if (forOwner)
+                          ('الزبون', '${b.name}\n${b.phone}')
+                        else
+                          ('الحالة', b.status.label),
+                      ]),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 10),
-                Row(children: [
-                  cell('التاريخ', formatDate(b.time)),
-                  cell('الساعة', '${b.time.hour}:00'),
-                ]),
-                Row(children: [
-                  cell('الأشخاص', '${b.guests}'),
-                  cell('الطاولة', 'رقم ${b.table.number} - ${b.table.place}'),
-                ]),
-                Row(children: [
-                  cell('المناسبة', '★ ${parts.first}'),
-                  if (forOwner) cell('الزبون', '${b.name}\n${b.phone}'),
-                ]),
                 if (parts.length > 1)
                   Container(
                     padding: const EdgeInsets.all(10),
@@ -173,13 +193,13 @@ class Ticket extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Column(
               children: [
-                // داكن على فاتح حتى تقرأه كل الكاميرات
                 if (live)
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                        gradient: goldGradient,
-                        borderRadius: BorderRadius.circular(14)),
+                        color: const Color(0xFF151A24),
+                        border: Border.all(color: gold.withAlpha(110)),
+                        borderRadius: BorderRadius.circular(16)),
                     child: CustomPaint(
                       size: const Size.square(120),
                       painter: _QrPainter(
@@ -205,7 +225,7 @@ class _QrPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0xFF0F121A);
+    final paint = Paint()..color = gold;
     for (final e in Barcode.qrCode()
         .make(data, width: size.width, height: size.height)) {
       if (e is BarcodeBar && e.black) {

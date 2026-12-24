@@ -201,20 +201,23 @@ class _RootState extends State<Root> {
             : 0;
         return Scaffold(
           appBar: AppHeader(
+            home: index == 0,
             title: const [
-              'Booking Advisor',
-              'البحث',
+              '',
+              'استكشاف وبحث',
               'المفضلة',
               'حجوزاتي',
               'الإعدادات'
             ][index],
-            subtitle: index == 0
-                ? 'بوكينج أدفايزور · ${repo.homeArea ?? 'درعا، الحراك'}'
-                : 'Booking Advisor · بوكينج أدفايزور',
+            place: repo.homeArea == null
+                ? 'درعا، الحراك'
+                : 'درعا، ${repo.homeArea}',
             waiting: waiting,
             onBell: () => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => NotificationsScreen(repo: repo))),
             onAvatar: () => setState(() => index = 4),
+            onSearch: () => setState(() => index = 1),
+            onBack: () => setState(() => index = 0),
           ),
           body: AnimatedContainer(
             duration: const Duration(milliseconds: 500),

@@ -49,7 +49,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             filled: true,
             fillColor: cardColor,
             prefixIcon: const Icon(Icons.search, color: gold),
-            hintText: 'ابحث في مفضلاتك...',
+            hintText: 'ابحث في مفضلتك...',
+            suffixIcon: IconButton(
+              icon: const Icon(Icons.tune, color: gold),
+              onPressed: () => setState(() => type = null),
+            ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
           ),
           onChanged: (v) => setState(() => query = v),
