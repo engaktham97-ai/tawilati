@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../models.dart';
@@ -9,6 +11,7 @@ import '../invoice.dart';
 import '../share.dart';
 import '../ticket.dart';
 import '../widgets.dart';
+import 'inner.dart' show PageShell, openScreen;
 import 'role_screens.dart';
 import 'venue_screen.dart';
 
@@ -41,32 +44,20 @@ class BookingsScreen extends StatelessWidget {
       length: 2,
       child: Column(
         children: [
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: neonEdge),
-            ),
-            child: TabBar(
-              dividerColor: Colors.transparent,
-              labelColor: gold,
-              unselectedLabelColor: muted,
-              indicatorSize: TabBarIndicatorSize.tab,
-              indicator: BoxDecoration(
-                color: brand,
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(color: neonColor, width: 1.2),
-                boxShadow: neonShadow,
-              ),
-              labelStyle:
-                  const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-              tabs: const [
-                Tab(height: 40, text: 'حجوزات قادمة'),
-                Tab(height: 40, text: 'حجوزات سابقة')
-              ],
-            ),
+          // تبويبات بدون أي إطار: كتابة وتحتها خط صغير
+          const TabBar(
+            dividerColor: Colors.transparent,
+            labelColor: gold,
+            unselectedLabelColor: muted,
+            indicatorSize: TabBarIndicatorSize.label,
+            indicator: UnderlineTabIndicator(
+                borderSide: BorderSide(color: gold, width: 2)),
+            labelStyle: TextStyle(
+                fontFamily: 'Plex', fontSize: 15, fontWeight: FontWeight.w700),
+            tabs: [
+              Tab(height: 40, text: 'حجوزات قادمة'),
+              Tab(height: 40, text: 'حجوزات سابقة')
+            ],
           ),
           Expanded(
             child: TabBarView(
@@ -104,9 +95,93 @@ class BookingsScreen extends StatelessWidget {
           if (list.isEmpty)
             Padding(padding: const EdgeInsets.only(top: 90), child: empty),
           for (final (i, r) in list.reversed.indexed)
-            FadeSlideIn(index: i, child: card(context, r)),
+            FadeSlideIn(
+                index: i,
+                // صاحب المكان بيحتاج أزرار القبول مباشرة، والزبون بيشوف إشعار صغير
+                child: forOwner ? card(context, r) : notice(context, r)),
         ],
       );
+
+  /// سطر صغير مثل الإشعار، وبالضغط عليه تفتح كل التفاصيل.
+  Widget notice(BuildContext context, Request r) {
+    final color = switch (r.status) {
+      BookingStatus.pending => warning,
+      BookingStatus.rejected || BookingStatus.cancelled => danger,
+      _ => success,
+    };
+    final when = r is Booking
+        ? '${formatDate(r.time)} • ${r.time.hour}:00'
+        : 'طلب رقم ${r.number}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: CustomPaint(
+        foregroundPainter: const _CornerGlow(),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: Material(
+              color: Colors.white.withAlpha(14),
+              child: InkWell(
+                onTap: () => openDetails(context, r),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  child: Row(
+                    children: [
+                      Icon(
+                          r is Booking
+                              ? Icons.event_available
+                              : Icons.delivery_dining,
+                          color: gold,
+                          size: 24),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('${r.title} • ${r.status.label}',
+                                style: TextStyle(
+                                    color: color,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700)),
+                            Text('${r.venue.name} • $when',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    color: muted, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right, color: muted, size: 20),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void openDetails(BuildContext context, Request r) => openScreen(
+      context,
+      ListenableBuilder(
+        listenable: repo,
+        builder: (context, _) {
+          // آخر نسخة من الطلب حتى تتحدّث حالته وهو مفتوح
+          final current = repo.myRequests.firstWhere(
+              (x) => r.id.isNotEmpty && x.id == r.id,
+              orElse: () => r);
+          return PageShell(
+            title: 'تفاصيل ${current.title}',
+            subtitle: current.venue.name,
+            tab: 3,
+            children: [card(context, current)],
+          );
+        },
+      ));
 
   Widget card(BuildContext context, Request r) {
     final ticket = r is Booking;
@@ -323,4 +398,41 @@ class BookingsScreen extends StatelessWidget {
     );
     if (result != null) await repo.writeReview(r, result);
   }
+}
+
+/// نيون خفيف على زوايا البطاقة فقط.
+class _CornerGlow extends CustomPainter {
+  const _CornerGlow();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const radius = Radius.circular(18);
+    const len = 30.0;
+    final box = RRect.fromRectAndRadius(Offset.zero & size, radius);
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = neonColor.withAlpha(170);
+    final glow = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..color = gold.withAlpha(90)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+    final w = size.width, h = size.height;
+    for (final corner in [
+      const Rect.fromLTWH(-6, -6, len, len),
+      Rect.fromLTWH(w - len + 6, -6, len, len),
+      Rect.fromLTWH(-6, h - len + 6, len, len),
+      Rect.fromLTWH(w - len + 6, h - len + 6, len, len),
+    ]) {
+      canvas.save();
+      canvas.clipRect(corner);
+      canvas.drawRRect(box, glow);
+      canvas.drawRRect(box, line);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CornerGlow old) => false;
 }
