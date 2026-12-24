@@ -249,17 +249,12 @@ class BottomBar extends StatelessWidget {
           top: false,
           child: Container(
             margin: const EdgeInsets.fromLTRB(14, 4, 14, 10),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
             decoration: BoxDecoration(
               color: const Color(0xF2222733),
               borderRadius: BorderRadius.circular(34),
-              border: Border.all(color: gold.withAlpha(70)),
-              boxShadow: const [
-                BoxShadow(
-                    color: Color(0x66000000),
-                    blurRadius: 20,
-                    offset: Offset(0, 6))
-              ],
+              border: Border.all(color: neonColor, width: 1.2),
+              boxShadow: neonShadow,
             ),
             child: Row(
               children: [
@@ -277,7 +272,8 @@ class BottomBar extends StatelessWidget {
                             scale: i == index ? 1.15 : 1,
                             duration: const Duration(milliseconds: 250),
                             child: Icon(i == index ? item.$2 : item.$1,
-                                color: i == index ? gold : muted),
+                                color: i == index ? gold : muted,
+                                size: 21),
                           ),
                           const SizedBox(height: 2),
                           Text(item.$3,

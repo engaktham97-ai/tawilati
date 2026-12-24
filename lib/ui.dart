@@ -57,18 +57,19 @@ class SquareButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Container(
-          width: 48,
-          height: 48,
+          width: 36,
+          height: 36,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: cardColor,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: line),
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: neonColor, width: 1.1),
+            boxShadow: neonShadow,
           ),
           child: Badge(
             isLabelVisible: badge > 0,
             label: Text('$badge'),
-            child: Icon(icon, color: gold),
+            child: Icon(icon, color: gold, size: 19),
           ),
         ),
       );
@@ -96,13 +97,13 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
       required this.onBack});
 
   @override
-  Size get preferredSize => Size.fromHeight(home ? 74 : 92);
+  Size get preferredSize => Size.fromHeight(home ? 80 : 90);
 
   Widget get bell => SquareButton(
       icon: Icons.notifications_none, badge: waiting, onTap: onBell);
 
   Widget get avatar => GestureDetector(
-      onTap: onAvatar, child: const Avatar(size: 44));
+      onTap: onAvatar, child: const Avatar(size: 36));
 
   @override
   Widget build(BuildContext context) => Container(
@@ -113,7 +114,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
         child: SafeArea(
           bottom: false,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
             child: home ? homeRow() : pageColumn(),
           ),
         ),
@@ -122,7 +123,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   Widget homeRow() => Row(
         children: [
           avatar,
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           bell,
           Expanded(
             child: Column(
@@ -144,7 +145,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
           SquareButton(icon: Icons.tune, onTap: onSearch),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           SquareButton(icon: Icons.saved_search, onTap: onSearch),
         ],
       );
@@ -211,11 +212,53 @@ class Wordmark extends StatelessWidget {
                   style: TextStyle(
                       fontFamily: 'Playfair',
                       color: Colors.white,
-                      fontSize: 24,
+                      fontSize: 21,
                       height: 1.3,
                       fontVariations: [FontVariation('wght', 700)])),
             ),
             const Positioned(top: -1, right: 30, child: Crown(size: 13)),
+          ],
+        ),
+      );
+}
+
+/// صورة صغيرة مع الدور والاسم، لرأس لوحات التحكم.
+class NameChip extends StatelessWidget {
+  final String role;
+  final String name;
+  const NameChip({super.key, required this.role, required this.name});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(3, 3, 9, 3),
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: neonColor, width: 1.1),
+          boxShadow: neonShadow,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Avatar(size: 28),
+            const SizedBox(width: 6),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 62),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(role,
+                      maxLines: 1,
+                      style: const TextStyle(color: muted, fontSize: 8)),
+                  Text(name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 11, fontWeight: FontWeight.w700)),
+                ],
+              ),
+            ),
           ],
         ),
       );
@@ -236,8 +279,8 @@ class Avatar extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: brand,
-          border: Border.all(color: gold, width: 2),
-          boxShadow: [BoxShadow(color: gold.withAlpha(60), blurRadius: 12)],
+          border: Border.all(color: neonColor, width: 1.5),
+          boxShadow: neonShadow,
         ),
         child: ValueListenableBuilder<String?>(
           valueListenable: avatar,
@@ -268,7 +311,8 @@ class GoldButton extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: goldGradient,
           borderRadius: BorderRadius.circular(12),
-          boxShadow: [BoxShadow(color: gold.withAlpha(70), blurRadius: 12)],
+          border: Border.all(color: const Color(0xFFFFE7AE)),
+          boxShadow: neonShadow,
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -309,7 +353,8 @@ class GoldChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: brand,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: gold.withAlpha(90)),
+            border: Border.all(color: neonColor),
+            boxShadow: neonShadow,
           ),
           child: Text(label,
               style: const TextStyle(color: gold, fontSize: 11)),
@@ -381,18 +426,19 @@ class CategoryPills extends StatelessWidget {
         onTap: tap ?? () => onSelected(key),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 250),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
             gradient: on ? goldGradient : null,
             color: on ? null : cardColor,
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: on ? gold : line),
+            border: Border.all(color: neonColor.withAlpha(on ? 255 : 170)),
+            boxShadow: neonShadow,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 18, color: on ? bg : gold),
+                Icon(icon, size: 16, color: on ? bg : gold),
                 const SizedBox(width: 6),
               ],
               Text('$label$count',
@@ -407,6 +453,8 @@ class CategoryPills extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
+        // مساحة للوهج حتى لا ينقص
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
             pill(null, 'الكل', null),

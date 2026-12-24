@@ -31,10 +31,22 @@ ThemeData appTheme() {
       surface: bg2,
       onSurface: fg,
     ),
+    iconTheme: const IconThemeData(size: 21, shadows: neonIcon),
+    chipTheme: const ChipThemeData(
+      side: neonSide,
+      elevation: 4,
+      shadowColor: neonColor,
+      selectedShadowColor: neonColor,
+      surfaceTintColor: Colors.transparent,
+      backgroundColor: cardColor,
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: gold,
         foregroundColor: bg,
+        elevation: 8,
+        shadowColor: neonColor,
+        side: neonSide,
         shape: shape,
         minimumSize: const Size.fromHeight(46),
       ),
@@ -42,27 +54,47 @@ ThemeData appTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: fg,
-        side: const BorderSide(color: line),
+        side: neonSide,
+        backgroundColor: cardColor,
+        elevation: 5,
+        shadowColor: neonColor,
+        surfaceTintColor: Colors.transparent,
         shape: shape,
         minimumSize: const Size.fromHeight(46),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12), borderSide: neonSide),
     ),
   );
 }
+
+/// وهج النيون الذهبي لحواف الأزرار والبطاقات.
+const neonShadow = [
+  BoxShadow(color: Color(0x99E2BC6A), blurRadius: 3),
+  BoxShadow(color: Color(0x55E2BC6A), blurRadius: 12, spreadRadius: 1),
+];
+const neonColor = Color(0xFFF0CF7E);
+const neonSide = BorderSide(color: neonColor, width: 1.2);
+
+/// وهج حول رسمة الأيقونة نفسها.
+const neonIcon = [
+  Shadow(color: Color(0xCCE2BC6A), blurRadius: 6),
+  Shadow(color: Color(0x66E2BC6A), blurRadius: 14),
+];
 
 BoxDecoration cardBox() => BoxDecoration(
       gradient: const LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
           colors: [Color(0xFF242A36), Color(0xFF191E29)]),
-      border: Border.all(color: gold.withAlpha(55)),
+      border: Border.all(color: neonColor.withAlpha(190), width: 1.1),
       borderRadius: BorderRadius.circular(20),
       boxShadow: const [
-        BoxShadow(
-            color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 6)),
+        BoxShadow(color: Color(0x66E2BC6A), blurRadius: 3),
+        BoxShadow(color: Color(0x33E2BC6A), blurRadius: 14),
       ],
     );
 

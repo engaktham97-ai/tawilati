@@ -52,7 +52,7 @@ class PageShell extends StatelessWidget {
               const Text('Booking Advisor • بوكينج أدفايزور',
                   style: TextStyle(color: muted, fontSize: 11)),
               Container(
-                padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 decoration: BoxDecoration(
                   border: Border(
                       bottom: BorderSide(color: line.withAlpha(120))),
@@ -127,10 +127,8 @@ class Panel extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: glow
             ? cardBox().copyWith(
-                border: Border.all(color: gold.withAlpha(170)),
-                boxShadow: [
-                  BoxShadow(color: gold.withAlpha(45), blurRadius: 16)
-                ],
+                border: Border.all(color: neonColor, width: 1.4),
+                boxShadow: neonShadow,
               )
             : cardBox(),
         child: Material(type: MaterialType.transparency, child: child),
@@ -153,7 +151,8 @@ class GoldWide extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: goldGradient,
           borderRadius: BorderRadius.circular(14),
-          boxShadow: [BoxShadow(color: gold.withAlpha(80), blurRadius: 14)],
+          border: Border.all(color: const Color(0xFFFFE7AE)),
+          boxShadow: neonShadow,
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -802,6 +801,9 @@ class _CustomerViewState extends State<CustomerView> {
           return PageShell(
             tab: 0,
             title: 'معاينة رؤية الزبون',
+            actions: [
+              NameChip(role: 'المستخدم', name: repo.user?.name ?? '—')
+            ],
             subtitle: 'كيف يرى المستخدم التطبيق • وضع العميل',
             children: [
               Panel(
@@ -998,7 +1000,9 @@ class _ManagerPanelState extends State<ManagerPanel> {
           return PageShell(
             title: 'لوحة مدير المنشأة',
             subtitle: '${venue.name} • الحراك',
-            actions: const [Avatar(size: 42)],
+            actions: [
+              NameChip(role: 'مدير المكان', name: repo.user?.name ?? '—')
+            ],
             children: [
               if (venues.length > 1)
                 DropdownButton<String>(
@@ -1265,7 +1269,9 @@ class DriverPanel extends StatelessWidget {
           return PageShell(
             title: 'لوحة السائق والتوصيل',
             subtitle: 'بوكينج أدفايزور • درعا، الحراك',
-            actions: const [Avatar(size: 42)],
+            actions: [
+              NameChip(role: 'الكابتن', name: repo.user?.name ?? '—')
+            ],
             children: [
               const Panel(
                 glow: true,
