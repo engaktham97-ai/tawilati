@@ -176,7 +176,7 @@ class _WheelBannerState extends State<WheelBanner>
                     children: [
                       const Text('دولاب',
                           style: TextStyle(
-                              color: Colors.white,
+                              color: gold,
                               fontSize: 24,
                               height: 1.1,
                               fontWeight: FontWeight.bold)),
@@ -205,7 +205,7 @@ class _WheelBannerState extends State<WheelBanner>
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text('لف الدولاب',
+                            Text('جرّب حظك',
                                 style: TextStyle(
                                     color: bg,
                                     fontWeight: FontWeight.bold)),

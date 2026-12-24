@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../anim.dart';
+import '../models.dart';
 import '../repository.dart';
 import '../theme.dart';
-import '../typewriter.dart';
+import '../ui.dart';
 import '../widgets.dart';
 import 'home_screen.dart';
 
@@ -16,92 +18,86 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  String query = '';
+  final text = TextEditingController();
   String? type;
+  String? wish; // اقتراح مختار
+  List<String> recent = [];
 
-  Future<void> pickDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: widget.repo.date,
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 30)),
-    );
-    if (picked != null) widget.repo.search(newDate: picked);
+  static const wishes = [
+    'جلسات خارجية',
+    'جلسات عائلية',
+    'عنده توصيل',
+    'هدية مع الحجز',
+    'مفتوح هلق',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    load();
   }
 
-  Widget picker(List<int> values, int value, String Function(int) label,
-          ValueChanged<int?> onChanged) =>
-      DropdownButton<int>(
-        value: value,
-        underline: const SizedBox(),
-        dropdownColor: bg2,
-        items: [
-          for (final v in values)
-            DropdownMenuItem(value: v, child: Text(label(v))),
-        ],
-        onChanged: onChanged,
-      );
+  @override
+  void dispose() {
+    text.dispose();
+    super.dispose();
+  }
+
+  Future<void> load() async {
+    final store = await SharedPreferences.getInstance();
+    if (mounted) {
+      setState(() => recent = store.getStringList('recent') ?? []);
+    }
+  }
+
+  Future<void> remember(String value) async {
+    final v = value.trim();
+    if (v.isEmpty) return;
+    setState(() => recent = [v, ...recent.where((r) => r != v)].take(3).toList());
+    final store = await SharedPreferences.getInstance();
+    await store.setStringList('recent', recent);
+  }
+
+  Future<void> forget() async {
+    setState(() => recent = []);
+    final store = await SharedPreferences.getInstance();
+    await store.remove('recent');
+  }
+
+  bool matches(Venue v) {
+    final repo = widget.repo;
+    return switch (wish) {
+      'جلسات خارجية' => v.tables.any((t) => t.place == 'خارجي'),
+      'جلسات عائلية' => v.tables.any((t) => t.seats >= 6),
+      'عنده توصيل' => v.deliveryFees.isNotEmpty,
+      'هدية مع الحجز' => repo.giftsOn(v),
+      'مفتوح هلق' => repo.isOpenAt(v, DateTime.now().hour),
+      _ => true,
+    };
+  }
 
   void filters() {
-    final repo = widget.repo;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: bg2,
-      builder: (_) => StatefulBuilder(
-        builder: (context, refresh) {
-          void update(VoidCallback change) {
-            change();
-            setState(() {});
-            if (context.mounted) refresh(() {});
-          }
-
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('فلترة', style: Theme.of(context).textTheme.titleLarge),
-                  Wrap(
-                    spacing: 14,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      picker(
-                          List.generate(10, (i) => i + 1),
-                          repo.guests,
-                          (v) => '$v أشخاص',
-                          (v) => update(() => repo.search(newGuests: v))),
-                      TextButton(
-                          onPressed: () async {
-                            await pickDate();
-                            update(() {});
-                          },
-                          child: Text(formatDay(repo.date))),
-                      picker(Repository.hours, repo.hour, (v) => '$v:00',
-                          (v) => update(() => repo.search(newHour: v))),
-                    ],
-                  ),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final t in Repository.types)
-                        FilterChip(
-                          avatar:
-                              Icon(categories[t]!.$2, color: gold, size: 18),
-                          label: Text(t),
-                          selected: type == t,
-                          selectedColor: brand,
-                          onSelected: (on) =>
-                              update(() => type = on ? t : null),
-                        ),
-                    ],
-                  ),
-                ],
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('فلترة', style: Theme.of(sheet).textTheme.titleLarge),
+              const SizedBox(height: 14),
+              CategoryPills(
+                selected: type,
+                onSelected: (t) {
+                  setState(() => type = t);
+                  Navigator.of(sheet).pop();
+                },
               ),
-            ),
-          );
-        },
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -109,86 +105,104 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final repo = widget.repo;
+    final query = text.text.trim();
     final list = repo.nearest(repo.venues
         .where((v) => v.active)
         .where((v) => type == null || v.type == type)
+        .where(matches)
         .where((v) =>
-            v.name.contains(query.trim()) ||
-            v.menu.any((i) => i.name.contains(query.trim()))));
+            v.name.contains(query) ||
+            repo.menuOf(v).any((i) => i.name.contains(query))));
     OutlineInputBorder border(Color color) => OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
         borderSide: BorderSide(color: color));
 
-    return Container(
-      // تدرّج بنفس ألوان التطبيق
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [bg, bg2, brand],
-        ),
-      ),
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  initialValue: query,
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: cardColor,
-                    prefixIcon: const Icon(Icons.search, color: gold),
-                    hintText: 'ابحث عن مطعم أو كافيه...',
-                    enabledBorder: border(line),
-                    focusedBorder: border(gold),
-                  ),
-                  onChanged: (value) => setState(() => query = value),
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: text,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: cardColor,
+                  prefixIcon: const Icon(Icons.search, color: gold),
+                  hintText: 'ابحث عن مطعم أو كافيه أو متجر...',
+                  enabledBorder: border(gold.withAlpha(90)),
+                  focusedBorder: border(gold),
                 ),
+                onChanged: (_) => setState(() {}),
+                onSubmitted: remember,
               ),
-              const SizedBox(width: 10),
-              IconButton(
-                tooltip: 'فلترة',
-                onPressed: filters,
-                style: IconButton.styleFrom(
-                  backgroundColor: cardColor,
-                  fixedSize: const Size.square(56),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      side: const BorderSide(color: line)),
-                ),
-                icon: const Icon(Icons.tune, color: gold),
+            ),
+            const SizedBox(width: 10),
+            SquareButton(icon: Icons.tune, onTap: filters),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: cardBox(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('اقتراحات لك ✨',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final w in wishes)
+                    ChoiceChip(
+                      label: Text(w),
+                      shape: const StadiumBorder(),
+                      showCheckmark: false,
+                      selected: wish == w,
+                      selectedColor: brand,
+                      onSelected: (on) => setState(() => wish = on ? w : null),
+                    ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 28),
-          const Typewriter('Booking Advisor'),
-          const SizedBox(height: 28),
-          const Text('مطاعم قد تهمك',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 12),
-          if (list.isEmpty) const Center(child: Text('لا توجد نتائج')),
-          for (final (i, v) in list.indexed)
-            FadeSlideIn(
-              index: i,
-              // مستطيل فيه اسم المكان فقط
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                decoration: cardBox(),
-                child: ListTile(
-                  title: Text(v.name,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          fontSize: 17, fontWeight: FontWeight.bold)),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
-                  onTap: () => openVenue(context, repo, v),
-                ),
+        ),
+        if (recent.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              const Expanded(
+                child: Text('عمليات البحث الأخيرة',
+                    style:
+                        TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+              TextButton(onPressed: forget, child: const Text('مسح الكل')),
+            ],
+          ),
+          for (final r in recent)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ActionChip(
+                avatar: const Icon(Icons.history, size: 18, color: muted),
+                label: Text(r),
+                onPressed: () => setState(() => text.text = r),
               ),
             ),
         ],
-      ),
+        const SizedBox(height: 16),
+        const Text('أماكن مقترحة لك',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        if (list.isEmpty) const Center(child: Text('لا توجد نتائج')),
+        for (final (i, v) in list.indexed)
+          FadeSlideIn(
+            key: ValueKey('search-${v.name}-$type-$wish'),
+            index: i,
+            child: RowVenueCard(repo: repo, venue: v),
+          ),
+      ],
     );
   }
 }

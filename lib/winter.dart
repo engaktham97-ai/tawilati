@@ -95,18 +95,6 @@ class _ScenePainter extends CustomPainter {
   final String mode;
   _ScenePainter(this.t, this.touch, this.mode) : super(repaint: t);
 
-  static final TextPainter _name = TextPainter(
-    text: const TextSpan(
-      text: 'Booking Advisor',
-      style: TextStyle(
-          fontFamily: 'Tajawal',
-          fontSize: 44,
-          fontWeight: FontWeight.w900,
-          color: Color(0x14E0B75A)),
-    ),
-    textDirection: TextDirection.ltr,
-  )..layout();
-
   /// بالتلقائي: الشتا ثلج ومطر بالتناوب، والربيع ورد، والخريف ورق.
   static String seasonal(DateTime now) {
     final m = now.month;
@@ -125,19 +113,13 @@ class _ScenePainter extends CustomPainter {
     final night = now.hour >= 18 || now.hour < 6;
     final kind = mode == 'auto' ? seasonal(now) : mode;
 
-    night ? moonAndStars(canvas, size, v) : sunAndClouds(canvas, size, v);
-
-    // اسم التطبيق يطفو
-    for (var i = 0; i < 3; i++) {
-      final wave = math.sin(2 * math.pi * (v * 2 + i / 3));
-      canvas.save();
-      canvas.translate(w / 2 + wave * 30, h * (0.22 + i * 0.27));
-      canvas.rotate(-0.18);
-      _name.paint(canvas, Offset(-_name.width / 2, -_name.height / 2));
-      canvas.restore();
-    }
-
-    if (kind == 'snow') paintWinterGround(canvas, size, 0.55);
+    // وهج ذهبي هادئ بالزاوية
+    final glow = Rect.fromCircle(center: Offset(w * 0.1, 0), radius: w * 0.9);
+    canvas.drawRect(
+        Offset.zero & size,
+        Paint()
+          ..shader = const RadialGradient(
+              colors: [Color(0x1CE3BC5E), Color(0x00E3BC5E)]).createShader(glow));
 
     switch (kind) {
       case 'rain':
@@ -155,48 +137,10 @@ class _ScenePainter extends CustomPainter {
     }
   }
 
-  void moonAndStars(Canvas canvas, Size size, double v) {
-    final random = math.Random(3);
-    for (var i = 0; i < 40; i++) {
-      final p = Offset(random.nextDouble() * size.width,
-          random.nextDouble() * size.height * 0.6);
-      final blink = 0.5 + 0.5 * math.sin(2 * math.pi * (v * 8 + i / 7));
-      canvas.drawCircle(p, 0.8 + random.nextDouble(),
-          Paint()..color = Color.fromARGB((40 + 130 * blink).round(), 244, 239, 230));
-    }
-    final c = Offset(size.width * 0.14, 62);
-    canvas.drawCircle(c, 34, Paint()..color = const Color(0x18E0B75A));
-    canvas.drawPath(
-        Path.combine(
-            PathOperation.difference,
-            Path()..addOval(Rect.fromCircle(center: c, radius: 20)),
-            Path()
-              ..addOval(Rect.fromCircle(
-                  center: c + const Offset(10, -6), radius: 18))),
-        Paint()..color = const Color(0x99F1D9A0));
-  }
-
-  void sunAndClouds(Canvas canvas, Size size, double v) {
-    final c = Offset(size.width * 0.14, 62);
-    final pulse = 1 + 0.08 * math.sin(2 * math.pi * v * 6);
-    canvas.drawCircle(c, 44 * pulse, Paint()..color = const Color(0x14E0B75A));
-    canvas.drawCircle(c, 30 * pulse, Paint()..color = const Color(0x22E0B75A));
-    canvas.drawCircle(c, 17, Paint()..color = const Color(0x99E0B75A));
-    final cloud = Paint()..color = const Color(0x14F4EFE6);
-    for (var i = 0; i < 3; i++) {
-      final x = ((v + i / 3) % 1) * (size.width + 220) - 110;
-      final y = 30.0 + i * size.height * 0.17;
-      canvas.drawOval(
-          Rect.fromCenter(center: Offset(x, y), width: 120, height: 34), cloud);
-      canvas.drawCircle(Offset(x - 18, y - 10), 22, cloud);
-      canvas.drawCircle(Offset(x + 20, y - 6), 17, cloud);
-    }
-  }
-
   /// ثلج أو ورد أو ورق شجر أو لمعات.
   void falling(Canvas canvas, Size size, double v, String kind) {
     final random = math.Random(11);
-    final count = kind == 'snow' ? 55 : 28;
+    final count = kind == 'snow' ? 80 : 28;
     for (var i = 0; i < count; i++) {
       final r = 1.4 + random.nextDouble() * 2.6;
       final laps = r > 2.8 ? 4 : 3;
@@ -206,7 +150,15 @@ class _ScenePainter extends CustomPainter {
       final at = touch.push(Offset(x, p * (size.height + 20) - 10));
       final paint = Paint();
       if (kind == 'snow') {
-        canvas.drawCircle(at, r, paint..color = const Color(0x99F4EFE6));
+        // ثلاث طبقات: بعيد صغير وحاد، وقريب كبير ومموّه
+        final near = i % 7 == 0;
+        canvas.drawCircle(
+            at,
+            near ? r * 2 : r * 0.8,
+            paint
+              ..color = Color(near ? 0x55FFFFFF : 0xAAF4F6FF)
+              ..maskFilter = MaskFilter.blur(
+                  BlurStyle.normal, near ? r : r * 0.35));
       } else if (kind == 'sparks') {
         final blink = 0.5 + 0.5 * math.sin(2 * math.pi * (v * 12 + i / 5));
         paint.color = Color.fromARGB((30 + 150 * blink).round(), 224, 183, 90);
@@ -342,57 +294,4 @@ class _ScenePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ScenePainter old) => old.mode != mode;
-}
-
-/// تلال ثلج وأشجار صنوبر. [scale] يصغّرها.
-void paintWinterGround(Canvas canvas, Size size, double scale) {
-  final w = size.width;
-  final h = size.height;
-  void hill(double top, Color color, double bend) {
-    canvas.drawPath(
-        Path()
-          ..moveTo(0, h - top)
-          ..quadraticBezierTo(w * 0.3, h - top - bend, w * 0.6, h - top)
-          ..quadraticBezierTo(w * 0.85, h - top + bend, w, h - top - 10 * scale)
-          ..lineTo(w, h)
-          ..lineTo(0, h)
-          ..close(),
-        Paint()..color = color);
-  }
-
-  void tree(double x, double base, double s) {
-    canvas.drawRect(
-        Rect.fromLTWH(x - s * 0.06, base - s * 0.15, s * 0.12, s * 0.2),
-        Paint()..color = const Color(0xFF4A3A30));
-    for (var i = 0; i < 3; i++) {
-      final y = base - s * 0.12 - i * s * 0.24;
-      final half = s * (0.36 - i * 0.07);
-      final tip = y - s * 0.42;
-      canvas.drawPath(
-          Path()
-            ..moveTo(x - half, y)
-            ..lineTo(x, tip)
-            ..lineTo(x + half, y)
-            ..close(),
-          Paint()..color = const Color(0xFF26403B));
-      // ثلج على رأس كل طبقة
-      const k = 0.42;
-      canvas.drawPath(
-          Path()
-            ..moveTo(x - half * k, tip + (y - tip) * k)
-            ..lineTo(x, tip)
-            ..lineTo(x + half * k, tip + (y - tip) * k)
-            ..quadraticBezierTo(x, tip + (y - tip) * (k - 0.14), x - half * k,
-                tip + (y - tip) * k)
-            ..close(),
-          Paint()..color = const Color(0xFFD9D4C8));
-    }
-  }
-
-  hill(95 * scale, const Color(0xFF26252D), 36 * scale);
-  tree(w * 0.1, h - 62 * scale, 95 * scale);
-  tree(w * 0.23, h - 72 * scale, 65 * scale);
-  tree(w * 0.82, h - 58 * scale, 105 * scale);
-  tree(w * 0.94, h - 70 * scale, 70 * scale);
-  hill(55 * scale, const Color(0xFF302E37), 22 * scale);
 }

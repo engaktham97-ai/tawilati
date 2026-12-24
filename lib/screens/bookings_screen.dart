@@ -7,6 +7,7 @@ import '../repository.dart';
 import '../theme.dart';
 import '../invoice.dart';
 import '../share.dart';
+import '../ticket.dart';
 import '../widgets.dart';
 import 'role_screens.dart';
 import 'venue_screen.dart';
@@ -40,14 +41,31 @@ class BookingsScreen extends StatelessWidget {
       length: 2,
       child: Column(
         children: [
-          const TabBar(
-            indicatorColor: gold,
-            labelColor: gold,
-            unselectedLabelColor: muted,
-            indicatorSize: TabBarIndicatorSize.tab,
-            indicatorWeight: 3,
-            labelStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-            tabs: [Tab(text: 'حجوزات قادمة'), Tab(text: 'حجوزات سابقة')],
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: cardColor,
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: line),
+            ),
+            child: TabBar(
+              dividerColor: Colors.transparent,
+              labelColor: gold,
+              unselectedLabelColor: muted,
+              indicatorSize: TabBarIndicatorSize.tab,
+              indicator: BoxDecoration(
+                color: brand,
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: gold),
+              ),
+              labelStyle:
+                  const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              tabs: const [
+                Tab(height: 40, text: 'حجوزات قادمة'),
+                Tab(height: 40, text: 'حجوزات سابقة')
+              ],
+            ),
           ),
           Expanded(
             child: TabBarView(
@@ -90,26 +108,39 @@ class BookingsScreen extends StatelessWidget {
       );
 
   Widget card(BuildContext context, Request r) {
+    final ticket = r is Booking;
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: cardBox(),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: ticket ? EdgeInsets.zero : const EdgeInsets.all(12),
+      decoration: ticket ? null : cardBox(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('${r.title} رقم ${r.number} - ${r.venue.name}',
-              style: const TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 6),
-          DetailRows([
-            if (forOwner) ['الزبون', '${r.name} - ${r.phone}'],
-            ...r.details,
-            if (r.note.isNotEmpty) ['ملاحظة', r.note],
-          ]),
+          if (r is Booking) ...[
+            Ticket(repo: repo, booking: r, forOwner: forOwner),
+            const SizedBox(height: 8),
+            if (!forOwner && repo.mapLink(r.venue) != null)
+              OutlinedButton.icon(
+                onPressed: () => openLink(context, repo.mapLink(r.venue)!),
+                icon: const Icon(Icons.location_on, color: gold),
+                label: const Text('موقع المكان'),
+              ),
+          ] else ...[
+            Text('${r.title} رقم ${r.number} - ${r.venue.name}',
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            DetailRows([
+              if (forOwner) ['الزبون', '${r.name} - ${r.phone}'],
+              ...r.details,
+              if (r.note.isNotEmpty) ['ملاحظة', r.note],
+            ]),
+          ],
           if (r is Order &&
               r.status != BookingStatus.rejected &&
               r.status != BookingStatus.cancelled)
             OrderTimeline(r.status),
-          Text(r.status.label, style: const TextStyle(color: gold)),
+          if (!ticket)
+            Text(r.status.label, style: const TextStyle(color: gold)),
           if (r is Order && r.driverName.isNotEmpty)
             Text('الدليفري: ${r.driverName}'),
           if (forOwner &&

@@ -7,6 +7,8 @@ import '../shimmer.dart';
 import 'offers_banner.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../ui.dart';
+import 'quick_book.dart';
 import 'venue_card.dart';
 import 'venue_screen.dart';
 import 'wheel.dart';
@@ -16,6 +18,7 @@ const categories = {
   'كافيه': ('كافيهات', Icons.local_cafe),
   'فندق': ('فنادق', Icons.hotel),
   'ملاهي': ('ملاهي', Icons.attractions),
+  'هدايا': ('متاجر هدايا', Icons.card_giftcard),
 };
 
 void openVenue(BuildContext context, Repository repo, Venue venue) =>
@@ -92,147 +95,18 @@ class _HomeScreenState extends State<HomeScreen> {
     ));
   }
 
-  // بدون صورة متحركة بين الصفحات: نفس المكان يظهر أيضاً في «جميع الأماكن»
-  Widget openCard(Venue venue) => Container(
-        width: 190,
-        margin: const EdgeInsetsDirectional.only(end: 10),
+  Widget emptyState() => Container(
+        padding: const EdgeInsets.all(24),
         decoration: cardBox(),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => openVenue(context, widget.repo, venue),
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: Picture(venue.name)),
-                const SizedBox(height: 6),
-                Text(venue.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
-                Text(venue.area,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: muted, fontSize: 12)),
-              ],
-            ),
-          ),
-        ),
-      );
-
-  Widget circle(double size) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-            shape: BoxShape.circle, color: gold.withAlpha(12)),
-      );
-
-  Widget emptyState() => Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 116,
-            height: 116,
-            child: Stack(
-              children: [
-                Center(
-                  child: CircleAvatar(
-                    radius: 52,
-                    backgroundColor: gold.withAlpha(24),
-                    child: const Icon(Icons.storefront_outlined,
-                        size: 48, color: gold),
-                  ),
-                ),
-                const Positioned(
-                  left: 4,
-                  bottom: 10,
-                  child: CircleAvatar(
-                    radius: 16,
-                    backgroundColor: Color(0xFFD4A017),
-                    child: Icon(Icons.nightlight_round,
-                        size: 18, color: Colors.white),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          const Text('لا يوجد مكان مفتوح الآن',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          const Text('تحقق لاحقاً، تفتح الأماكن في أوقات مختلفة خلال اليوم',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: muted)),
-        ],
-      );
-
-  Widget openPanel(List<Venue> open) => Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: cardColor,
-          border: Border.all(color: line),
-          borderRadius: BorderRadius.circular(28),
-        ),
-        child: Stack(
+        child: const Column(
           children: [
-            Positioned(top: -50, left: -40, child: circle(150)),
-            Positioned(bottom: -60, right: -50, child: circle(170)),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      for (final c in categories.entries
-                          .where((c) => c.key != 'ملاهي'))
-                        Expanded(
-                          child: Padding(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 3),
-                            child: ChoiceChip(
-                              showCheckmark: false,
-                              shape: const StadiumBorder(),
-                              label: Center(
-                                child: FittedBox(
-                                  child: Row(
-                                    children: [
-                                      Icon(c.value.$2, size: 16, color: gold),
-                                      const SizedBox(width: 4),
-                                      Text(c.value.$1),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              selected: type == c.key,
-                              selectedColor: brand,
-                              onSelected: (on) =>
-                                  setState(() => type = on ? c.key : null),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 240,
-                    width: double.infinity,
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
-                      child: open.isEmpty
-                          ? KeyedSubtree(
-                              key: ValueKey('empty-$type'),
-                              child: emptyState())
-                          : ListView(
-                              key: ValueKey(type),
-                              scrollDirection: Axis.horizontal,
-                              children: [for (final v in open) openCard(v)],
-                            ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            Icon(Icons.nightlight_round, size: 44, color: gold),
+            SizedBox(height: 10),
+            Text('لا يوجد مكان مفتوح الآن',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            SizedBox(height: 6),
+            Text('تحقق لاحقاً، تفتح الأماكن في أوقات مختلفة خلال اليوم',
+                textAlign: TextAlign.center, style: TextStyle(color: muted)),
           ],
         ),
       );
@@ -251,17 +125,26 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         if (repo.problem != null)
           Text(repo.problem!, style: const TextStyle(color: gold)),
-        if (repo.loading)
-          const Shimmer()
-        else
-          OffersBanner(repo: repo),
+        QuickBanner(onPressed: () => quickBook(context, repo)),
+        const SizedBox(height: 12),
+        if (repo.loading) const Shimmer() else OffersBanner(repo: repo),
         header('مفتوح الآن', () => showAll('مفتوح الآن', true)),
-        openPanel(open),
-        const SizedBox(height: 26),
+        CategoryPills(
+          selected: type,
+          onSelected: (t) => setState(() => type = t),
+        ),
+        const SizedBox(height: 14),
+        if (open.isEmpty) emptyState(),
+        for (final (i, v) in open.take(2).indexed)
+          FadeSlideIn(
+              key: ValueKey('open-${v.name}'),
+              index: i,
+              child: BigVenueCard(repo: repo, venue: v)),
+        const SizedBox(height: 12),
         WheelBanner(repo: repo),
         header('جميع الأماكن', () => showAll('جميع الأماكن', false)),
         for (final (i, v) in active.indexed)
-          FadeSlideIn(index: i, child: VenueCard(repo: repo, venue: v)),
+          FadeSlideIn(index: i, child: RowVenueCard(repo: repo, venue: v)),
       ],
     );
   }

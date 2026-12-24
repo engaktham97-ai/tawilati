@@ -11,15 +11,7 @@ import 'widgets.dart';
 /// ثلج هادئ يتساقط خلف المحتوى.
 class SnowBackground extends StatefulWidget {
   final Widget child;
-  final List<Color> colors;
-  const SnowBackground(
-      {super.key,
-      required this.child,
-      this.colors = const [
-        Color(0xFF0F0E13),
-        Color(0xFF1B1A22),
-        Color(0xFF2B2620)
-      ]});
+  const SnowBackground({super.key, required this.child});
 
   @override
   State<SnowBackground> createState() => _SnowBackgroundState();
@@ -39,12 +31,11 @@ class _SnowBackgroundState extends State<SnowBackground>
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: widget.colors,
-          ),
+        // ليلة شتوية بأضوية بعيدة
+        decoration: const BoxDecoration(
+          color: Color(0xFF0F121A),
+          image: DecorationImage(
+              image: AssetImage('assets/night.jpg'), fit: BoxFit.cover),
         ),
         child: CustomPaint(
             painter: _SnowPainter(controller), child: widget.child),
@@ -67,6 +58,8 @@ class _SnowPainter extends CustomPainter {
       final x = random.nextDouble() * size.width +
           14 * math.sin(2 * math.pi * (t.value * 2 + i / 9));
       paint.color = const Color(0xFFF3E3BC).withAlpha(90 + random.nextInt(120));
+      paint.maskFilter =
+          MaskFilter.blur(BlurStyle.normal, radius > 3 ? radius * 0.8 : 0.7);
       canvas.drawCircle(Offset(x, p * (size.height + 20) - 10), radius, paint);
     }
   }

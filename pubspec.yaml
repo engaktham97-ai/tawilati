@@ -17,6 +17,7 @@ dependencies:
   url_launcher: any
   audioplayers: any
   pdf: any
+  barcode: any
   printing: any
   geolocator: any
   image_picker: any

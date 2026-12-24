@@ -117,6 +117,7 @@ class _BookingSheetState extends State<BookingSheet> {
   late int hour = widget.initialHour ?? widget.repo.hour;
   late int guests = widget.repo.guests;
   String occasion = 'عادي';
+  final Set<String> extras = {};
   TableSpot? table;
   String? error;
   int attempts = 0;
@@ -158,6 +159,8 @@ class _BookingSheetState extends State<BookingSheet> {
       problem = 'اختر وقتاً قادماً';
     } else if (!widget.repo.isOpenAt(widget.venue, hour)) {
       problem = 'المكان مسكّر بهالساعة';
+    } else if (!widget.repo.accepting(widget.venue)) {
+      problem = 'المكان موقّف الحجوزات هلق';
     } else if (chosen == null) {
       problem = 'اختر طاولة';
     }
@@ -177,7 +180,7 @@ class _BookingSheetState extends State<BookingSheet> {
       time: time,
       guests: guests,
       table: chosen,
-      occasion: occasion,
+      occasion: [occasion, ...extras].join(' + '),
     );
     setState(() {
       sending = true;
@@ -272,6 +275,23 @@ class _BookingSheetState extends State<BookingSheet> {
               ),
           ],
         ),
+        if (widget.repo.giftsOn(widget.venue)) ...[
+          const SizedBox(height: 8),
+          const Text('إضافة احتفالية (المكان بيأكدلك السعر)'),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final e in const ['باقة ورد', 'قالب كيك', 'تزيين الطاولة'])
+                FilterChip(
+                  label: Text(e),
+                  selected: extras.contains(e),
+                  selectedColor: brand,
+                  onSelected: (on) => setState(
+                      () => on ? extras.add(e) : extras.remove(e)),
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: 12),
         field(note, 'ملاحظة (اختياري)'),
         if (error != null) Text(error!, style: _errorStyle),

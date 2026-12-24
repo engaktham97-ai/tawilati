@@ -7,6 +7,18 @@ final ValueNotifier<ThemeMode> appearance = ValueNotifier(ThemeMode.dark);
 /// الخلفية المتحركة: auto, snow, rain, petals, leaves, lanterns, steam, none.
 final ValueNotifier<String> backdrop = ValueNotifier('auto');
 
+final ValueNotifier<bool> haptics = ValueNotifier(true);
+final ValueNotifier<bool> sounds = ValueNotifier(true);
+final ValueNotifier<bool> useLocation = ValueNotifier(true);
+
+Future<void> setSwitch(ValueNotifier<bool> target, String key, bool value) async {
+  target.value = value;
+  try {
+    final store = await SharedPreferences.getInstance();
+    await store.setBool(key, value);
+  } catch (_) {}
+}
+
 Future<void> loadAppearance() async {
   try {
     final store = await SharedPreferences.getInstance();
@@ -14,6 +26,9 @@ Future<void> loadAppearance() async {
     appearance.value = ThemeMode.values
         .firstWhere((m) => m.name == saved, orElse: () => ThemeMode.dark);
     backdrop.value = store.getString('backdrop') ?? 'auto';
+    haptics.value = store.getBool('haptics') ?? true;
+    sounds.value = store.getBool('sounds') ?? true;
+    useLocation.value = store.getBool('useLocation') ?? true;
   } catch (_) {}
 }
 

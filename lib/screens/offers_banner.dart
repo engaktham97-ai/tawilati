@@ -83,15 +83,7 @@ class _OffersBannerState extends State<OffersBanner> {
           slide(Icons.local_offer, o.title,
               '${v.name} · ${money(o.price)} بدل ${money(o.oldPrice)}', v),
     ];
-    if (slides.isEmpty) {
-      slides.addAll([
-        slide(Icons.event_seat, 'احجز طاولتك',
-            'اختار الوقت والطاولة قبل ما تطلع', null),
-        slide(Icons.delivery_dining, 'اطلب لعندك',
-            'ضيف من المينيو وتابع طلبك', null),
-        slide(Icons.casino, 'محتار؟', 'خلي دولاب الحظ يختارلك', null),
-      ]);
-    }
+    if (slides.isEmpty) return const SizedBox.shrink();
     count = slides.length;
     return SizedBox(
       height: 100,

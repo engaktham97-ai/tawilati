@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 import 'anim.dart';
 import 'photos.dart';
 
-const bg = Color(0xFF17161A);
-const bg2 = Color(0xFF1E1D22);
-const cardColor = Color(0xFF232228);
-const line = Color(0xFF3A3630);
-const fg = Color(0xFFF4EFE6);
-const muted = Color(0xFFA8A094);
-const brand = Color(0xFF4A3F28);
-const gold = Color(0xFFE0B75A);
+const bg = Color(0xFF0F121A);
+const bg2 = Color(0xFF151923);
+const cardColor = Color(0xFF1B1F29);
+const line = Color(0xFF353A46);
+const fg = Color(0xFFF4F1EA);
+const muted = Color(0xFF9BA0AD);
+const brand = Color(0xFF453A22);
+const gold = Color(0xFFE3BC5E);
 
 ThemeData appTheme() {
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
@@ -53,14 +53,22 @@ ThemeData appTheme() {
 }
 
 BoxDecoration cardBox() => BoxDecoration(
-      color: cardColor,
-      border: Border.all(color: line.withAlpha(150)),
-      borderRadius: BorderRadius.circular(22),
+      gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF232835), Color(0xFF171B25)]),
+      border: Border.all(color: gold.withAlpha(60)),
+      borderRadius: BorderRadius.circular(20),
       boxShadow: const [
         BoxShadow(
             color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 6)),
       ],
     );
+
+const goldGradient = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [Color(0xFFF2D487), Color(0xFFC99A3C)]);
 
 /// مكان الصورة إلى حين توفر صور المطاعم.
 class Picture extends StatelessWidget {

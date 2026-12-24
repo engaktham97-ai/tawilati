@@ -84,6 +84,7 @@ abstract class Request {
   String id = ''; // معرّف المستند في قاعدة البيانات
   String review = ''; // تقييم مكتوب
   String uid = ''; // صاحب الطلب
+  int created = 0; // وقت الإرسال بالملّي ثانية
 
   Request(this.number, this.venue, this.name, this.phone, this.note);
 

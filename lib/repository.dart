@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'appearance.dart';
 import 'coffee_infinity.dart';
 import 'models.dart';
 
@@ -28,7 +29,7 @@ class Repository extends ChangeNotifier {
     'الخربة',
     'أزرع',
   ];
-  static const types = ['مطعم', 'كافيه', 'فندق', 'ملاهي'];
+  static const types = ['مطعم', 'كافيه', 'فندق', 'ملاهي', 'هدايا'];
   static const fees = {
     'الحي الشمالي': 50,
     'الحي الشرقي': 70,
@@ -272,11 +273,34 @@ class Repository extends ChangeNotifier {
         'offers': {title: FieldValue.delete()}
       });
 
+  // حالة المكان الفورية، يضبطها صاحبه من لوحة التحكم
+  bool accepting(Venue venue) => _menus[venue.name]?['accepting'] != false;
+  bool giftsOn(Venue venue) => _menus[venue.name]?['gifts'] == true;
+  String crowd(Venue venue) => _menus[venue.name]?['crowd'] as String? ?? '';
+  Future<String?> setStatusFlag(Venue venue, String key, Object value) =>
+      _editMenu(venue, {key: value});
+
+  /// رابط موقع المكان على الخريطة، أو null إذا لم يُحفظ.
+  String? mapLink(Venue venue) {
+    final lat = _menus[venue.name]?['lat'];
+    final lng = _menus[venue.name]?['lng'];
+    return lat is num && lng is num
+        ? 'https://maps.google.com/?q=$lat,$lng'
+        : null;
+  }
+
+  String? get email => FirebaseAuth.instance.currentUser?.email;
+
   Position? position; // موقع الزبون إذا سمح
   final ValueNotifier<String?> news = ValueNotifier(null); // تغيّر حالة طلبي
 
   /// يقرأ الموقع إذا كان مسموحاً، بدون أن يطلب الإذن.
   Future<void> locate() async {
+    if (!useLocation.value) {
+      position = null;
+      notifyListeners();
+      return;
+    }
     try {
       final permission = await Geolocator.checkPermission();
       if (permission != LocationPermission.whileInUse &&
@@ -647,6 +671,7 @@ class Repository extends ChangeNotifier {
       request.driver = m['driver'] ?? '';
       request.driverName = m['driverName'] ?? '';
     }
+    request.created = m['created'] ?? 0;
     request.stars = m['stars'] ?? 0;
     request.review = m['review'] ?? '';
     request.status = BookingStatus.values.byName(m['status']);

@@ -5,11 +5,13 @@ import '../models.dart';
 import '../repository.dart';
 import '../share.dart';
 import '../theme.dart';
+import '../ui.dart';
 import '../widgets.dart';
 import '../winter.dart';
 import 'bookings_screen.dart';
 import 'menu_editor.dart';
 import 'settings_pages.dart';
+import 'sheets.dart';
 import 'stats_screen.dart';
 import 'subscribers_screen.dart';
 
@@ -75,33 +77,268 @@ class Counters extends StatelessWidget {
 int _count(Iterable<Request> list, BookingStatus status) =>
     list.where((r) => r.status == status).length;
 
-/// شاشة مدير المطعم: عدّادات ثم الحجوزات والطلبات.
-class ManagerScreen extends StatelessWidget {
+/// لوحة مدير المطعم: أرقام اليوم، حالة المكان، إجراءات سريعة، وأحدث الحجوزات.
+class ManagerScreen extends StatefulWidget {
   final Repository repo;
   const ManagerScreen({super.key, required this.repo});
 
   @override
-  Widget build(BuildContext context) {
-    final all = repo.managedRequests;
-    return Column(
-      children: [
-        Counters([
-          (Icons.notifications_active, 'جديدة', _count(all, BookingStatus.pending)),
-          (Icons.soup_kitchen, 'مؤكدة', _count(all, BookingStatus.confirmed)),
-          (Icons.two_wheeler, 'بالطريق', _count(all, BookingStatus.onTheWay)),
-          (Icons.done_all, 'وصلت', _count(all, BookingStatus.delivered)),
-        ]),
-        if (repo.managedVenues.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: OutlinedButton.icon(
-              onPressed: () => openRole(context, repo, 'تعديل المينيو',
-                  (_) => MenuEditor(repo: repo)),
-              icon: const Icon(Icons.menu_book, color: gold),
-              label: const Text('المينيو والأسعار والدوام'),
+  State<ManagerScreen> createState() => _ManagerScreenState();
+}
+
+class _ManagerScreenState extends State<ManagerScreen> {
+  String? chosen; // المدير عنده كل الأماكن فيختار واحد
+
+  Widget stat(IconData icon, String title, String value, String hint) =>
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: cardBox(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: gold, size: 20),
+                const SizedBox(width: 6),
+                Expanded(
+                    child: Text(title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13))),
+              ],
+            ),
+            const SizedBox(height: 8),
+            FittedBox(
+              child: Text(value,
+                  style: const TextStyle(
+                      fontSize: 22, fontWeight: FontWeight.w900)),
+            ),
+            Text(hint,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: muted, fontSize: 11)),
+          ],
+        ),
+      );
+
+  Widget action(IconData icon, String title, VoidCallback onTap) => Padding(
+        padding: const EdgeInsetsDirectional.only(end: 8),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            width: 100,
+            height: 90,
+            padding: const EdgeInsets.all(8),
+            decoration: cardBox(),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, color: gold),
+                const SizedBox(height: 6),
+                Text(title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12)),
+              ],
             ),
           ),
-        Expanded(child: BookingsScreen(repo: repo, forOwner: true)),
+        ),
+      );
+
+  Future<void> save(Venue venue, String key, Object value) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final error = await widget.repo.setStatusFlag(venue, key, value);
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
+    }
+  }
+
+  void all() => openRole(context, widget.repo, 'كل الحجوزات والطلبات',
+      (_) => BookingsScreen(repo: widget.repo, forOwner: true));
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = widget.repo;
+    final venues = repo.managedVenues;
+    if (venues.isEmpty) {
+      return const Center(child: Text('ما في محل مربوط بحسابك'));
+    }
+    final venue = venues.firstWhere((v) => v.name == chosen,
+        orElse: () => venues.first);
+    final mine = repo.managedRequests.where((r) => r.venue == venue).toList();
+    final now = DateTime.now();
+    bool today(DateTime t) =>
+        t.year == now.year && t.month == now.month && t.day == now.day;
+    final bookings = mine
+        .whereType<Booking>()
+        .where((b) =>
+            today(b.time) &&
+            b.status != BookingStatus.rejected &&
+            b.status != BookingStatus.cancelled)
+        .toList();
+    final revenue = mine
+        .whereType<Order>()
+        .where((o) =>
+            o.status == BookingStatus.delivered &&
+            today(DateTime.fromMillisecondsSinceEpoch(o.created)))
+        .fold<int>(0, (sum, o) => sum + o.total);
+    final busy = bookings.map((b) => b.table.number).toSet().length;
+    final gifts = bookings.where((b) => b.occasion.contains(' + ')).length;
+    final latest = mine.reversed.take(4).toList();
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (venues.length > 1)
+          DropdownButton<String>(
+            isExpanded: true,
+            dropdownColor: bg2,
+            value: venue.name,
+            items: [
+              for (final v in venues)
+                DropdownMenuItem(value: v.name, child: Text(v.name)),
+            ],
+            onChanged: (v) => setState(() => chosen = v),
+          ),
+        Row(
+          children: [
+            Expanded(
+                child: stat(Icons.payments, 'إيرادات اليوم', money(revenue),
+                    'طلبات التوصيل الواصلة')),
+            const SizedBox(width: 8),
+            Expanded(
+                child: stat(Icons.event_seat, 'حجوزات اليوم',
+                    '${bookings.length} حجز', 'بدون الملغى')),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+                child: stat(
+                    Icons.table_restaurant,
+                    'طاولات محجوزة',
+                    '$busy / ${venue.tables.length}',
+                    'خلال اليوم')),
+            const SizedBox(width: 8),
+            Expanded(
+                child: stat(Icons.card_giftcard, 'إضافات الهدايا',
+                    '$gifts طلب', 'ورد، كيك، تزيين')),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: cardBox(),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('🟢 حالة المكان الفورية',
+                    style: TextStyle(fontWeight: FontWeight.w800)),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('استقبال الحجوزات'),
+                  value: repo.accepting(venue),
+                  onChanged: (v) => save(venue, 'accepting', v),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('إضافات الهدايا مع الحجز'),
+                  value: repo.giftsOn(venue),
+                  onChanged: (v) => save(venue, 'gifts', v),
+                ),
+                const Text('حالة الازدحام'),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final c in const ['هادئ', 'متوسط', 'مزدحم'])
+                      ChoiceChip(
+                        label: Text(c),
+                        selected: repo.crowd(venue) == c,
+                        selectedColor: brand,
+                        onSelected: (on) => save(venue, 'crowd', on ? c : ''),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text('إجراءات سريعة',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              action(
+                  Icons.event_available,
+                  'إضافة حجز يدوي',
+                  () => showModalBottomSheet<void>(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: bg2,
+                        builder: (_) =>
+                            BookingSheet(repo: repo, venue: venue),
+                      )),
+              action(Icons.edit_note, 'المينيو والأسعار',
+                  () => openRole(context, repo, 'تعديل المينيو',
+                      (_) => MenuEditor(repo: repo))),
+              action(Icons.list_alt, 'كل الحجوزات', all),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            const Expanded(
+                child: Text('أحدث الحجوزات الواردة',
+                    style: TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.w800))),
+            TextButton(onPressed: all, child: const Text('عرض الكل')),
+          ],
+        ),
+        if (latest.isEmpty)
+          const Padding(
+              padding: EdgeInsets.all(20),
+              child: Center(child: Text('لسا ما وصل شي'))),
+        for (final r in latest)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(12),
+            decoration: cardBox(),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                          r is Booking
+                              ? 'طاولة ${r.table.number} · ${r.table.place}'
+                              : 'طلب توصيل ${r.number}',
+                          style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Text(
+                          r is Booking
+                              ? '${r.name} · ${r.guests} أشخاص · ${formatDate(r.time)} ${r.time.hour}:00'
+                              : r.name,
+                          style: const TextStyle(color: muted, fontSize: 12)),
+                      Text(r.status.label,
+                          style: const TextStyle(color: gold, fontSize: 12)),
+                    ],
+                  ),
+                ),
+                if (r.status == BookingStatus.pending)
+                  GoldButton(
+                      label: 'تأكيد',
+                      onTap: () =>
+                          repo.setStatus(r, BookingStatus.confirmed)),
+              ],
+            ),
+          ),
       ],
     );
   }

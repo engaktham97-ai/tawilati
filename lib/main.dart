@@ -7,12 +7,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'anim.dart';
 import 'appearance.dart';
+import 'ui.dart';
 import 'firebase_options.dart';
 import 'models.dart' show BookingStatus;
 import 'notify.dart';
 import 'repository.dart';
 import 'screens/permissions_screen.dart';
-import 'screens/quick_book.dart';
 import 'screens/bookings_screen.dart';
 import 'screens/account_screen.dart';
 import 'screens/favorites_screen.dart';
@@ -55,15 +55,6 @@ class TawilatiApp extends StatelessWidget {
     );
   }
 }
-
-// لون هادئ لكل تبويب: استكشاف، طلباتي، المحفوظات، الحساب
-const tabColors = [
-  Color(0xFF17161A), // كريمي
-  Color(0xFF18171C), // سماوي
-  Color(0xFF191719), // مريمية
-  Color(0xFF1A171B), // وردي ترابي
-  Color(0xFF171719), // خزامى
-];
 
 class Root extends StatefulWidget {
   const Root({super.key});
@@ -121,8 +112,8 @@ class _RootState extends State<Root> {
   final player = AudioPlayer();
 
   void alertOwner() {
-    player.play(AssetSource('ding.wav'));
-    HapticFeedback.vibrate();
+    if (sounds.value) player.play(AssetSource('ding.wav'));
+    if (haptics.value) HapticFeedback.vibrate();
     ringBell(context);
     showNotification('Booking Advisor', 'وصلك حجز أو طلب جديد');
     ScaffoldMessenger.of(context).showSnackBar(
@@ -209,51 +200,28 @@ class _RootState extends State<Root> {
                 .length
             : 0;
         return Scaffold(
-          // اسم التطبيق يمين الصفحة والإشعارات يسارها
-          appBar: AppBar(
-            backgroundColor: tabColors[index],
-            scrolledUnderElevation: 0,
-            centerTitle: false,
-            title: Row(
-              children: [
-                Text('Booking Advisor',
-                    textDirection: TextDirection.ltr,
-                    style: TextStyle(
-                        color: fg,
-                        fontSize: index == 0 ? 28 : 20,
-                        fontWeight: FontWeight.w900)),
-                if (index != 0)
-                  Expanded(
-                    child: Text(
-                        const ['', 'البحث', 'المفضلة', 'حجوزاتي', 'الإعدادات']
-                            [index],
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.bold)),
-                  ),
-              ],
-            ),
-            toolbarHeight: 68,
-            actions: [
-              IconButton(
-                tooltip: 'الإشعارات',
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => NotificationsScreen(repo: repo))),
-                icon: Badge(
-                  isLabelVisible: waiting > 0,
-                  label: Text('$waiting'),
-                  child: const Icon(Icons.notifications_none, size: 30),
-                ),
-              ),
-            ],
+          appBar: AppHeader(
+            title: const [
+              'Booking Advisor',
+              'البحث',
+              'المفضلة',
+              'حجوزاتي',
+              'الإعدادات'
+            ][index],
+            subtitle: index == 0
+                ? 'بوكينج أدفايزور · ${repo.homeArea ?? 'درعا، الحراك'}'
+                : 'Booking Advisor · بوكينج أدفايزور',
+            waiting: waiting,
+            onBell: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => NotificationsScreen(repo: repo))),
+            onAvatar: () => setState(() => index = 4),
           ),
           body: AnimatedContainer(
             duration: const Duration(milliseconds: 500),
-            color: tabColors[index],
+            color: bg,
             child: Material(
               type: MaterialType.transparency,
               child: WinterScene(
-               hidden: index == 1,
                child: SafeArea(
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 400),
@@ -273,17 +241,6 @@ class _RootState extends State<Root> {
               ),
             ),
           ),
-          floatingActionButton: index == 0
-              ? FloatingActionButton.extended(
-                  onPressed: () => quickBook(context, repo),
-                  backgroundColor: gold,
-                  foregroundColor: bg,
-                  icon: const Icon(Icons.bolt),
-                  label: const Text('حجز سريع'),
-                )
-              : null,
-          floatingActionButtonLocation:
-              FloatingActionButtonLocation.centerFloat,
           bottomNavigationBar: BottomBar(
             index: index,
             onTap: (i) => setState(() => index = i),
@@ -298,56 +255,63 @@ class BottomBar extends StatelessWidget {
   const BottomBar({super.key, required this.index, required this.onTap});
 
   static const items = [
-    (Icons.local_cafe, 'الرئيسية'),
-    (Icons.search, 'البحث'),
-    (Icons.favorite, 'المفضلة'),
-    (Icons.calendar_month, 'الحجوزات'),
-    (Icons.settings, 'الإعدادات'),
+    (Icons.home_outlined, Icons.home, 'الرئيسية'),
+    (Icons.search, Icons.search, 'البحث'),
+    (Icons.favorite_border, Icons.favorite, 'المفضلة'),
+    (Icons.confirmation_number_outlined, Icons.confirmation_number, 'الحجوزات'),
+    (Icons.settings_outlined, Icons.settings, 'الإعدادات'),
   ];
 
   @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-        decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(32),
-          boxShadow: const [
-            BoxShadow(
-                color: Color(0x66000000), blurRadius: 20, offset: Offset(0, 6))
-          ],
-        ),
+  Widget build(BuildContext context) => ColoredBox(
+        color: bg,
         child: SafeArea(
           top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(6, 12, 6, 8),
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xF2222733),
+              borderRadius: BorderRadius.circular(34),
+              border: Border.all(color: gold.withAlpha(70)),
+              boxShadow: const [
+                BoxShadow(
+                    color: Color(0x66000000),
+                    blurRadius: 20,
+                    offset: Offset(0, 6))
+              ],
+            ),
             child: Row(
               children: [
                 for (final (i, item) in items.indexed)
                   Expanded(
                     child: InkResponse(
-                      onTap: () => onTap(i),
+                      onTap: () {
+                        if (haptics.value) HapticFeedback.selectionClick();
+                        onTap(i);
+                      },
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          AnimatedContainer(
+                          AnimatedScale(
+                            scale: i == index ? 1.15 : 1,
                             duration: const Duration(milliseconds: 250),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 18, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: index == i
-                                  ? gold.withAlpha(30)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(30),
-                            ),
-                            child: BounceIcon(item.$1, on: index == i),
+                            child: Icon(i == index ? item.$2 : item.$1,
+                                color: i == index ? gold : muted),
                           ),
-                          const SizedBox(height: 4),
-                          Text(item.$2,
-                              maxLines: 1,
+                          const SizedBox(height: 2),
+                          Text(item.$3,
                               style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: index == i ? gold : muted)),
+                                  fontSize: 11,
+                                  color: i == index ? gold : muted)),
+                          Container(
+                            width: 5,
+                            height: 5,
+                            margin: const EdgeInsets.only(top: 2),
+                            decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: i == index ? gold : Colors.transparent),
+                          ),
                         ],
                       ),
                     ),
