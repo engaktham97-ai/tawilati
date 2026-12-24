@@ -4,14 +4,17 @@ import 'anim.dart';
 import 'appearance.dart';
 import 'photos.dart';
 
-const bg = Color(0xFF0F131C);
-const bg2 = Color(0xFF161B25);
-const cardColor = Color(0xFF1C212C);
-const line = Color(0xFF333A48);
-const fg = Color(0xFFF5F3EE);
-const muted = Color(0xFF9CA1AE);
-const brand = Color(0xFF3D3524);
-const gold = Color(0xFFE2BC6A);
+const bg = Color(0xFF0B0E14);
+const bg2 = Color(0xFF11151F);
+const cardColor = Color(0xFF171A21);
+const line = Color(0xFF272A31);
+const fg = Color(0xFFF8FAFC);
+const muted = Color(0xFF94A3B8);
+const success = Color(0xFF22C55E);
+const warning = Color(0xFFF59E0B);
+const danger = Color(0xFFEF4444);
+const brand = Color(0xFF2C2614);
+const gold = Color(0xFFD4AF37);
 
 ThemeData appTheme() {
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
@@ -48,7 +51,9 @@ ThemeData appTheme() {
         shadowColor: neonColor,
         side: neonSide,
         shape: shape,
-        minimumSize: const Size.fromHeight(46),
+        minimumSize: const Size.fromHeight(50),
+        textStyle: const TextStyle(
+            fontFamily: 'Plex', fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -71,37 +76,30 @@ ThemeData appTheme() {
   );
 }
 
-/// وهج النيون الذهبي لحواف الأزرار والبطاقات.
-const neonShadow = [
-  BoxShadow(color: Color(0x99E2BC6A), blurRadius: 3),
-  BoxShadow(color: Color(0x55E2BC6A), blurRadius: 12, spreadRadius: 1),
-];
-const neonColor = Color(0xFFF0CF7E);
-const neonSide = BorderSide(color: neonColor, width: 1.2);
+/// وهج النيون الذهبي الخفيف: 0 0 18px بشفافية 0.22.
+const neonShadow = [BoxShadow(color: Color(0x38D4AF37), blurRadius: 18)];
+const neonColor = Color(0xFFE5C158);
+const neonEdge = Color(0x73D4AF37); // حافة ذهبية 0.45
+const neonSide = BorderSide(color: neonEdge, width: 1);
 
 /// وهج حول رسمة الأيقونة نفسها.
-const neonIcon = [
-  Shadow(color: Color(0xCCE2BC6A), blurRadius: 6),
-  Shadow(color: Color(0x66E2BC6A), blurRadius: 14),
-];
+const neonIcon = [Shadow(color: Color(0x80D4AF37), blurRadius: 8)];
 
 BoxDecoration cardBox() => BoxDecoration(
+      // تعبئة زجاجية: أبيض بشفافية 0.05 فوق الخلفية
       gradient: const LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [Color(0xFF242A36), Color(0xFF191E29)]),
-      border: Border.all(color: neonColor.withAlpha(190), width: 1.1),
+          colors: [Color(0xFF1B1E26), Color(0xFF15181F)]),
+      border: Border.all(color: neonEdge),
       borderRadius: BorderRadius.circular(20),
-      boxShadow: const [
-        BoxShadow(color: Color(0x66E2BC6A), blurRadius: 3),
-        BoxShadow(color: Color(0x33E2BC6A), blurRadius: 14),
-      ],
+      boxShadow: neonShadow,
     );
 
 const goldGradient = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0xFFF0D594), Color(0xFFC59B4D)]);
+    colors: [Color(0xFFE5C158), Color(0xFFB88A22)]);
 
 /// مكان الصورة إلى حين توفر صور المطاعم.
 class Picture extends StatelessWidget {

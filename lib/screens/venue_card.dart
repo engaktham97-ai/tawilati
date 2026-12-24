@@ -96,7 +96,7 @@ class OpenSticker extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
         decoration: BoxDecoration(
-          color: open ? const Color(0xFF2E9E62) : const Color(0xFFD64545),
+          color: open ? success : danger,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(open ? 'مفتوح' : 'مسكّر',

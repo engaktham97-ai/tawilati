@@ -57,13 +57,13 @@ class SquareButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Container(
-          width: 36,
-          height: 36,
+          width: 40,
+          height: 40,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: cardColor,
             borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: neonColor, width: 1.1),
+            border: Border.all(color: neonEdge),
             boxShadow: neonShadow,
           ),
           child: Badge(
@@ -97,13 +97,13 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
       required this.onBack});
 
   @override
-  Size get preferredSize => Size.fromHeight(home ? 80 : 90);
+  Size get preferredSize => const Size.fromHeight(64);
 
   Widget get bell => SquareButton(
       icon: Icons.notifications_none, badge: waiting, onTap: onBell);
 
   Widget get avatar => GestureDetector(
-      onTap: onAvatar, child: const Avatar(size: 36));
+      onTap: onAvatar, child: const Avatar(size: 38));
 
   @override
   Widget build(BuildContext context) => Container(
@@ -114,7 +114,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
         child: SafeArea(
           bottom: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: home ? homeRow() : pageColumn(),
           ),
         ),
@@ -150,13 +150,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
         ],
       );
 
-  Widget pageColumn() => Column(
-        children: [
-          const Text('بوكينج أدفايزور • Booking Advisor',
-              style: TextStyle(color: muted, fontSize: 11)),
-          const SizedBox(height: 4),
-          Expanded(
-            child: Row(
+  Widget pageColumn() => Row(
               children: [
                 SquareButton(icon: Icons.arrow_back, onTap: onBack),
                 const SizedBox(width: 10),
@@ -173,7 +167,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                    fontSize: 18,
+                                    fontSize: 20,
                                     height: 1.3,
                                     fontWeight: FontWeight.w700)),
                           ),
@@ -190,10 +184,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
                 const SizedBox(width: 10),
                 avatar,
               ],
-            ),
-          ),
-        ],
-      );
+            );
 }
 
 /// اسم التطبيق بالخط الذهبي وفوقه تاج.
@@ -250,7 +241,7 @@ class NameChip extends StatelessWidget {
                 children: [
                   Text(role,
                       maxLines: 1,
-                      style: const TextStyle(color: muted, fontSize: 8)),
+                      style: const TextStyle(color: muted, fontSize: 11)),
                   Text(name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -501,7 +492,7 @@ class LiveStatus extends StatelessWidget {
       if (ok && repo.freeHours(venue).isNotEmpty) 'طاولة لـ${repo.guests}',
       if (crowd.isNotEmpty) crowd,
     ].join(' · ');
-    final color = ok ? const Color(0xFF4CD08A) : const Color(0xFFE57373);
+    final color = ok ? success : danger;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(

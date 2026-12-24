@@ -163,7 +163,7 @@ class AccountScreen extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
         decoration: BoxDecoration(
             color: brand, borderRadius: BorderRadius.circular(8)),
-        child: Text(text, style: const TextStyle(color: gold, fontSize: 10)),
+        child: Text(text, style: const TextStyle(color: gold, fontSize: 11)),
       );
 
   Widget label(String text) => Padding(

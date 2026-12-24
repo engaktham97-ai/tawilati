@@ -19,8 +19,8 @@ import 'menu_editor.dart';
 import 'role_screens.dart';
 import 'sheets.dart';
 
-const _green = Color(0xFF4CD08A);
-const _red = Color(0xFFE57373);
+const _green = success;
+const _red = danger;
 
 void openScreen(BuildContext context, Widget screen) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
@@ -49,10 +49,8 @@ class PageShell extends StatelessWidget {
           bottom: false,
           child: Column(
             children: [
-              const Text('Booking Advisor • بوكينج أدفايزور',
-                  style: TextStyle(color: muted, fontSize: 11)),
               Container(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 decoration: BoxDecoration(
                   border: Border(
                       bottom: BorderSide(color: line.withAlpha(120))),
@@ -75,7 +73,7 @@ class PageShell extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                        fontSize: 17,
+                                        fontSize: 20,
                                         fontWeight: FontWeight.w700)),
                               ),
                               const SizedBox(width: 6),
@@ -96,7 +94,7 @@ class PageShell extends StatelessWidget {
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(16),
                   children: [
                     for (final (i, c) in children.indexed)
                       FadeSlideIn(index: i, child: c),
@@ -124,7 +122,7 @@ class Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         decoration: glow
             ? cardBox().copyWith(
                 border: Border.all(color: neonColor, width: 1.4),
@@ -191,7 +189,7 @@ class SwitchLine extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         title: Text(title, style: const TextStyle(fontSize: 13)),
         subtitle: onChanged == null
-            ? const Text('قريباً', style: TextStyle(color: muted, fontSize: 10))
+            ? const Text('قريباً', style: TextStyle(color: muted, fontSize: 11))
             : null,
         value: value,
         activeColor: Colors.white,
@@ -666,7 +664,7 @@ class _LocationPageState extends State<LocationPage> {
                                           ? 'اختر'
                                           : 'توصيل ${Repository.fees[a]}',
                                   style: const TextStyle(
-                                      color: muted, fontSize: 10)),
+                                      color: muted, fontSize: 11)),
                             ],
                           ),
                         ),
@@ -770,7 +768,7 @@ class _CustomerViewState extends State<CustomerView> {
                         style: const TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w700)),
                     const Text('السعر من المكان',
-                        style: TextStyle(color: gold, fontSize: 10)),
+                        style: TextStyle(color: gold, fontSize: 11)),
                     const SizedBox(height: 4),
                     GoldChip(
                         label: '+ أضف للحجز',
@@ -1093,7 +1091,7 @@ class _ManagerPanelState extends State<ManagerPanel> {
                                 'طاولة ${t.number} • ${t.place} • ${t.seats}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 10)),
+                                style: const TextStyle(fontSize: 11)),
                             const SizedBox(height: 4),
                             _badge(booked.containsKey(t.number)
                                 ? 'محجوزة (${booked[t.number]!.time.hour}:00)'
@@ -1226,7 +1224,7 @@ class DriverPanel extends StatelessWidget {
               Text(hint,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: muted, fontSize: 10)),
+                  style: const TextStyle(color: muted, fontSize: 11)),
             ],
           ),
         ),

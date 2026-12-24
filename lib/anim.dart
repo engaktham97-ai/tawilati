@@ -33,7 +33,7 @@ class _SnowBackgroundState extends State<SnowBackground>
   Widget build(BuildContext context) => Container(
         // ليلة شتوية بأضوية بعيدة
         decoration: const BoxDecoration(
-          color: Color(0xFF0F121A),
+          color: Color(0xFF0B0E14),
           image: DecorationImage(
               image: AssetImage('assets/night.jpg'), fit: BoxFit.cover),
         ),

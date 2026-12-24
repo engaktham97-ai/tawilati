@@ -50,7 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: Text(title,
                   style: const TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.bold)),
+                      fontSize: 17, fontWeight: FontWeight.w600)),
             ),
             TextButton(
               onPressed: onAll,
