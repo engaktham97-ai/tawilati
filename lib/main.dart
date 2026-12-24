@@ -1,6 +1,7 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,13 +13,10 @@ import 'firebase_options.dart';
 import 'models.dart' show BookingStatus;
 import 'notify.dart';
 import 'repository.dart';
-import 'screens/permissions_screen.dart';
 import 'screens/bookings_screen.dart';
 import 'screens/account_screen.dart';
 import 'screens/favorites_screen.dart';
 import 'screens/login_screen.dart';
-import 'screens/onboarding.dart';
-import 'screens/brand_splash.dart';
 import 'screens/home_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/search_screen.dart';
@@ -65,11 +63,7 @@ class Root extends StatefulWidget {
 
 class _RootState extends State<Root> {
   final repo = Repository();
-  bool guest = false;
-  bool welcomed = false;
   bool splashDone = false;
-  bool brandDone = false;
-  bool askPermissions = false;
   int index = 0;
 
   @override
@@ -81,24 +75,17 @@ class _RootState extends State<Root> {
     repo.locate();
     repo.loadFavorites();
     repo.loadArea();
-    checkPermissions();
   }
 
-  Future<void> checkPermissions() async {
+  /// أول تشغيل فقط: نوافذ الإذن من النظام فوق الرئيسية مباشرة.
+  Future<void> askOnce() async {
     try {
       final store = await SharedPreferences.getInstance();
-      if (!(store.getBool('permissions') ?? false) && mounted) {
-        setState(() => askPermissions = true);
-      }
-    } catch (_) {}
-  }
-
-  Future<void> permissionsDone() async {
-    setState(() => askPermissions = false);
-    repo.locate();
-    try {
-      final store = await SharedPreferences.getInstance();
+      if (store.getBool('permissions') ?? false) return;
       await store.setBool('permissions', true);
+      await askNotifications();
+      await Geolocator.requestPermission();
+      await repo.locate();
     } catch (_) {}
   }
 
@@ -129,12 +116,14 @@ class _RootState extends State<Root> {
     super.dispose();
   }
 
+  /// من الإعدادات: دخول إذا ضيف، وإلا خروج.
   void leave() {
-    repo.logout();
-    setState(() {
-      guest = false;
-      index = 0;
-    });
+    if (repo.user == null) {
+      Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => LoginScreen(repo: repo)));
+    } else {
+      repo.logout();
+    }
   }
 
   @override
@@ -154,23 +143,10 @@ class _RootState extends State<Root> {
 
   Widget stage() {
         if (!splashDone) {
-          return SplashScreen(onDone: () => setState(() => splashDone = true));
-        }
-        if (!brandDone) {
-          return BrandSplash(onDone: () => setState(() => brandDone = true));
-        }
-        if (askPermissions) {
-          return PermissionsScreen(onDone: permissionsDone);
-        }
-        if (!welcomed && repo.user == null) {
-          return WelcomeScreen(
-              onStart: () => setState(() => welcomed = true));
-        }
-        if (repo.user == null && !guest) {
-          return LoginScreen(
-            repo: repo,
-            onGuest: () => setState(() => guest = true),
-          );
+          return SplashScreen(onDone: () {
+            setState(() => splashDone = true);
+            askOnce();
+          });
         }
         final pages = [
           HomeScreen(repo: repo),
