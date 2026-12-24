@@ -110,8 +110,7 @@ class _VenueScreenState extends State<VenueScreen> {
             ],
             if (widget.venue.phone.isNotEmpty) ['الهاتف', widget.venue.phone],
             if (!delivers) ['التوصيل', 'لا يوجد'],
-            for (final e in widget.venue.deliveryFees.entries)
-              ['التوصيل إلى ${e.key}', money(e.value)],
+            if (delivers) ['التوصيل', 'متوفر'],
           ]),
         ],
       );

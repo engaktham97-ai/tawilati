@@ -178,8 +178,8 @@ class Order extends Request {
           ],
         ['المنطقة', area],
         ['العنوان', address],
-        ['المجموع', money(subtotal)],
-        ['التوصيل', money(fee)],
+        if (fee > 0) ['المجموع', money(subtotal)],
+        if (fee > 0) ['التوصيل', money(fee)],
         ['الإجمالي', money(total)],
         if (paymentRef.isEmpty) ['الدفع', 'نقداً عند الاستلام'],
         if (paymentRef.isNotEmpty) ...[

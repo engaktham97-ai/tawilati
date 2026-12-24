@@ -42,18 +42,9 @@ class AccountScreen extends StatelessWidget {
         onTap: onTap,
       );
 
-  /// خيارات عادية بينها خطوط، بدون إطار.
-  Widget group(List<Widget> rows) => Material(
-          type: MaterialType.transparency,
-          child: Column(
-            children: [
-              for (var i = 0; i < rows.length; i++) ...[
-                if (i > 0) const Divider(height: 1, color: line),
-                rows[i],
-              ],
-            ],
-          ),
-      );
+  /// كل خيار ببطاقة ضبابية لحاله.
+  Widget group(List<Widget> rows) =>
+      Column(children: [for (final r in rows) FrostCard(child: r)]);
 
   Widget segment(ThemeMode value, IconData icon, String title) {
     final on = appearance.value == value;
@@ -90,8 +81,9 @@ class AccountScreen extends StatelessWidget {
     'none': '🚫 إيقاف',
   };
 
-  Widget looks() => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+  Widget looks() => FrostCard(
+          child: Padding(
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -148,7 +140,7 @@ class AccountScreen extends StatelessWidget {
             ),
           ],
         ),
-      );
+      ));
 
   Widget tag(String text) =>
       Text(text, style: const TextStyle(color: gold, fontSize: 11));
@@ -173,8 +165,7 @@ class AccountScreen extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
       children: [
-        Material(
-            type: MaterialType.transparency,
+        FrostCard(
             child: InkWell(
               onTap: () => openScreen(context, ProfileScreen(repo: repo)),
               child: Padding(

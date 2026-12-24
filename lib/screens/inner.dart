@@ -152,7 +152,7 @@ class GoldWide extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: goldGradient,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFFFE7AE)),
+          border: Border.all(color: const Color(0x66FFE7AE)),
           boxShadow: neonShadow,
         ),
         child: Material(
@@ -658,12 +658,7 @@ class _LocationPageState extends State<LocationPage> {
                                   style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700)),
-                              Text(
-                                  a == chosen
-                                      ? 'المنطقة الحالية'
-                                      : Repository.fees[a] == null
-                                          ? 'اختر'
-                                          : 'توصيل ${Repository.fees[a]}',
+                              Text(a == chosen ? 'المنطقة الحالية' : 'اختر',
                                   style: const TextStyle(
                                       color: muted, fontSize: 11)),
                             ],
@@ -1131,7 +1126,7 @@ class _ManagerPanelState extends State<ManagerPanel> {
                             builder: (_) => AlertDialog(
                               title: const Text('تقرير اليوم'),
                               content: Text(
-                                  'حجوزات نشطة: ${booked.length}\nبالانتظار: ${waiting.length}\nإيرادات التوصيل: ${money(revenue)}'),
+                                  'حجوزات نشطة: ${booked.length}\nبالانتظار: ${waiting.length}\nمبيعات التوصيل: ${money(revenue)}'),
                             ),
                           )),
                 ],
@@ -1257,7 +1252,6 @@ class DriverPanel extends StatelessWidget {
           final done = today
               .where((o) => o.status == BookingStatus.delivered)
               .toList();
-          final fees = done.fold<int>(0, (s, o) => s + o.fee);
           final cash = done
               .where((o) => o.paymentRef.isEmpty)
               .fold<int>(0, (s, o) => s + o.total);
@@ -1299,8 +1293,8 @@ class DriverPanel extends StatelessWidget {
                   stat(Icons.delivery_dining, 'طلبات اليوم',
                       '${today.length} رحلات', '${open.length} قيد التوصيل'),
                   const SizedBox(width: 8),
-                  stat(Icons.payments, 'أجرة اليوم', money(fees),
-                      '${done.length} طلبات مكتملة'),
+                  stat(Icons.check_circle, 'المكتملة', '${done.length}',
+                      'من طلبات اليوم'),
                 ],
               ),
               Row(
@@ -1332,7 +1326,7 @@ class DriverPanel extends StatelessWidget {
                           'المحتويات: ${o.lines.map((l) => '${l.quantity} × ${l.name}').join(' + ')}',
                           style: const TextStyle(fontSize: 12)),
                       Text(
-                          'الأجرة: ${money(o.fee)} • ${o.paymentRef.isEmpty ? 'حصّل ${money(o.total)}' : 'مدفوع شام كاش'}',
+                          '${o.paymentRef.isEmpty ? 'حصّل ${money(o.total)}' : 'مدفوع شام كاش'}',
                           style:
                               const TextStyle(color: muted, fontSize: 12)),
                       Row(

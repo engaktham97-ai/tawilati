@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import 'anim.dart';
@@ -88,21 +90,43 @@ ThemeData appTheme() {
 
 /// نيون الأزرار: وهج ذهبي ضيق ساطع وحوله هالة أوسع.
 const neonShadow = [
-  BoxShadow(color: Color(0x80E5C158), blurRadius: 6),
-  BoxShadow(color: Color(0x4DD4AF37), blurRadius: 16),
+  BoxShadow(color: Color(0x30E5C158), blurRadius: 6),
+  BoxShadow(color: Color(0x1ED4AF37), blurRadius: 16),
 ];
 
 /// البطاقات وهجها أخف حتى تبقى الأزرار هي البارزة.
-const cardGlow = [BoxShadow(color: Color(0x38D4AF37), blurRadius: 18)];
-const neonColor = Color(0xFFE5C158);
-const neonEdge = Color(0x73D4AF37); // حافة البطاقات
+const cardGlow = [BoxShadow(color: Color(0x16D4AF37), blurRadius: 18)];
+const neonColor = Color(0x66E5C158);
+const neonEdge = Color(0x30D4AF37); // حافة البطاقات
 const neonSide = BorderSide(color: neonColor, width: 1.2);
 
 /// وهج حول رسمة الأيقونة نفسها.
 const neonIcon = [
-  Shadow(color: Color(0xCCE5C158), blurRadius: 6),
-  Shadow(color: Color(0x66D4AF37), blurRadius: 14),
+  Shadow(color: Color(0x50E5C158), blurRadius: 6),
+  Shadow(color: Color(0x26D4AF37), blurRadius: 14),
 ];
+
+/// بطاقة ضبابية على زواياها نيون خفيف.
+class FrostCard extends StatelessWidget {
+  final Widget child;
+  const FrostCard({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: CustomPaint(
+          foregroundPainter: const _CornerGlow(),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Material(
+                  color: Colors.white.withAlpha(14), child: child),
+            ),
+          ),
+        ),
+      );
+}
 
 BoxDecoration cardBox() => BoxDecoration(
       // تعبئة زجاجية: أبيض بشفافية 0.05 فوق الخلفية
@@ -212,4 +236,41 @@ class DetailRows extends StatelessWidget {
             ),
         ],
       );
+}
+
+/// نيون خفيف على زوايا البطاقة فقط.
+class _CornerGlow extends CustomPainter {
+  const _CornerGlow();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const radius = Radius.circular(18);
+    const len = 30.0;
+    final box = RRect.fromRectAndRadius(Offset.zero & size, radius);
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = const Color(0x59E5C158);
+    final glow = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..color = gold.withAlpha(36)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+    final w = size.width, h = size.height;
+    for (final corner in [
+      const Rect.fromLTWH(-6, -6, len, len),
+      Rect.fromLTWH(w - len + 6, -6, len, len),
+      Rect.fromLTWH(-6, h - len + 6, len, len),
+      Rect.fromLTWH(w - len + 6, h - len + 6, len, len),
+    ]) {
+      canvas.save();
+      canvas.clipRect(corner);
+      canvas.drawRRect(box, glow);
+      canvas.drawRRect(box, line);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CornerGlow old) => false;
 }

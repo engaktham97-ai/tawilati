@@ -307,7 +307,7 @@ class GoldButton extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: goldGradient,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFFFE7AE)),
+          border: Border.all(color: const Color(0x66FFE7AE)),
           boxShadow: neonShadow,
         ),
         child: Material(

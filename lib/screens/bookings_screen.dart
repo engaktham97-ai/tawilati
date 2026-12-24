@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import '../models.dart';
@@ -112,17 +110,8 @@ class BookingsScreen extends StatelessWidget {
     final when = r is Booking
         ? '${formatDate(r.time)} • ${r.time.hour}:00'
         : 'طلب رقم ${r.number}';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: CustomPaint(
-        foregroundPainter: const _CornerGlow(),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Material(
-              color: Colors.white.withAlpha(14),
-              child: InkWell(
+    return FrostCard(
+      child: InkWell(
                 onTap: () => openDetails(context, r),
                 child: Padding(
                   padding:
@@ -157,10 +146,6 @@ class BookingsScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -398,41 +383,4 @@ class BookingsScreen extends StatelessWidget {
     );
     if (result != null) await repo.writeReview(r, result);
   }
-}
-
-/// نيون خفيف على زوايا البطاقة فقط.
-class _CornerGlow extends CustomPainter {
-  const _CornerGlow();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const radius = Radius.circular(18);
-    const len = 30.0;
-    final box = RRect.fromRectAndRadius(Offset.zero & size, radius);
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..color = neonColor.withAlpha(170);
-    final glow = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..color = gold.withAlpha(90)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
-    final w = size.width, h = size.height;
-    for (final corner in [
-      const Rect.fromLTWH(-6, -6, len, len),
-      Rect.fromLTWH(w - len + 6, -6, len, len),
-      Rect.fromLTWH(-6, h - len + 6, len, len),
-      Rect.fromLTWH(w - len + 6, h - len + 6, len, len),
-    ]) {
-      canvas.save();
-      canvas.clipRect(corner);
-      canvas.drawRRect(box, glow);
-      canvas.drawRRect(box, line);
-      canvas.restore();
-    }
-  }
-
-  @override
-  bool shouldRepaint(_CornerGlow old) => false;
 }

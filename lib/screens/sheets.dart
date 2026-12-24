@@ -1,3 +1,5 @@
+import '../address_picker.dart';
+import '../places.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -348,7 +350,8 @@ class _OrderSheetState extends State<OrderSheet> {
   bool shamCash = false;
   String location = '';
   bool locating = false;
-  late String? area = widget.venue.deliveryFees.containsKey(widget.repo.homeArea)
+  String governorate = 'درعا';
+  late String? area = places['درعا']!.contains(widget.repo.homeArea)
       ? widget.repo.homeArea
       : null;
   String? error;
@@ -406,7 +409,7 @@ class _OrderSheetState extends State<OrderSheet> {
         address.text.trim().isEmpty ||
         chosen == null) {
       setState(() {
-        error = 'عبّي الاسم والهاتف والمنطقة والعنوان';
+        error = 'عبّي الاسم والهاتف والمنطقة والعنوان التفصيلي';
         attempts++;
       });
       return;
@@ -429,9 +432,9 @@ class _OrderSheetState extends State<OrderSheet> {
           OrderLine(widget.lines[i].name, widget.lines[i].price,
               widget.lines[i].quantity, notes[i].text.trim()),
       ],
-      area: chosen,
+      area: '$governorate - $chosen',
       address: address.text.trim(),
-      fee: widget.venue.deliveryFees[chosen]!,
+      fee: 0,
       paymentRef: shamCash ? reference.text.trim() : '',
       location: location,
     );
@@ -451,7 +454,6 @@ class _OrderSheetState extends State<OrderSheet> {
 
   Widget form() {
     final subtotal = widget.lines.fold<int>(0, (sum, l) => sum + l.total);
-    final fee = widget.venue.deliveryFees[area] ?? 0;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -461,20 +463,14 @@ class _OrderSheetState extends State<OrderSheet> {
         const SizedBox(height: 12),
         field(name, 'الاسم'),
         field(phone, 'رقم الهاتف', keyboard: TextInputType.phone),
-        const Text('منطقة التوصيل'),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final e in widget.venue.deliveryFees.entries)
-              ChoiceChip(
-                label: Text('${e.key} (${money(e.value)})'),
-                selected: area == e.key,
-                selectedColor: brand,
-                onSelected: (_) => setState(() => area = e.key),
-              ),
-          ],
+        PlacePicker(
+          governorate: governorate,
+          area: area,
+          onChanged: (g, a) => setState(() {
+            governorate = g;
+            area = a;
+          }),
         ),
-        const SizedBox(height: 12),
         field(address, 'العنوان بالتفصيل'),
         OutlinedButton.icon(
           onPressed: locating ? null : locate,
@@ -493,9 +489,7 @@ class _OrderSheetState extends State<OrderSheet> {
         DetailRows([
           for (final l in widget.lines)
             ['${l.quantity} × ${l.name}', money(l.total)],
-          ['المجموع', money(subtotal)],
-          ['التوصيل', area == null ? 'اختر المنطقة' : money(fee)],
-          ['الإجمالي', money(subtotal + fee)],
+          ['الإجمالي', money(subtotal)],
         ]),
         const SizedBox(height: 8),
         const Text('طريقة الدفع'),
@@ -520,7 +514,7 @@ class _OrderSheetState extends State<OrderSheet> {
         if (shamCash) ...[
           if (widget.venue.shamCash == Repository.testShamCash)
             const Text('حساب تجريبي، لا تحوّل أي مبلغ', style: _errorStyle),
-          Text('حوّل ${money(subtotal + fee)} إلى حساب:'),
+          Text('حوّل ${money(subtotal)} إلى حساب:'),
           SelectableText(widget.venue.shamCash,
               style: const TextStyle(color: gold, fontSize: 16)),
           const SizedBox(height: 8),
