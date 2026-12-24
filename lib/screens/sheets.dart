@@ -102,8 +102,13 @@ class BookingSheet extends StatefulWidget {
   final Repository repo;
   final Venue venue;
   final int? initialHour;
+  final String? extra; // إضافة مختارة مسبقاً
   const BookingSheet(
-      {super.key, required this.repo, required this.venue, this.initialHour});
+      {super.key,
+      required this.repo,
+      required this.venue,
+      this.initialHour,
+      this.extra});
 
   @override
   State<BookingSheet> createState() => _BookingSheetState();
@@ -117,7 +122,7 @@ class _BookingSheetState extends State<BookingSheet> {
   late int hour = widget.initialHour ?? widget.repo.hour;
   late int guests = widget.repo.guests;
   String occasion = 'عادي';
-  final Set<String> extras = {};
+  late final Set<String> extras = {if (widget.extra != null) widget.extra!};
   TableSpot? table;
   String? error;
   int attempts = 0;

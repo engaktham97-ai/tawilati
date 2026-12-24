@@ -291,6 +291,18 @@ class Repository extends ChangeNotifier {
 
   String? get email => FirebaseAuth.instance.currentUser?.email;
 
+  Future<String?> updateProfile(String name, String phone) async {
+    try {
+      await FirebaseAuth.instance.currentUser!
+          .updateDisplayName('$name\n$phone');
+      user = User(name, phone);
+      notifyListeners();
+      return null;
+    } catch (e) {
+      return 'ما انحفظ: $e';
+    }
+  }
+
   Position? position; // موقع الزبون إذا سمح
   final ValueNotifier<String?> news = ValueNotifier(null); // تغيّر حالة طلبي
 

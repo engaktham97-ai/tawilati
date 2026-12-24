@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:ui' show FontVariation;
 
 import 'package:flutter/material.dart';
 
+import 'appearance.dart';
 import 'models.dart';
 import 'repository.dart';
 import 'screens/home_screen.dart';
@@ -219,6 +221,9 @@ class Wordmark extends StatelessWidget {
       );
 }
 
+/// طلب تبديل التبويب من صفحة داخلية.
+final ValueNotifier<int?> tabRequest = ValueNotifier(null);
+
 class Avatar extends StatelessWidget {
   final double size;
   const Avatar({super.key, this.size = 52});
@@ -227,13 +232,27 @@ class Avatar extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: size,
         height: size,
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: brand,
           border: Border.all(color: gold, width: 2),
           boxShadow: [BoxShadow(color: gold.withAlpha(60), blurRadius: 12)],
         ),
-        child: Icon(Icons.person, color: gold, size: size * 0.6),
+        child: ValueListenableBuilder<String?>(
+          valueListenable: avatar,
+          builder: (_, data, __) => data == null
+              ? Icon(Icons.person, color: gold, size: size * 0.6)
+              : ClipOval(
+                  child: KeepColors(
+                    child: Image.memory(base64Decode(data),
+                        width: size,
+                        height: size,
+                        fit: BoxFit.cover,
+                        gaplessPlayback: true),
+                  ),
+                ),
+        ),
       );
 }
 

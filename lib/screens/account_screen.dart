@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../appearance.dart';
-import 'appearance_page.dart';
+import 'inner.dart';
 import '../repository.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -18,10 +18,6 @@ class AccountScreen extends StatelessWidget {
       required this.repo,
       required this.onLeave,
       required this.onUser});
-
-  void push(BuildContext context, String title, Widget Function() page) =>
-      openPage(context, title,
-          ListenableBuilder(listenable: repo, builder: (_, __) => page()));
 
   Widget row(IconData icon, String title, VoidCallback onTap,
           {String? value, Color color = gold, Widget? trailing}) =>
@@ -176,23 +172,6 @@ class AccountScreen extends StatelessWidget {
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
       );
 
-  void chooseArea(BuildContext context) => showDialog<void>(
-        context: context,
-        builder: (dialog) => SimpleDialog(
-          title: const Text('منطقتك'),
-          children: [
-            for (final a in Repository.areas)
-              SimpleDialogOption(
-                onPressed: () {
-                  repo.chooseArea(a);
-                  Navigator.of(dialog).pop();
-                },
-                child: Text(a),
-              ),
-          ],
-        ),
-      );
-
   @override
   Widget build(BuildContext context) {
     final user = repo.user;
@@ -213,8 +192,7 @@ class AccountScreen extends StatelessWidget {
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
-              onTap: () => push(context, 'الحساب والخصوصية والدعم',
-                  () => ProfilePage(repo: repo)),
+              onTap: () => openScreen(context, ProfileScreen(repo: repo)),
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
@@ -279,29 +257,30 @@ class AccountScreen extends StatelessWidget {
               }),
             if (repo.manages)
               row(Icons.storefront_outlined, 'مدير المطعم / المنشأة', () {
-                openRole(context, repo, 'لوحة التحكم والإدارة',
-                    (_) => ManagerScreen(repo: repo));
+                openScreen(context, ManagerPanel(repo: repo));
               }),
             if (repo.isAdmin || repo.isDriver)
               row(Icons.delivery_dining, 'الدليفري والتوصيل', () {
-                openRole(context, repo, 'الدليفري',
-                    (_) => DriverScreen(repo: repo));
+                openScreen(context, DriverPanel(repo: repo));
               }),
             if (repo.isAdmin)
-              row(Icons.person_outline, 'المستخدم (رؤية الزبون)', onUser,
-                  trailing: Switch(value: false, onChanged: (_) => onUser())),
+              row(Icons.person_outline, 'المستخدم (رؤية الزبون)',
+                  () => openScreen(context, CustomerView(repo: repo)),
+                  trailing: Switch(
+                      value: false,
+                      onChanged: (_) => openScreen(
+                          context, CustomerView(repo: repo)))),
           ]),
         ],
         label('المظهر والتخصيص'),
         looks(),
         label('اللغة والإعدادات العامة'),
         group([
-          row(Icons.language, 'اللغة', () {
-            openPage(
-                context, 'اللغة والمظهر والخلفيات', const AppearancePage());
-          }, value: 'العربية (EN)'),
+          row(Icons.language, 'اللغة',
+              () => openScreen(context, const LanguagePage()),
+              value: 'العربية (AR)'),
           row(Icons.location_on_outlined, 'الموقع والمنطقة',
-              () => chooseArea(context),
+              () => openScreen(context, LocationPage(repo: repo)),
               value: repo.homeArea ?? 'اختر منطقتك'),
         ]),
         label('المساعدة والأمان'),

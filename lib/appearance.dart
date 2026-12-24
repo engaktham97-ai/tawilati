@@ -19,6 +19,25 @@ Future<void> setSwitch(ValueNotifier<bool> target, String key, bool value) async
   } catch (_) {}
 }
 
+/// صورة الحساب (على هذا التلفون) ونصف قطر «قريب مني».
+final ValueNotifier<String?> avatar = ValueNotifier(null);
+final ValueNotifier<double> searchRadius = ValueNotifier(5);
+
+Future<void> setAvatar(String data) async {
+  avatar.value = data;
+  try {
+    final store = await SharedPreferences.getInstance();
+    await store.setString('avatar', data);
+  } catch (_) {}
+}
+
+void setRadius(double km) {
+  searchRadius.value = km;
+  SharedPreferences.getInstance()
+      .then((s) => s.setDouble('radius', km))
+      .ignore();
+}
+
 Future<void> loadAppearance() async {
   try {
     final store = await SharedPreferences.getInstance();
@@ -27,6 +46,8 @@ Future<void> loadAppearance() async {
         .firstWhere((m) => m.name == saved, orElse: () => ThemeMode.dark);
     backdrop.value = store.getString('backdrop') ?? 'auto';
     haptics.value = store.getBool('haptics') ?? true;
+    avatar.value = store.getString('avatar');
+    searchRadius.value = store.getDouble('radius') ?? 5;
     sounds.value = store.getBool('sounds') ?? true;
     useLocation.value = store.getBool('useLocation') ?? true;
   } catch (_) {}

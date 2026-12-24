@@ -126,7 +126,7 @@ class _SearchScreenState extends State<SearchScreen> {
         borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: color));
     if (near) {
-      list.removeWhere((v) => (repo.distanceKm(v) ?? 999) > 5);
+      list.removeWhere((v) => (repo.distanceKm(v) ?? 999) > searchRadius.value);
     }
 
     return ListView(

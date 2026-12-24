@@ -75,6 +75,7 @@ class _RootState extends State<Root> {
     repo.locate();
     repo.loadFavorites();
     repo.loadArea();
+    tabRequest.addListener(switchTab);
   }
 
   /// أول تشغيل فقط: نوافذ الإذن من النظام فوق الرئيسية مباشرة.
@@ -87,6 +88,13 @@ class _RootState extends State<Root> {
       await Geolocator.requestPermission();
       await repo.locate();
     } catch (_) {}
+  }
+
+  void switchTab() {
+    final i = tabRequest.value;
+    if (i == null) return;
+    tabRequest.value = null;
+    setState(() => index = i);
   }
 
   void alertCustomer() {
@@ -109,6 +117,7 @@ class _RootState extends State<Root> {
 
   @override
   void dispose() {
+    tabRequest.removeListener(switchTab);
     repo.newRequests.removeListener(alertOwner);
     repo.news.removeListener(alertCustomer);
     player.dispose();
