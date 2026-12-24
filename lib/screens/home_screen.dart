@@ -81,7 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 .where((v) => !openOnly || repo.isOpenAt(v, now))
                 .toList();
             return ListView(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
               children: [
                 if (list.isEmpty) const Center(child: Text('لا توجد أماكن')),
                 for (final (i, v) in list.indexed)

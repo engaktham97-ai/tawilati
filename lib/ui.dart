@@ -55,7 +55,7 @@ class SquareButton extends StatelessWidget {
       required this.icon,
       required this.onTap,
       this.badge = 0,
-      this.plain = false});
+      this.plain = true});
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -233,12 +233,6 @@ class NameChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsetsDirectional.fromSTEB(3, 3, 9, 3),
-        decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: neonColor, width: 1.1),
-          boxShadow: neonShadow,
-        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -371,15 +365,10 @@ class QuickBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: cardBox(),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 24,
-              backgroundColor: gold.withAlpha(30),
-              child: const Icon(Icons.chair, color: gold),
-            ),
+            const Icon(Icons.chair, color: gold, size: 30),
             const SizedBox(width: 12),
             const Expanded(
               child: Column(

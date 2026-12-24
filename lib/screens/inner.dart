@@ -45,6 +45,7 @@ class PageShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+        extendBody: true,
         body: SafeArea(
           bottom: false,
           child: Column(
@@ -93,12 +94,14 @@ class PageShell extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    for (final (i, c) in children.indexed)
-                      FadeSlideIn(index: i, child: c),
-                  ],
+                child: Builder(
+                  builder: (context) => ListView(
+                    padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
+                    children: [
+                      for (final (i, c) in children.indexed)
+                        FadeSlideIn(index: i, child: c),
+                    ],
+                  ),
                 ),
               ),
             ],

@@ -42,7 +42,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         .where((v) => v.name.contains(query.trim()))
         .toList();
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
       children: [
         TextField(
           decoration: InputDecoration(

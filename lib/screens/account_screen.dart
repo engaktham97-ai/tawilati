@@ -42,11 +42,8 @@ class AccountScreen extends StatelessWidget {
         onTap: onTap,
       );
 
-  /// صفوف داخل بطاقة واحدة بينها خطوط.
-  Widget group(List<Widget> rows) => Container(
-        decoration: cardBox(),
-        clipBehavior: Clip.antiAlias,
-        child: Material(
+  /// خيارات عادية بينها خطوط، بدون إطار.
+  Widget group(List<Widget> rows) => Material(
           type: MaterialType.transparency,
           child: Column(
             children: [
@@ -56,7 +53,6 @@ class AccountScreen extends StatelessWidget {
               ],
             ],
           ),
-        ),
       );
 
   Widget segment(ThemeMode value, IconData icon, String title) {
@@ -68,9 +64,6 @@ class AccountScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: on ? neonColor : Colors.transparent),
-            boxShadow: on ? neonShadow : null,
-            color: on ? brand : Colors.transparent,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -97,9 +90,8 @@ class AccountScreen extends StatelessWidget {
     'none': '🚫 إيقاف',
   };
 
-  Widget looks() => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: cardBox(),
+  Widget looks() => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -108,13 +100,7 @@ class AccountScreen extends StatelessWidget {
             const SizedBox(height: 8),
             ValueListenableBuilder<ThemeMode>(
               valueListenable: appearance,
-              builder: (_, __, ___) => Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: bg2,
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: line),
-                ),
+              builder: (_, __, ___) => SizedBox(
                 child: Row(
                   children: [
                     segment(ThemeMode.dark, Icons.dark_mode_outlined, 'ليلي'),
@@ -144,8 +130,15 @@ class AccountScreen extends StatelessWidget {
                               style: const TextStyle(fontSize: 12)),
                           showCheckmark: false,
                           shape: const StadiumBorder(),
+                          side: BorderSide.none,
+                          elevation: 0,
+                          pressElevation: 0,
+                          backgroundColor: Colors.transparent,
+                          selectedColor: Colors.transparent,
+                          labelStyle: TextStyle(
+                              fontFamily: 'Plex',
+                              color: chosen == e.key ? gold : muted),
                           selected: chosen == e.key,
-                          selectedColor: brand,
                           onSelected: (_) => setBackdrop(e.key),
                         ),
                       ),
@@ -157,12 +150,8 @@ class AccountScreen extends StatelessWidget {
         ),
       );
 
-  Widget tag(String text) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-        decoration: BoxDecoration(
-            color: brand, borderRadius: BorderRadius.circular(8)),
-        child: Text(text, style: const TextStyle(color: gold, fontSize: 11)),
-      );
+  Widget tag(String text) =>
+      Text(text, style: const TextStyle(color: gold, fontSize: 11));
 
   Widget label(String text) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 16, 4, 10),
@@ -182,12 +171,9 @@ class AccountScreen extends StatelessWidget {
                 ? 'دليفري'
                 : null;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
       children: [
-        Container(
-          decoration: cardBox(),
-          clipBehavior: Clip.antiAlias,
-          child: Material(
+        Material(
             type: MaterialType.transparency,
             child: InkWell(
               onTap: () => openScreen(context, ProfileScreen(repo: repo)),
@@ -237,16 +223,10 @@ class AccountScreen extends StatelessWidget {
               ),
             ),
           ),
-        ),
         if (repo.problem != null)
           Text(repo.problem!, style: const TextStyle(color: gold)),
         if (repo.isAdmin || repo.manages || repo.isDriver) ...[
-          Row(
-            children: [
-              label('لوحات التحكم'),
-              tag('لوحات التحكم'),
-            ],
-          ),
+          label('لوحات التحكم'),
           group([
             if (repo.isAdmin)
               row(Icons.shield_outlined, 'مدير التطبيق', () {
@@ -309,42 +289,13 @@ class AccountScreen extends StatelessWidget {
         ]),
         
         const SizedBox(height: 22),
-        InkWell(
-          onTap: () => openPage(
-              context, 'انضم إلينا', MessagePage(repo: repo, kind: 'join')),
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              gradient: const LinearGradient(
-                  colors: [Color(0xFF3A3020), Color(0xFF6B5730)]),
-            ),
-            child: const Row(
-              children: [
-                CircleAvatar(
-                    radius: 24,
-                    backgroundColor: Color(0x33FFFFFF),
-                    child: Icon(Icons.storefront, color: Colors.white)),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('انضم إلينا',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 19,
-                              fontWeight: FontWeight.bold)),
-                      Text('سجّل مطعمك أو كافيهك في Booking Advisor',
-                          style: TextStyle(color: Colors.white)),
-                    ],
-                  ),
-                ),
-                Icon(Icons.chevron_right, color: Colors.white),
-              ],
-            ),
-          ),
-        ),
+        group([
+          row(
+              Icons.storefront_outlined,
+              'انضم إلينا: سجّل مطعمك أو كافيهك',
+              () => openPage(context, 'انضم إلينا',
+                  MessagePage(repo: repo, kind: 'join'))),
+        ]),
         const SizedBox(height: 12),
         group([
           row(Icons.two_wheeler, 'اشتغل معنا دليفري', () {

@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -177,6 +179,7 @@ class _RootState extends State<Root> {
                 .length
             : 0;
         return Scaffold(
+          extendBody: true,
           appBar: AppHeader(
             home: index == 0,
             title: const [
@@ -203,6 +206,7 @@ class _RootState extends State<Root> {
               type: MaterialType.transparency,
               child: WinterScene(
                child: SafeArea(
+                bottom: false,
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 400),
                   transitionBuilder: (child, animation) => FadeTransition(
@@ -243,21 +247,17 @@ class BottomBar extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-        color: bg,
-        child: SafeArea(
-          top: false,
-          child: Container(
-            height: 66,
-            margin: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xF211151F),
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: neonColor, width: 1.2),
-              boxShadow: neonShadow,
-            ),
-            child: Row(
+  // مثل شريط الآيفون: بعرض الشاشة، بدون إطار، وزجاج مضبّب يبيّن يلي تحته
+  Widget build(BuildContext context) => ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: ColoredBox(
+            color: bg2.withAlpha(165),
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                height: 62,
+                child: Row(
               children: [
                 for (final (i, item) in items.indexed)
                   Expanded(
@@ -294,6 +294,8 @@ class BottomBar extends StatelessWidget {
                     ),
                   ),
               ],
+                ),
+              ),
             ),
           ),
         ),
