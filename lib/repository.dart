@@ -371,9 +371,21 @@ class Repository extends ChangeNotifier {
   String? homeArea; // منطقة الزبون
   static const testShamCash = 'TEST-ACCOUNT';
 
+  // تُختار من الإعدادات وتُحفظ على التلفون
   void chooseArea(String? area) {
     homeArea = area;
     notifyListeners();
+    SharedPreferences.getInstance()
+        .then((s) => area == null ? s.remove('area') : s.setString('area', area))
+        .ignore();
+  }
+
+  Future<void> loadArea() async {
+    try {
+      final store = await SharedPreferences.getInstance();
+      homeArea = store.getString('area');
+      notifyListeners();
+    } catch (_) {}
   }
   // المفضلة تُحفظ على التلفون بأسماء الأماكن
   final Set<String> _favorites = {};

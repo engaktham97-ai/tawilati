@@ -70,7 +70,6 @@ class _RootState extends State<Root> {
   bool splashDone = false;
   bool brandDone = false;
   bool askPermissions = false;
-  bool areaDone = false;
   int index = 0;
 
   @override
@@ -81,6 +80,7 @@ class _RootState extends State<Root> {
     repo.connect();
     repo.locate();
     repo.loadFavorites();
+    repo.loadArea();
     checkPermissions();
   }
 
@@ -133,7 +133,6 @@ class _RootState extends State<Root> {
     repo.logout();
     setState(() {
       guest = false;
-      areaDone = false;
       index = 0;
     });
   }
@@ -171,13 +170,6 @@ class _RootState extends State<Root> {
           return LoginScreen(
             repo: repo,
             onGuest: () => setState(() => guest = true),
-          );
-        }
-        if (!areaDone) {
-          // اختيار المنطقة مرة كل تشغيل
-          return AreaScreen(
-            repo: repo,
-            onDone: () => setState(() => areaDone = true),
           );
         }
         final pages = [

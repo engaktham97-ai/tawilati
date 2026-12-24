@@ -302,7 +302,7 @@ class AccountScreen extends StatelessWidget {
           }, value: 'العربية (EN)'),
           row(Icons.location_on_outlined, 'الموقع والمنطقة',
               () => chooseArea(context),
-              value: repo.homeArea ?? 'درعا، الحراك'),
+              value: repo.homeArea ?? 'اختر منطقتك'),
         ]),
         label('المساعدة والأمان'),
         group([
