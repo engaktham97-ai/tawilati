@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../empty_state.dart';
 import '../models.dart';
 import '../repository.dart';
 import '../share.dart';
@@ -58,21 +57,6 @@ class HelpPage extends StatelessWidget {
       );
 }
 
-class SoonPage extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String text;
-  const SoonPage(
-      {super.key,
-      required this.icon,
-      required this.title,
-      required this.text});
-
-  @override
-  Widget build(BuildContext context) => Center(
-      child: EmptyState(icon: icon, title: title, text: text));
-}
-
 class PrivacyPage extends StatelessWidget {
   const PrivacyPage({super.key});
 
@@ -81,7 +65,8 @@ class PrivacyPage extends StatelessWidget {
     ['الموقع', 'بيُستعمل على تلفونك لترتيب الأماكن الأقرب. ما بينبعت إلا إذا كبست «أضف موقعي» بطلب توصيل.'],
     ['مين بيشوف طلبك', 'المكان يلي طلبت منه، وإدارة التطبيق.'],
     ['وين محفوظ', 'بقاعدة بيانات Firebase التابعة لشركة Google.'],
-    ['الحذف', 'ابعت طلب من «شكاواي» لحذف حسابك وبياناتك.'],
+    ['الصور', 'صورتك الشخصية بتنحفظ على تلفونك فقط.'],
+    ['الحذف', 'من الإعدادات ← الحساب الشخصي ← حذف الحساب. بينحذف حسابك وحجوزاتك وطلباتك ورسائلك.'],
   ];
 
   @override

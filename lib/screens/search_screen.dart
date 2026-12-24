@@ -34,9 +34,9 @@ class _SearchScreenState extends State<SearchScreen> {
   ];
 
   static const occasions = [
-    ('جلسات عائلية', 'assets/occ_family.jpg'),
-    ('رومانسي', 'assets/occ_romantic.jpg'),
-    ('هدية مع الحجز', 'assets/occ_birthday.jpg'),
+    ('جلسات عائلية', Icons.family_restroom),
+    ('رومانسي', Icons.favorite),
+    ('هدية مع الحجز', Icons.card_giftcard),
   ];
 
   @override
@@ -210,7 +210,7 @@ class _SearchScreenState extends State<SearchScreen> {
         const SizedBox(height: 10),
         Row(
           children: [
-            for (final (key, image) in occasions)
+            for (final (key, icon) in occasions)
               Expanded(
                 child: GestureDetector(
                   onTap: () =>
@@ -224,10 +224,15 @@ class _SearchScreenState extends State<SearchScreen> {
                           color: wish == key ? gold : line,
                           width: wish == key ? 2 : 1),
                     ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: KeepColors(
-                          child: Image.asset(image, fit: BoxFit.cover)),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Column(
+                      children: [
+                        Icon(icon, color: gold, size: 30),
+                        const SizedBox(height: 6),
+                        Text(key,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 11)),
+                      ],
                     ),
                   ),
                 ),

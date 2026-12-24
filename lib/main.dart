@@ -28,6 +28,12 @@ import 'widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (!firebaseReady) {
+    runApp(const MaterialApp(
+        home: Scaffold(
+            body: Center(child: Text('Firebase for iOS is not set up yet')))));
+    return;
+  }
   await Firebase.initializeApp(options: firebaseOptions);
   await loadAppearance();
   runApp(const TawilatiApp());

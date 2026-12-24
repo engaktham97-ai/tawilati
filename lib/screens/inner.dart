@@ -25,9 +25,6 @@ const _red = danger;
 void openScreen(BuildContext context, Widget screen) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
-void soon(BuildContext context) => ScaffoldMessenger.of(context)
-    .showSnackBar(const SnackBar(content: Text('هالميزة قريباً')));
-
 /// هيكل الصفحات الداخلية: رأس بزر رجوع وعنوان وتاج، وشريط سفلي.
 class PageShell extends StatelessWidget {
   final String title;
@@ -280,6 +277,43 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
+  Future<void> remove(BuildContext context) async {
+    var password = '';
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('حذف الحساب نهائياً'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+                'رح ينحذف حسابك وحجوزاتك وطلباتك ورسائلك، وما فيك ترجّعهن.'),
+            const SizedBox(height: 10),
+            TextField(
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'كلمة المرور'),
+              onChanged: (v) => password = v,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(dialog).pop(false),
+              child: const Text('تراجع')),
+          TextButton(
+              onPressed: () => Navigator.of(dialog).pop(true),
+              child: const Text('احذف', style: TextStyle(color: _red))),
+        ],
+      ),
+    );
+    if (yes != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final error = await repo.deleteAccount(password);
+    messenger.showSnackBar(SnackBar(content: Text(error ?? 'انحذف حسابك')));
+    if (error == null) navigator.popUntil((r) => r.isFirst);
+  }
+
   Widget info(IconData icon, String label, String value, [Widget? side]) =>
       Container(
         margin: const EdgeInsets.only(bottom: 8),
@@ -422,8 +456,17 @@ class ProfileScreen extends StatelessWidget {
                             .showSnackBar(SnackBar(content: Text(text)));
                       },
                     ),
-                    const Divider(color: line, height: 1),
-                    const SwitchLine(title: 'المصادقة الثنائية (2FA)'),
+                    if (user != null) ...[
+                      const Divider(color: line, height: 1),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading:
+                            const Icon(Icons.delete_forever, color: _red),
+                        title: const Text('حذف الحساب',
+                            style: TextStyle(color: _red)),
+                        onTap: () => remove(context),
+                      ),
+                    ],
                     const Divider(color: line, height: 1),
                     ValueListenableBuilder<bool>(
                       valueListenable: sounds,
@@ -458,93 +501,6 @@ class ProfileScreen extends StatelessWidget {
             ],
           );
         },
-      );
-}
-
-/// لغة التطبيق.
-class LanguagePage extends StatelessWidget {
-  const LanguagePage({super.key});
-
-  Widget option(BuildContext context, String name, String hint, bool on) =>
-      GestureDetector(
-        onTap: on ? null : () => soon(context),
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: on ? brand : bg.withAlpha(90),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: on ? gold : line, width: on ? 1.6 : 1),
-            boxShadow: on ? neonShadow : null,
-          ),
-          child: Row(
-            children: [
-              Icon(on ? Icons.check_circle : Icons.circle_outlined,
-                  color: on ? gold : muted),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name,
-                        style: TextStyle(
-                            color: on ? gold : fg,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700)),
-                    Text(hint,
-                        style: const TextStyle(color: muted, fontSize: 11)),
-                  ],
-                ),
-              ),
-              _badge(on ? 'الحالية' : 'قريباً', color: on ? gold : muted),
-            ],
-          ),
-        ),
-      );
-
-  @override
-  Widget build(BuildContext context) => PageShell(
-        title: 'لغة التطبيق',
-        subtitle: 'الإعدادات • تخصيص اللغة',
-        children: [
-          Panel(
-            glow: true,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _title('🌐 اختر لغة التطبيق المفضلة'),
-                const Text(
-                    'سيتم تطبيق اللغة المختارة على جميع القوائم، التنبيهات، وفواتير الحجوزات والطلب.',
-                    style: TextStyle(color: muted, fontSize: 12)),
-                const SizedBox(height: 12),
-                option(context, 'العربية (AR)', 'اللغة الافتراضية للتطبيق',
-                    true),
-                option(context, 'English (EN)',
-                    'Default International English', false),
-                option(context, 'Français (FR)', 'French Language', false),
-                option(context, 'Türkçe (TR)', 'Turkish Language', false),
-                const SizedBox(height: 4),
-                const Panel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('إعدادات الترجمة الإضافية',
-                          style: TextStyle(fontWeight: FontWeight.w700)),
-                      SwitchLine(
-                          title: 'ترجمة تلقائية لأسماء الأطباق والمنيو'),
-                      SwitchLine(
-                          title: 'عرض الأسعار بالعملة المحلية والبديلة'),
-                      SwitchLine(title: 'تلقي الإشعارات باللغة المحددة'),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          GoldWide(
-              label: 'تأكيد وحفظ اللغة',
-              onTap: () => Navigator.of(context).pop()),
-        ],
       );
 }
 
@@ -686,8 +642,6 @@ class _LocationPageState extends State<LocationPage> {
                         },
                       ),
                     ),
-                    const SwitchLine(
-                        title: 'إشعار عند توفر منشأة جديدة في منطقتك'),
                     ValueListenableBuilder<double>(
                       valueListenable: searchRadius,
                       builder: (_, km, __) => Column(
@@ -745,16 +699,11 @@ class _CustomerViewState extends State<CustomerView> {
     );
   }
 
-  Widget gift(String image, String name, Venue venue) => Expanded(
+  Widget gift(IconData icon, String name, Venue venue) => Expanded(
         child: Panel(
           child: Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: KeepColors(
-                    child: Image.asset(image,
-                        width: 52, height: 64, fit: BoxFit.cover)),
-              ),
+              Icon(icon, color: gold, size: 36),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -870,9 +819,9 @@ class _CustomerViewState extends State<CustomerView> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    gift('assets/gift_flowers.jpg', 'باقة ورد', venues.first),
+                    gift(Icons.local_florist, 'باقة ورد', venues.first),
                     const SizedBox(width: 8),
-                    gift('assets/gift_cake.jpg', 'قالب كيك', venues.first),
+                    gift(Icons.cake, 'قالب كيك', venues.first),
                   ],
                 ),
               ],

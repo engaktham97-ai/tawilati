@@ -57,7 +57,55 @@ jobs:
           fi
       - run: flutter build apk --release --build-number=${{ github.run_number }}
       - run: cp build/app/outputs/flutter-apk/app-release.apk tawilati.apk
+      # ملف جوجل بلاي، موقّع بنفس المفتاح
+      - run: flutter build appbundle --release --build-number=${{ github.run_number }}
+      - run: cp build/app/outputs/bundle/release/app-release.aab tawilati.aab
+      - name: Show target SDK and signer
+        run: |
+          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt" dump badging tawilati.apk | grep -i "sdkVersion\|^package"
+          keytool -printcert -jarfile tawilati.aab | grep Owner
       - run: |
-          gh release create "build-${{ github.run_number }}" tawilati.apk --title "نسخة ${{ github.run_number }}" --notes "نسخة تجريبية - المفتاح الثابت: ${SIGNED:-لا}"
+          gh release create "build-${{ github.run_number }}" tawilati.apk tawilati.aab --title "نسخة ${{ github.run_number }}" --notes "نسخة تجريبية - المفتاح الثابت: ${SIGNED:-لا}"
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # نسخة الآيفون بدون توقيع: بتتأكد إنو التطبيق بينبني. التوقيع بدو حساب آبل.
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter create --platforms=ios --project-name tawilati --org com.bookingadvisor .
+      - run: rm -rf test
+      - name: Fonts
+        run: |
+          curl -fsSL -o assets/Amiri-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf
+          mkdir -p fonts
+          for w in Regular Medium SemiBold Bold; do
+            curl -fsSL -o fonts/Plex-$w.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-$w.ttf
+          done
+          curl -fsSL -g -o fonts/Playfair.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf"
+      - name: App name, permissions and icons
+        run: |
+          P=ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Booking Advisor" $P
+          /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'لنرتب الأماكن الأقرب إليك ونضيف موقعك لطلب التوصيل'" $P
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'لتختار صورتك الشخصية أو صور المنيو'" $P
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" $P
+          for f in ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png; do
+            n=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')
+            sips -z $n $n store/icon-1024.png --out "$f" >/dev/null
+          done
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/' ios/Runner.xcodeproj/project.pbxproj
+      - run: flutter pub get
+      - name: Minimum iOS version
+        run: |
+          if [ -f ios/Podfile ]; then sed -i '' "s/^# *platform :ios.*/platform :ios, '15.0'/" ios/Podfile; fi
+      - run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
+      - run: cd build/ios/iphoneos && zip -qry "$GITHUB_WORKSPACE/ios-unsigned.zip" Runner.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned
+          path: ios-unsigned.zip

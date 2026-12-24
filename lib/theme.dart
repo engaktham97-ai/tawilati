@@ -153,18 +153,7 @@ class Picture extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Photo(photoId(name),
-          fallback: name == 'Coffee infinity' ? cover() : letter(context));
-
-  Widget cover() => KeepColors(
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: Image.asset(
-              big ? 'assets/cover_coffee.jpg' : 'assets/cover_coffee_square.jpg',
-              fit: BoxFit.cover,
-              width: double.infinity,
-              height: double.infinity),
-        ),
-      );
+          fallback: letter(context));
 
   Widget letter(BuildContext context) {
     final words = name.trim().split(' ');

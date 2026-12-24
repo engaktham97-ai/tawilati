@@ -826,6 +826,45 @@ class Repository extends ChangeNotifier {
     await connect();
   }
 
+  /// يحذف الحساب وكل ما يخص صاحبه. يرجع رسالة الخطأ أو null.
+  Future<String?> deleteAccount(String password) async {
+    try {
+      final account = FirebaseAuth.instance.currentUser;
+      final mail = account?.email;
+      if (account == null || mail == null) return 'سجّل الدخول أولاً';
+      await account.reauthenticateWithCredential(
+          EmailAuthProvider.credential(email: mail, password: password));
+      final db = FirebaseFirestore.instance;
+      for (final name in ['slots', 'requests', 'messages']) {
+        final found = await db
+            .collection(name)
+            .where('uid', isEqualTo: account.uid)
+            .get();
+        for (final d in found.docs) {
+          await d.reference.delete();
+        }
+      }
+      if (isDriver) await db.collection('drivers').doc(account.uid).delete();
+      if (ownedVenue != null) {
+        await db.collection('owners').doc(account.uid).delete();
+      }
+      await account.delete();
+      final store = await SharedPreferences.getInstance();
+      await store.remove('avatar');
+      await store.remove('recent');
+      avatar.value = null;
+      await _restart();
+      return null;
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'wrong-password' || e.code == 'invalid-credential') {
+        return 'كلمة المرور غلط';
+      }
+      return 'ما انحذف الحساب: ${e.code}';
+    } catch (_) {
+      return 'ما انحذف الحساب، جرّب مرة تانية';
+    }
+  }
+
   Future<void> logout() async {
     user = null;
     notifyListeners();

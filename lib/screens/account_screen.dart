@@ -243,11 +243,8 @@ class AccountScreen extends StatelessWidget {
         ],
         label('المظهر والتخصيص'),
         looks(),
-        label('اللغة والإعدادات العامة'),
+        label('الإعدادات العامة'),
         group([
-          row(Icons.language, 'اللغة',
-              () => openScreen(context, const LanguagePage()),
-              value: 'العربية (AR)'),
           row(Icons.location_on_outlined, 'الموقع والمنطقة',
               () => openScreen(context, LocationPage(repo: repo)),
               value: repo.homeArea ?? 'اختر منطقتك'),
@@ -256,16 +253,6 @@ class AccountScreen extends StatelessWidget {
         group([
           row(Icons.chat_bubble_outline, 'المساعدة والدعم الفني',
               () => openPage(context, 'المساعدة', const HelpPage())),
-          row(
-              Icons.send_outlined,
-              'إشعارات تيليجرام',
-              () => openPage(
-                  context,
-                  'إشعارات تيليجرام',
-                  const SoonPage(
-                      icon: Icons.send,
-                      title: 'قريباً',
-                      text: 'إشعارات تيليجرام لسا ما تفعّلت'))),
           row(Icons.warning_amber, 'شكاوى وملاحظات', () {
             openPage(context, 'شكاواي', MessagePage(repo: repo));
           }),
