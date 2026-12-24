@@ -37,7 +37,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: FloatingBackground(
-          colors: const [Color(0xFFF1F7FD), Color(0xFFC9DEF1)],
+          colors: const [Color(0xFF17161A), Color(0xFF2B2620)],
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(24),

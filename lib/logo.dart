@@ -29,9 +29,9 @@ class _LogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width;
-    final white = Paint()..color = Colors.white;
+    final white = Paint()..color = bg;
     final stroke = Paint()
-      ..color = Colors.white
+      ..color = bg
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = s * 0.045;

@@ -92,7 +92,7 @@ class _LoginScreenState extends State<LoginScreen> {
           decoration: InputDecoration(
             labelText: label,
             filled: true,
-            fillColor: Colors.white,
+            fillColor: cardColor,
             prefixIcon: Icon(icon, color: gold),
             suffixIcon: secret
                 ? IconButton(
@@ -118,7 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
     ];
     return Scaffold(
       appBar: widget.onGuest == null
-          ? AppBar(backgroundColor: const Color(0xFF7C97B8))
+          ? AppBar(backgroundColor: const Color(0xFF0F0E13))
           : null,
       body: SnowBackground(
         child: SafeArea(

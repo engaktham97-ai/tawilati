@@ -16,9 +16,9 @@ class SnowBackground extends StatefulWidget {
       {super.key,
       required this.child,
       this.colors = const [
-        Color(0xFF7C97B8),
-        Color(0xFFAFC3DA),
-        Color(0xFFE4EEF8)
+        Color(0xFF0F0E13),
+        Color(0xFF1B1A22),
+        Color(0xFF2B2620)
       ]});
 
   @override
@@ -66,7 +66,7 @@ class _SnowPainter extends CustomPainter {
       final p = (random.nextDouble() + t.value * laps) % 1;
       final x = random.nextDouble() * size.width +
           14 * math.sin(2 * math.pi * (t.value * 2 + i / 9));
-      paint.color = Colors.white.withAlpha(120 + random.nextInt(120));
+      paint.color = const Color(0xFFF3E3BC).withAlpha(90 + random.nextInt(120));
       canvas.drawCircle(Offset(x, p * (size.height + 20) - 10), radius, paint);
     }
   }

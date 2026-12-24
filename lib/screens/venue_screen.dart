@@ -6,6 +6,7 @@ import '../photos.dart';
 import '../repository.dart';
 import '../share.dart';
 import '../theme.dart';
+import '../winter.dart';
 import '../widgets.dart';
 import 'login_screen.dart';
 import 'sheets.dart';
@@ -296,7 +297,9 @@ class _VenueScreenState extends State<VenueScreen> {
     return DefaultTabController(
       length: 4,
       child: Scaffold(
-        body: NestedScrollView(
+        body: WinterScene(
+          force: widget.venue.type == 'كافيه' ? 'steam' : null,
+          child: NestedScrollView(
           headerSliverBuilder: (context, _) => [
             SliverAppBar(
               pinned: true,
@@ -352,6 +355,7 @@ class _VenueScreenState extends State<VenueScreen> {
               tablesTab(),
             ],
           ),
+        ),
         ),
         bottomNavigationBar: SafeArea(
           child: Padding(

@@ -3,35 +3,37 @@ import 'package:flutter/material.dart';
 import 'anim.dart';
 import 'photos.dart';
 
-const bg = Color(0xFFF5F9FD);
-const bg2 = Color(0xFFEAF2FA);
-const cardColor = Color(0xFFFFFFFF);
-const line = Color(0xFFD5E3F0);
-const fg = Color(0xFF26333F);
-const muted = Color(0xFF617282);
-const brand = Color(0xFFC3DDF2);
-const gold = Color(0xFF3A6D99);
+const bg = Color(0xFF17161A);
+const bg2 = Color(0xFF1E1D22);
+const cardColor = Color(0xFF232228);
+const line = Color(0xFF3A3630);
+const fg = Color(0xFFF4EFE6);
+const muted = Color(0xFFA8A094);
+const brand = Color(0xFF4A3F28);
+const gold = Color(0xFFE0B75A);
 
 ThemeData appTheme() {
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
   return ThemeData(
     useMaterial3: true,
     fontFamily: 'Tajawal',
-    brightness: Brightness.light,
+    brightness: Brightness.dark,
     scaffoldBackgroundColor: bg,
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {TargetPlatform.android: SoftTransition()},
     ),
     colorScheme: ColorScheme.fromSeed(
       seedColor: brand,
-      brightness: Brightness.light,
+      brightness: Brightness.dark,
       primary: gold,
+      onPrimary: bg,
       surface: bg2,
+      onSurface: fg,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: brand,
-        foregroundColor: fg,
+        backgroundColor: gold,
+        foregroundColor: bg,
         shape: shape,
         minimumSize: const Size.fromHeight(46),
       ),
@@ -56,7 +58,7 @@ BoxDecoration cardBox() => BoxDecoration(
       borderRadius: BorderRadius.circular(22),
       boxShadow: const [
         BoxShadow(
-            color: Color(0x123A6D99), blurRadius: 16, offset: Offset(0, 6)),
+            color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 6)),
       ],
     );
 
@@ -77,7 +79,7 @@ class Picture extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        gradient: const RadialGradient(colors: [Color(0xFFE3F0FB), Color(0xFFC3DBF0)]),
+        gradient: const RadialGradient(colors: [Color(0xFF3A3426), Color(0xFF26231D)]),
       ),
       child: Text(
         word.substring(0, 1),
@@ -111,7 +113,7 @@ class ItemPicture extends StatelessWidget {
       height: 64,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        gradient: const RadialGradient(colors: [Color(0xFFE3F0FB), Color(0xFFC3DBF0)]),
+        gradient: const RadialGradient(colors: [Color(0xFF3A3426), Color(0xFF26231D)]),
       ),
       child: Icon(icon, color: gold),
     );

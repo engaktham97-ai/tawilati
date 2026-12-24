@@ -47,7 +47,7 @@ class _BrandSplashState extends State<BrandSplash>
         parent: intro, curve: const Interval(0.6, 1, curve: Curves.easeOut));
     return Scaffold(
       body: SnowBackground(
-        colors: const [Color(0xFFC9D6E6), Color(0xFFE9EEF4), Color(0xFFFDFCFB)],
+        colors: const [Color(0xFF0F0E13), Color(0xFF1B1A22), Color(0xFF2B2620)],
         child: CustomPaint(
           foregroundPainter: _WinterGround(),
           child: Center(
@@ -116,7 +116,7 @@ class _Beanie extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final wool = Paint()..color = const Color(0xFF2F4F70);
+    final wool = Paint()..color = const Color(0xFF8C2F39);
     final dome = Path()
       ..moveTo(w * 0.08, h * 0.78)
       ..quadraticBezierTo(w * 0.1, h * 0.12, w * 0.5, h * 0.16)
@@ -126,7 +126,7 @@ class _Beanie extends CustomPainter {
     canvas.drawRRect(
         RRect.fromRectAndRadius(Rect.fromLTRB(0, h * 0.7, w, h),
             const Radius.circular(12)),
-        Paint()..color = const Color(0xFF223C57));
+        Paint()..color = const Color(0xFF6E232C));
     final rib = Paint()
       ..color = const Color(0x55FFFFFF)
       ..strokeWidth = 3;

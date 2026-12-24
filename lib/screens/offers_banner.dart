@@ -50,7 +50,7 @@ class _OffersBannerState extends State<OffersBanner> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
-            gradient: const LinearGradient(colors: [brand, Color(0xFFE9F3FC)]),
+            gradient: const LinearGradient(colors: [brand, Color(0xFF2A261F)]),
           ),
           child: Row(
             children: [

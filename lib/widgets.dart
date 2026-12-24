@@ -123,7 +123,7 @@ class _SplashScreenState extends State<SplashScreen> {
             SizedBox(height: 16),
             Center(
               child: Text('Booking Advisor',
-                  style: TextStyle(fontSize: 26, color: Color(0xFFC3DDF2))),
+                  style: TextStyle(fontSize: 26, color: gold)),
             ),
           ],
         ),
@@ -530,7 +530,7 @@ class _BeansPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final bean = Paint()..color = const Color(0x263A6D99);
+    final bean = Paint()..color = const Color(0x33E0B75A);
     final crease = Paint()
       ..color = const Color(0x55FFFFFF)
       ..style = PaintingStyle.stroke

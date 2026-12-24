@@ -30,7 +30,7 @@ class _ShimmerState extends State<Shimmer>
           shaderCallback: (rect) => LinearGradient(
             begin: Alignment(-3 + 6 * controller.value, 0),
             end: Alignment(-1 + 6 * controller.value, 0),
-            colors: const [line, Colors.white, line],
+            colors: const [line, Color(0xFF524A38), line],
           ).createShader(rect),
           child: child,
         ),

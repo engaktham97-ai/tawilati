@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// المظهر: حسب النظام أو فاتح أو داكن.
-final ValueNotifier<ThemeMode> appearance = ValueNotifier(ThemeMode.light);
+/// المظهر: الليل الذهبي هو الأصل، والفاتح بقلب الإضاءة.
+final ValueNotifier<ThemeMode> appearance = ValueNotifier(ThemeMode.dark);
+
+/// الخلفية المتحركة: auto, snow, rain, petals, leaves, lanterns, steam, none.
+final ValueNotifier<String> backdrop = ValueNotifier('auto');
 
 Future<void> loadAppearance() async {
   try {
     final store = await SharedPreferences.getInstance();
-    final saved = store.getString('appearance');
+    final saved = store.getString('appearance2');
     appearance.value = ThemeMode.values
-        .firstWhere((m) => m.name == saved, orElse: () => ThemeMode.light);
+        .firstWhere((m) => m.name == saved, orElse: () => ThemeMode.dark);
+    backdrop.value = store.getString('backdrop') ?? 'auto';
   } catch (_) {}
 }
 
@@ -17,7 +21,15 @@ Future<void> setAppearance(ThemeMode mode) async {
   appearance.value = mode;
   try {
     final store = await SharedPreferences.getInstance();
-    await store.setString('appearance', mode.name);
+    await store.setString('appearance2', mode.name);
+  } catch (_) {}
+}
+
+Future<void> setBackdrop(String value) async {
+  backdrop.value = value;
+  try {
+    final store = await SharedPreferences.getInstance();
+    await store.setString('backdrop', value);
   } catch (_) {}
 }
 
@@ -29,20 +41,20 @@ const _invert = ColorFilter.matrix(<double>[
   0, 0, 0, 1, 0,
 ]);
 
-/// الوضع الداكن للتطبيق كله.
+/// الوضع الفاتح للتطبيق كله.
 class DarkFilter extends StatelessWidget {
   final Widget child;
   const DarkFilter({super.key, required this.child});
 
-  static bool isDark(BuildContext context) =>
-      appearance.value == ThemeMode.dark ||
+  static bool isLight(BuildContext context) =>
+      appearance.value == ThemeMode.light ||
       (appearance.value == ThemeMode.system &&
-          MediaQuery.platformBrightnessOf(context) == Brightness.dark);
+          MediaQuery.platformBrightnessOf(context) == Brightness.light);
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<ThemeMode>(
         valueListenable: appearance,
-        builder: (context, _, __) => isDark(context)
+        builder: (context, _, __) => isLight(context)
             ? ColorFiltered(colorFilter: _invert, child: child)
             : child,
       );
@@ -56,7 +68,7 @@ class KeepColors extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<ThemeMode>(
         valueListenable: appearance,
-        builder: (context, _, __) => DarkFilter.isDark(context)
+        builder: (context, _, __) => DarkFilter.isLight(context)
             ? ColorFiltered(colorFilter: _invert, child: child)
             : child,
       );

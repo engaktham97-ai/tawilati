@@ -58,11 +58,11 @@ class TawilatiApp extends StatelessWidget {
 
 // لون هادئ لكل تبويب: استكشاف، طلباتي، المحفوظات، الحساب
 const tabColors = [
-  Color(0xFFF5F9FD), // كريمي
-  Color(0xFFF1F6FB), // سماوي
-  Color(0xFFF3F7FC), // مريمية
-  Color(0xFFF2F5FB), // وردي ترابي
-  Color(0xFFF4F6FA), // خزامى
+  Color(0xFF17161A), // كريمي
+  Color(0xFF18171C), // سماوي
+  Color(0xFF191719), // مريمية
+  Color(0xFF1A171B), // وردي ترابي
+  Color(0xFF171719), // خزامى
 ];
 
 class Root extends StatefulWidget {
@@ -277,7 +277,7 @@ class _RootState extends State<Root> {
               ? FloatingActionButton.extended(
                   onPressed: () => quickBook(context, repo),
                   backgroundColor: gold,
-                  foregroundColor: Colors.white,
+                  foregroundColor: bg,
                   icon: const Icon(Icons.bolt),
                   label: const Text('حجز سريع'),
                 )
@@ -313,7 +313,7 @@ class BottomBar extends StatelessWidget {
           borderRadius: BorderRadius.circular(32),
           boxShadow: const [
             BoxShadow(
-                color: Color(0x2A3A6D99), blurRadius: 20, offset: Offset(0, 6))
+                color: Color(0x66000000), blurRadius: 20, offset: Offset(0, 6))
           ],
         ),
         child: SafeArea(

@@ -65,7 +65,7 @@ class _EmptyStateState extends State<EmptyState>
                   onPressed: widget.onPressed,
                   style: FilledButton.styleFrom(
                       backgroundColor: gold,
-                      foregroundColor: Colors.white,
+                      foregroundColor: bg,
                       minimumSize: const Size.fromHeight(52)),
                   child: Text(widget.button!,
                       style: const TextStyle(fontWeight: FontWeight.bold)),

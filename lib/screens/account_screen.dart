@@ -108,7 +108,7 @@ class AccountScreen extends StatelessWidget {
               height: 52,
               decoration: BoxDecoration(
                   color: gold, borderRadius: BorderRadius.circular(16)),
-              child: const Icon(Icons.person, color: Colors.white),
+              child: const Icon(Icons.person, color: bg),
             ),
             title: const Text('الحساب الشخصي',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
@@ -204,7 +204,40 @@ class AccountScreen extends StatelessWidget {
               children: [
                 mode(Icons.contrast, 'النظام', ThemeMode.system),
                 mode(Icons.light_mode_outlined, 'فاتح', ThemeMode.light),
-                mode(Icons.dark_mode_outlined, 'داكن', ThemeMode.dark),
+                mode(Icons.dark_mode_outlined, 'ليلي', ThemeMode.dark),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 22),
+        const Text('الخلفية المتحركة',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: cardBox(),
+          child: ValueListenableBuilder<String>(
+            valueListenable: backdrop,
+            builder: (_, value, __) => Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final e in const {
+                  'auto': '✨ تلقائي',
+                  'snow': '❄️ ثلج',
+                  'rain': '🌧️ مطر',
+                  'petals': '🌸 ورد',
+                  'leaves': '🍂 خريف',
+                  'lanterns': '🏮 فوانيس',
+                  'steam': '☕ قهوة',
+                  'none': '⏸️ إيقاف',
+                }.entries)
+                  ChoiceChip(
+                    label: Text(e.value),
+                    selected: value == e.key,
+                    selectedColor: brand,
+                    onSelected: (_) => setBackdrop(e.key),
+                  ),
               ],
             ),
           ),
@@ -231,7 +264,7 @@ class AccountScreen extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
               gradient: const LinearGradient(
-                  colors: [Color(0xFF34587D), Color(0xFF4F7FAB)]),
+                  colors: [Color(0xFF3A3020), Color(0xFF6B5730)]),
             ),
             child: const Row(
               children: [
