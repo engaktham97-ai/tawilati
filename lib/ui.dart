@@ -49,8 +49,13 @@ class SquareButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
   final int badge;
+  final bool plain; // أيقونة فقط بدون مربع حواليها
   const SquareButton(
-      {super.key, required this.icon, required this.onTap, this.badge = 0});
+      {super.key,
+      required this.icon,
+      required this.onTap,
+      this.badge = 0,
+      this.plain = false});
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -60,16 +65,18 @@ class SquareButton extends StatelessWidget {
           width: 40,
           height: 40,
           alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: neonColor, width: 1.2),
-            boxShadow: neonShadow,
-          ),
+          decoration: plain
+              ? null
+              : BoxDecoration(
+                  color: cardColor,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: neonColor, width: 1.2),
+                  boxShadow: neonShadow,
+                ),
           child: Badge(
             isLabelVisible: badge > 0,
             label: Text('$badge'),
-            child: Icon(icon, color: gold, size: 19),
+            child: Icon(icon, color: gold, size: plain ? 23 : 19),
           ),
         ),
       );
@@ -124,7 +131,11 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
         children: [
           avatar,
           const SizedBox(width: 10),
-          bell,
+          SquareButton(
+              icon: Icons.notifications_none,
+              badge: waiting,
+              onTap: onBell,
+              plain: true),
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -144,9 +155,9 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
               ],
             ),
           ),
-          SquareButton(icon: Icons.tune, onTap: onSearch),
+          SquareButton(icon: Icons.tune, onTap: onSearch, plain: true),
           const SizedBox(width: 10),
-          SquareButton(icon: Icons.saved_search, onTap: onSearch),
+          SquareButton(icon: Icons.saved_search, onTap: onSearch, plain: true),
         ],
       );
 
