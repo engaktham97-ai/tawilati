@@ -131,6 +131,7 @@ class _BookingSheetState extends State<BookingSheet> {
   late bool meal = widget.lines.isNotEmpty;
   late int guests = widget.repo.guests;
   String occasion = 'مع أصدقاء';
+  bool kids = false;
   String governorate = 'درعا';
   String? area;
   String location = '';
@@ -284,7 +285,8 @@ class _BookingSheetState extends State<BookingSheet> {
       time: time,
       guests: guests,
       table: chosen,
-      occasion: [occasion, ...extras].join(' + '),
+      occasion:
+          [occasion, if (kids) 'في أطفال', ...extras].join(' + '),
     );
     setState(() {
       sending = true;
@@ -317,9 +319,10 @@ class _BookingSheetState extends State<BookingSheet> {
         Text('حجز في ${widget.venue.name}',
             style: Theme.of(context).textTheme.titleLarge),
         title('الحجز لشو؟'),
-        Wrap(
-          spacing: 8,
-          children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
             for (final (o, icon) in const [
               ('لحالي', Icons.person),
               ('مع أصدقاء', Icons.groups),
@@ -328,16 +331,49 @@ class _BookingSheetState extends State<BookingSheet> {
               ('عيد ميلاد', Icons.cake),
               ('جلسة عمل', Icons.work),
             ])
-              ChoiceChip(
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: ChoiceChip(
                 avatar: Icon(icon, size: 18, color: gold),
                 showCheckmark: false,
                 label: Text(o),
                 selected: occasion == o,
                 selectedColor: brand,
                 onSelected: (_) => setState(() => occasion = o),
+              )),
+            ],
+          ),
+        ),
+        title('في أطفال؟'),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final (label, value) in const [('لا', false), ('نعم', true)])
+              ChoiceChip(
+                label: Text(label),
+                selected: kids == value,
+                selectedColor: brand,
+                onSelected: (_) => setState(() => kids = value),
               ),
           ],
         ),
+        title('اختر التاريخ'),
+        picker(Icons.calendar_today, formatDate(date), pickDate),
+        title('التوقيت'),
+        Row(children: [
+          Icon(Icons.circle,
+              size: 12,
+              color: widget.repo.workingHours(widget.venue) != null &&
+                      widget.repo
+                          .isOpenAt(widget.venue, DateTime.now().hour)
+                  ? const Color(0xFF178A4A)
+                  : muted),
+          const SizedBox(width: 8),
+          Expanded(child: Text(hoursText)),
+        ]),
+        const SizedBox(height: 8),
+        picker(Icons.schedule, hour == null ? 'اختر الوقت' : clock(hour!),
+            pickTime),
         Row(
           children: [
             const Text('عدد الأشخاص'),
@@ -371,23 +407,6 @@ class _BookingSheetState extends State<BookingSheet> {
           selected: table,
           onPick: (t) => setState(() => table = t),
         ),
-        title('اختر التاريخ'),
-        picker(Icons.calendar_today, formatDate(date), pickDate),
-        title('التوقيت'),
-        Row(children: [
-          Icon(Icons.circle,
-              size: 12,
-              color: widget.repo.workingHours(widget.venue) != null &&
-                      widget.repo
-                          .isOpenAt(widget.venue, DateTime.now().hour)
-                  ? const Color(0xFF178A4A)
-                  : muted),
-          const SizedBox(width: 8),
-          Expanded(child: Text(hoursText)),
-        ]),
-        const SizedBox(height: 8),
-        picker(Icons.schedule, hour == null ? 'اختر الوقت' : clock(hour!),
-            pickTime),
         const SizedBox(height: 12),
         SwitchListTile(
           secondary: const Icon(Icons.restaurant, color: gold),
