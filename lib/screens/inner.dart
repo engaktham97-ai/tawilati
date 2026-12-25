@@ -993,6 +993,13 @@ class _ManagerPanelState extends State<ManagerPanel> {
               ),
               const SizedBox(height: 16),
               _title('إجراءات الإدارة'),
+              FilledButton.icon(
+                onPressed: () => openRole(context, repo, 'متوفر / خلص',
+                    (_) => AvailabilityScreen(repo: repo)),
+                icon: const Icon(Icons.no_food),
+                label: const Text('خلص صنف؟ اطفيه من المنيو'),
+              ),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   action(

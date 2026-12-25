@@ -267,3 +267,65 @@ class _MenuEditorState extends State<MenuEditor> {
     );
   }
 }
+
+/// مفاتيح سريعة لصاحب المحل: أي صنف بيطفيه بيختفي من المنيو عند الزبون.
+class AvailabilityScreen extends StatefulWidget {
+  final Repository repo;
+  const AvailabilityScreen({super.key, required this.repo});
+
+  @override
+  State<AvailabilityScreen> createState() => _AvailabilityScreenState();
+}
+
+class _AvailabilityScreenState extends State<AvailabilityScreen> {
+  late Venue venue = widget.repo.managedVenues.first;
+  String search = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final menu = widget.repo.menuOf(venue);
+    final off = menu.where((i) => !i.available).length;
+    final items = menu.where((i) => i.name.contains(search.trim())).toList()
+      // المطفي فوق ليرجع يشغّله بسهولة
+      ..sort((a, b) => (a.available ? 1 : 0) - (b.available ? 1 : 0));
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (widget.repo.managedVenues.length > 1)
+          DropdownButton<Venue>(
+            value: venue,
+            isExpanded: true,
+            items: [
+              for (final v in widget.repo.managedVenues)
+                DropdownMenuItem(value: v, child: Text(v.name)),
+            ],
+            onChanged: (v) => setState(() => venue = v!),
+          ),
+        TextField(
+          decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search), hintText: 'دوّر على صنف'),
+          onChanged: (v) => setState(() => search = v),
+        ),
+        const SizedBox(height: 8),
+        Text(
+            off == 0
+                ? 'كل الأصناف ظاهرة للزبون. اطفي يلي خلص.'
+                : '$off صنف مخفي عن الزبون',
+            style: const TextStyle(color: muted)),
+        for (final i in items)
+          SwitchListTile(
+            title: Text(i.name),
+            subtitle: Text(i.available ? i.category : 'خلص · مخفي'),
+            value: i.available,
+            onChanged: (on) async {
+              final error = await widget.repo.setSoldOut(venue, i.name, !on);
+              if (error != null && context.mounted) {
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(SnackBar(content: Text(error)));
+              }
+            },
+          ),
+      ],
+    );
+  }
+}

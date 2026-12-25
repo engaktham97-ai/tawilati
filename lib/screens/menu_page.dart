@@ -119,7 +119,12 @@ class _MenuPageState extends State<MenuPage> {
   Widget list() {
     final menu = widget.repo.menuOf(widget.venue);
     final offers = widget.repo.offersOf(widget.venue);
-    final items = menu.where((i) => i.name.contains(search.trim())).toList();
+    // يلي خلص ما بيبين للزبون ولا بيضل بسلته
+    final gone = {for (final i in menu) if (!i.available) i.name};
+    cart.removeWhere((name, _) => gone.contains(name));
+    final items = menu
+        .where((i) => i.available && i.name.contains(search.trim()))
+        .toList();
     final categories = items.map((i) => i.category).toSet();
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -166,8 +171,8 @@ class _MenuPageState extends State<MenuPage> {
                 index: n,
                 child: card(
                   i.name,
-                  '${i.price == 0 ? 'السعر حسب المحل' : money(i.price)} · ${i.available ? 'متوفر' : 'خلص'}',
-                  i.available ? counter(i.name, i.price) : null,
+                  i.price == 0 ? 'السعر حسب المحل' : money(i.price),
+                  counter(i.name, i.price),
                 )),
         ],
       ],
@@ -175,15 +180,20 @@ class _MenuPageState extends State<MenuPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: widget.repo,
+        builder: (context, _) => page(context),
+      );
+
+  Widget page(BuildContext context) {
+    for (final i in widget.repo.menuOf(widget.venue)) {
+      if (!i.available) cart.remove(i.name);
+    }
     final total = cart.values.fold<int>(0, (sum, l) => sum + l.total);
     final delivers = widget.venue.deliveryFees.isNotEmpty;
     return Scaffold(
       appBar: AppBar(title: Text('منيو ${widget.venue.name}')),
-      body: ListenableBuilder(
-        listenable: widget.repo,
-        builder: (_, __) => list(),
-      ),
+      body: list(),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(12),
