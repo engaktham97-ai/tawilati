@@ -25,6 +25,48 @@ service cloud.firestore {
     function mine() {
       return signedIn() && resource.data.uid == request.auth.uid;
     }
+    // حساب مسجّل بإيميل، مو دخول مجهول
+    function member() {
+      return signedIn() && 'email' in request.auth.token;
+    }
+    function slotPath(id) {
+      return /databases/$(database)/documents/slots/$(id);
+    }
+    function requestPath(id) {
+      return /databases/$(database)/documents/requests/$(id);
+    }
+    function validRequest(d) {
+      return d.uid == request.auth.uid
+        && d.status == 'pending'
+        && d.keys().hasOnly(['uid', 'created', 'number', 'venue', 'type', 'area',
+          'name', 'phone', 'note', 'status', 'kind', 'time', 'guests', 'table',
+          'seats', 'place', 'occasion', 'slot', 'deliveryArea', 'address', 'fee',
+          'paymentRef', 'location', 'lines'])
+        && d.created is int && d.number is int
+        && d.venue is string && d.type is string && d.area is string
+        && d.name is string && d.name.size() <= 100
+        && d.phone is string && d.phone.size() <= 30
+        && d.note is string && d.note.size() <= 1000;
+    }
+    // كل حجز مربوط بخانة طاولته، وما بتنحجز الخانة مرتين
+    function validBooking(d, id) {
+      return d.time is timestamp
+        && d.time > request.time - duration.value(1, 'h')
+        && d.guests is int && d.guests > 0 && d.guests <= 50
+        && d.table is int && d.seats is int
+        && d.place is string && d.occasion is string
+        && d.slot == d.venue.replace('/', '-') + '_'
+          + string(d.time.toMillis() - d.time.toMillis() % 3600000) + '_'
+          + string(d.table)
+        && existsAfter(slotPath(d.slot))
+        && getAfter(slotPath(d.slot)).data.request == id;
+    }
+    function validOrder(d) {
+      return d.lines is list && d.lines.size() > 0 && d.lines.size() <= 100
+        && d.fee is int && d.fee >= 0
+        && d.deliveryArea is string && d.address is string
+        && d.paymentRef is string && d.location is string;
+    }
     function changes(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
@@ -54,15 +96,33 @@ service cloud.firestore {
     match /requests/{id} {
       allow delete: if mine();
       allow read: if admin() || mine() || owns(resource.data.venue) || drives();
-      allow create: if signedIn()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == 'pending';
-      allow update: if ((admin() || owns(resource.data.venue)) && changes(['status']))
-        || (mine() && changes(['stars', 'review']))
-        || (mine() && changes(['status']) && request.resource.data.status == 'cancelled')
+      allow create: if member()
+        && validRequest(request.resource.data)
+        && ((request.resource.data.kind == 'booking'
+              && validBooking(request.resource.data, id))
+            || (request.resource.data.kind == 'order'
+              && validOrder(request.resource.data)));
+      allow update: if ((admin() || owns(resource.data.venue))
+            && changes(['status', 'reason', 'noShow'])
+            && request.resource.data.status in
+              ['confirmed', 'rejected', 'cancelled', 'onTheWay', 'delivered'])
+        || (mine() && changes(['stars'])
+            && request.resource.data.stars is int
+            && request.resource.data.stars >= 1
+            && request.resource.data.stars <= 5
+            && resource.data.status in ['confirmed', 'delivered'])
+        || (mine() && changes(['review'])
+            && request.resource.data.review is string
+            && request.resource.data.review.size() <= 500)
+        || (mine() && changes(['status'])
+            && request.resource.data.status == 'cancelled'
+            && resource.data.status in ['pending', 'confirmed'])
         || ((admin() || owns(resource.data.venue)) && changes(['driver', 'driverName']))
         || (drives() && changes(['status'])
-            && request.resource.data.status in ['onTheWay', 'delivered']);
+            && ((request.resource.data.status == 'onTheWay'
+                  && resource.data.status in ['pending', 'confirmed'])
+              || (request.resource.data.status == 'delivered'
+                  && resource.data.status == 'onTheWay')));
     }
     match /photos/{id} {
       allow read: if signedIn();
@@ -76,8 +136,19 @@ service cloud.firestore {
     }
     match /slots/{id} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-      allow delete: if admin() || mine() || owns(resource.data.get('venue', ''));
+      allow create: if member()
+        && request.resource.data.uid == request.auth.uid
+        && existsAfter(requestPath(request.resource.data.request))
+        && getAfter(requestPath(request.resource.data.request)).data.uid
+          == request.auth.uid
+        && getAfter(requestPath(request.resource.data.request)).data.slot == id;
+      // الزبون ما بيحرر خانة حجزه إلا بعد إلغائه
+      allow delete: if admin()
+        || owns(resource.data.get('venue', ''))
+        || (mine() && (resource.data.get('request', '') == ''
+          || !existsAfter(requestPath(resource.data.request))
+          || getAfter(requestPath(resource.data.request)).data.status
+            in ['cancelled', 'rejected']));
     }
   }
 }

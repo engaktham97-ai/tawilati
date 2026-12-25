@@ -129,7 +129,7 @@ class BookingsScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('${r.title} • ${r.status.label}',
+                            Text('${r.title} • ${r.statusText}',
                                 style: TextStyle(
                                     color: color,
                                     fontSize: 13,
@@ -196,7 +196,7 @@ class BookingsScreen extends StatelessWidget {
               r.status != BookingStatus.cancelled)
             OrderTimeline(r.status),
           if (!ticket)
-            Text(r.status.label, style: const TextStyle(color: gold)),
+            Text(r.statusText, style: const TextStyle(color: gold)),
           if (r is Order && r.driverName.isNotEmpty)
             Text('الدليفري: ${r.driverName}'),
           if (forOwner &&
@@ -260,6 +260,17 @@ class BookingsScreen extends StatelessWidget {
               icon: const Icon(Icons.done_all),
               label: const Text('تم التوصيل'),
             ),
+          if (forOwner &&
+              r is Booking &&
+              r.status == BookingStatus.confirmed &&
+              DateTime.now()
+                  .isAfter(r.time.add(const Duration(minutes: 15))))
+            OutlinedButton.icon(
+              onPressed: () => repo.setStatus(r, BookingStatus.cancelled,
+                  noShow: true),
+              icon: const Icon(Icons.person_off),
+              label: const Text('الزبون ما إجا، حرّر الطاولة'),
+            ),
           if (forOwner && r.status == BookingStatus.pending) ...[
             if (r is Order && r.paymentRef.isNotEmpty)
               const Text('تأكد من وصول التحويل على شام كاش قبل التأكيد'),
@@ -271,7 +282,7 @@ class BookingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: () => repo.setStatus(r, BookingStatus.rejected),
+              onPressed: () => rejectRequest(context, repo, r),
               icon: const Icon(Icons.close),
               label: const Text('رفض'),
             ),
@@ -383,4 +394,31 @@ class BookingsScreen extends StatelessWidget {
     );
     if (result != null) await repo.writeReview(r, result);
   }
+}
+
+const rejectReasons = [
+  'المنتج غير متوفر حالياً',
+  'المطعم مزدحم جداً',
+  'المطعم مغلق',
+  'لا يمكن تجهيز الطلب حالياً',
+  'مشكلة تقنية',
+  'سبب آخر',
+];
+
+/// يسأل عن السبب ثم يرفض. الرجوع بدون اختيار ما بيرفض.
+Future<void> rejectRequest(
+    BuildContext context, Repository repo, Request request) async {
+  final reason = await showDialog<String>(
+    context: context,
+    builder: (dialog) => SimpleDialog(
+      title: const Text('سبب الرفض'),
+      children: [
+        for (final r in rejectReasons)
+          SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialog, r), child: Text(r)),
+      ],
+    ),
+  );
+  if (reason == null) return;
+  await repo.setStatus(request, BookingStatus.rejected, reason: reason);
 }

@@ -62,7 +62,7 @@ class NotificationsScreen extends StatelessWidget {
                       context,
                       Icons.receipt_long,
                       '${r.title} رقم ${r.number}',
-                      '${r.venue.name} · ${r.status.label}',
+                      '${r.venue.name} · ${r.statusText}',
                       false),
               ],
             );

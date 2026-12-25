@@ -915,6 +915,10 @@ class _ManagerPanelState extends State<ManagerPanel> {
                         value: repo.accepting(venue),
                         onChanged: (v) => save(venue, 'accepting', v)),
                     SwitchLine(
+                        title: 'استقبال طلبات التوصيل',
+                        value: repo.delivering(venue),
+                        onChanged: (v) => save(venue, 'delivering', v)),
+                    SwitchLine(
                         title: 'تفعيل إضافات الهدايا على الطاولات',
                         value: repo.giftsOn(venue),
                         onChanged: (v) => save(venue, 'gifts', v)),
@@ -1075,8 +1079,7 @@ class _ManagerPanelState extends State<ManagerPanel> {
                             minimumSize: const Size(0, 36),
                             foregroundColor: _red,
                             side: const BorderSide(color: _red)),
-                        onPressed: () =>
-                            repo.setStatus(r, BookingStatus.rejected),
+                        onPressed: () => rejectRequest(context, repo, r),
                         icon: const Icon(Icons.close, size: 16),
                         label: const Text('رفض'),
                       ),

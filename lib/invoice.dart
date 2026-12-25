@@ -44,7 +44,7 @@ Future<Uint8List> buildInvoice(Request request) async {
           row('الهاتف', request.phone),
           for (final d in request.details) row(d[0], d[1]),
           if (request.note.isNotEmpty) row('ملاحظة', request.note),
-          row('الحالة', request.status.label),
+          row('الحالة', request.statusText),
           pw.Divider(),
           pw.Text('ريفو - Rivo', textAlign: pw.TextAlign.center),
         ],

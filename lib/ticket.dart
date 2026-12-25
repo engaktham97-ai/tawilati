@@ -93,7 +93,7 @@ class Ticket extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: gold),
                       ),
-                      child: Text('${b.status.label} • رقم الحجز ${b.number}',
+                      child: Text('${b.statusText} • رقم الحجز ${b.number}',
                           style: const TextStyle(color: gold, fontSize: 11)),
                     ),
                     Expanded(
@@ -137,7 +137,7 @@ class Ticket extends StatelessWidget {
                         if (forOwner)
                           ('الزبون', '${b.name}\n${b.phone}')
                         else
-                          ('الحالة', b.status.label),
+                          ('الحالة', b.statusText),
                       ]),
                     ],
                   ),

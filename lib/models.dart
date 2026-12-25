@@ -83,6 +83,16 @@ abstract class Request {
   int stars = 0; // تقييم الزبون، صفر يعني لم يقيّم
   String id = ''; // معرّف المستند في قاعدة البيانات
   String review = ''; // تقييم مكتوب
+  String reason = ''; // سبب الرفض
+  bool noShow = false; // الزبون ما حضر
+
+  String get statusText {
+    if (noShow) return 'ما حضر';
+    if (status == BookingStatus.rejected && reason.isNotEmpty) {
+      return '${status.label}: $reason';
+    }
+    return status.label;
+  }
   String uid = ''; // صاحب الطلب
   int created = 0; // وقت الإرسال بالملّي ثانية
 

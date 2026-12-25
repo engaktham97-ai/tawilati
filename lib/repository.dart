@@ -262,6 +262,7 @@ class Repository extends ChangeNotifier {
   Future<String?> setShamCashCode(Venue venue, String code) =>
       _editMenu(venue, {'shamCash': code});
   bool accepting(Venue venue) => _menus[venue.name]?['accepting'] != false;
+  bool delivering(Venue venue) => _menus[venue.name]?['delivering'] != false;
   bool giftsOn(Venue venue) => _menus[venue.name]?['gifts'] == true;
   String aboutOf(Venue venue) =>
       _menus[venue.name]?['about'] as String? ?? _abouts[venue.name] ?? '';
@@ -574,7 +575,7 @@ class Repository extends ChangeNotifier {
   int get nextNumber => DateTime.now().millisecondsSinceEpoch % 1000000;
 
   String _slotId(Venue venue, TableSpot table, DateTime time) =>
-      '${venue.name.replaceAll('/', '-')}_${DateTime(time.year, time.month, time.day, time.hour).millisecondsSinceEpoch}_${table.number}';
+      '${venue.name.replaceAll('/', '-')}_${time.millisecondsSinceEpoch - time.millisecondsSinceEpoch % 3600000}_${table.number}';
 
   Future<void> connect() async {
     try {
@@ -660,9 +661,11 @@ class Repository extends ChangeNotifier {
               data != null &&
               data['uid'] == uid &&
               target[c.doc.id]?['status'] != data['status']) {
-            final status = BookingStatus.values.byName(data['status']);
-            news.value =
-                'طلبك من ${data['venue']} رقم ${data['number']}: ${status.label}';
+            final status = BookingStatus.values.asNameMap()[data['status']];
+            if (status != null) {
+              news.value =
+                  'طلبك من ${data['venue']} رقم ${data['number']}: ${status.label}';
+            }
           }
         }
       }
@@ -681,12 +684,18 @@ class Repository extends ChangeNotifier {
   }
 
   void _rebuild() {
-    final docs = {..._all, ..._owned, ..._delivery}.entries.toList()
-      ..sort((a, b) =>
-          (a.value['created'] as int).compareTo(b.value['created'] as int));
+    final list = <Request>[];
+    for (final d in {..._all, ..._owned, ..._delivery}.entries) {
+      try {
+        list.add(_read(d.key, d.value));
+      } catch (e) {
+        debugPrint('طلب تالف ${d.key}: $e');
+      }
+    }
+    list.sort((a, b) => a.created.compareTo(b.created));
     requests
       ..clear()
-      ..addAll(docs.map((d) => _read(d.key, d.value)));
+      ..addAll(list);
     notifyListeners();
   }
 
@@ -736,6 +745,8 @@ class Repository extends ChangeNotifier {
     request.created = m['created'] ?? 0;
     request.stars = m['stars'] ?? 0;
     request.review = m['review'] ?? '';
+    request.reason = m['reason'] ?? '';
+    request.noShow = m['noShow'] == true;
     request.status = BookingStatus.values.byName(m['status']);
     return request;
   }
@@ -796,6 +807,7 @@ class Repository extends ChangeNotifier {
       final result = await current.linkWithCredential(
           EmailAuthProvider.credential(email: email, password: password));
       await result.user!.updateDisplayName('$name\n$phone');
+      await result.user!.getIdToken(true); // حتى تعرف القواعد إنه صار حساب
       user = User(name, phone);
       notifyListeners();
       return null;
@@ -873,7 +885,7 @@ class Repository extends ChangeNotifier {
       await account.reauthenticateWithCredential(
           EmailAuthProvider.credential(email: mail, password: password));
       final db = FirebaseFirestore.instance;
-      for (final name in ['slots', 'requests', 'messages']) {
+      for (final name in ['requests', 'slots', 'messages']) {
         final found = await db
             .collection(name)
             .where('uid', isEqualTo: account.uid)
@@ -912,22 +924,46 @@ class Repository extends ChangeNotifier {
     await _restart();
   }
 
+  static const maxBookings = 3;
+
+  String? _refusal(Request request) {
+    if (request is Order) {
+      if (!delivering(request.venue)) return 'المكان موقّف طلبات التوصيل هلق';
+      if (!isOpenAt(request.venue, DateTime.now().hour)) {
+        return 'المكان مسكّر هلق';
+      }
+    } else if (!manages) {
+      final upcoming = myRequests.whereType<Booking>().where((b) =>
+          (b.status == BookingStatus.pending ||
+              b.status == BookingStatus.confirmed) &&
+          b.time.isAfter(DateTime.now()));
+      if (upcoming.length >= maxBookings) {
+        return 'عندك $maxBookings حجوزات قادمة، ألغِ واحد قبل ما تحجز كمان';
+      }
+    }
+    return null;
+  }
+
   /// يرسل الحجز أو الطلب. يعيد رسالة خطأ أو null عند النجاح.
   Future<String?> add(Request request) async {
     if (uid == null) await connect();
     if (uid == null) return 'ما في اتصال. تأكد من الإنترنت وجرّب مرة تانية';
+    final refusal = _refusal(request);
+    if (refusal != null) return refusal;
     final doc = _db.collection('requests').doc();
     try {
       // المعاملة تفشل بدون إنترنت ولا تُرسل لاحقاً
       final taken = await _db.runTransaction<bool>((tx) async {
         if (request is Booking) {
-          final slot = _db
-              .collection('slots')
-              .doc(_slotId(request.venue, request.table, request.time));
+          final id = _slotId(request.venue, request.table, request.time);
+          final slot = _db.collection('slots').doc(id);
           if ((await tx.get(slot)).exists) return true;
-          tx.set(slot, {'uid': uid, 'venue': request.venue.name});
+          tx.set(slot,
+              {'uid': uid, 'venue': request.venue.name, 'request': doc.id});
+          tx.set(doc, {..._write(request), 'slot': id});
+        } else {
+          tx.set(doc, _write(request));
         }
-        tx.set(doc, _write(request));
         return false;
       }).timeout(const Duration(seconds: 20));
       return taken ? 'هالطاولة انحجزت قبل شوي، اختر غيرها' : null;
@@ -936,11 +972,11 @@ class Repository extends ChangeNotifier {
     }
   }
 
-  Future<void> setStatus(Request request, BookingStatus status) async {
-    try {
+  Future<void> setStatus(Request request, BookingStatus status,
+      {String reason = '', bool noShow = false}) async {
+    Future<void> send(Map<String, Object> data) {
       final batch = _db.batch()
-        ..update(_db.collection('requests').doc(request.id),
-            {'status': status.name});
+        ..update(_db.collection('requests').doc(request.id), data);
       if (request is Booking &&
           (status == BookingStatus.rejected ||
               status == BookingStatus.cancelled)) {
@@ -948,7 +984,22 @@ class Repository extends ChangeNotifier {
             .collection('slots')
             .doc(_slotId(request.venue, request.table, request.time)));
       }
-      await batch.commit();
+      return batch.commit();
+    }
+
+    final basic = <String, Object>{'status': status.name};
+    final extra = <String, Object>{
+      if (reason.isNotEmpty) 'reason': reason,
+      if (noShow) 'noShow': true,
+    };
+    try {
+      try {
+        await send({...basic, ...extra});
+      } on FirebaseException catch (e) {
+        // القواعد القديمة ما بتسمح بالحقول الجديدة
+        if (extra.isEmpty || e.code != 'permission-denied') rethrow;
+        await send(basic);
+      }
     } catch (e) {
       _fail(e);
     }
