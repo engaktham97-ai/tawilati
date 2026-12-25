@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../ui.dart';
 import '../widgets.dart';
 import 'bookings_screen.dart';
+import 'map_pick.dart';
 import 'home_screen.dart';
 import 'login_screen.dart';
 import 'menu_editor.dart';
@@ -512,12 +513,15 @@ class LocationPage extends StatefulWidget {
 class _LocationPageState extends State<LocationPage> {
   Future<void> update() async {
     final messenger = ScaffoldMessenger.of(context);
+    final place = await Navigator.of(context).push<PickedPlace>(
+        MaterialPageRoute(builder: (_) => const MapPickPage()));
+    if (place == null) return;
     await setSwitch(useLocation, 'useLocation', true);
-    await widget.repo.locate();
+    await widget.repo.savePlace(place.lat, place.lng, place.name);
     messenger.showSnackBar(SnackBar(
-        content: Text(widget.repo.position == null
-            ? 'شغّل GPS واسمح للتطبيق بالموقع'
-            : 'تحدّث موقعك')));
+        content: Text(place.name.isEmpty
+            ? 'انحفظ الموقع، بس ما قدرنا نجيب اسم المكان'
+            : 'أنت في: ${place.name}')));
   }
 
   @override
@@ -549,7 +553,14 @@ class _LocationPageState extends State<LocationPage> {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text(repo.position == null ? 'الموقع غير مفعّل' : 'تم تحديد موقعك',
+                    Text(
+                        repo.picked != null
+                            ? (repo.pickedName.isEmpty
+                                ? 'تم تحديد موقعك'
+                                : repo.pickedName)
+                            : repo.position == null
+                                ? 'الموقع غير مفعّل'
+                                : 'تم تحديد موقعك',
                         style: const TextStyle(
                             fontSize: 17, fontWeight: FontWeight.w700)),
                     if (repo.position != null) _badge('GPS شغّال'),

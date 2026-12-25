@@ -330,6 +330,34 @@ class Repository extends ChangeNotifier {
   }
 
   Position? position; // موقع الزبون إذا سمح
+
+  /// الموقع اللي أكده الزبون على الخريطة واسم مكانه. إله الأولوية على GPS.
+  (double, double)? picked;
+  String pickedName = '';
+
+  Future<void> savePlace(double lat, double lng, String name) async {
+    picked = (lat, lng);
+    pickedName = name;
+    notifyListeners();
+    try {
+      final store = await SharedPreferences.getInstance();
+      await store.setDouble('placeLat', lat);
+      await store.setDouble('placeLng', lng);
+      await store.setString('placeName', name);
+    } catch (_) {}
+  }
+
+  Future<void> loadPlace() async {
+    try {
+      final store = await SharedPreferences.getInstance();
+      final lat = store.getDouble('placeLat');
+      final lng = store.getDouble('placeLng');
+      if (lat == null || lng == null) return;
+      picked = (lat, lng);
+      pickedName = store.getString('placeName') ?? '';
+      notifyListeners();
+    } catch (_) {}
+  }
   final ValueNotifier<String?> news = ValueNotifier(null); // تغيّر حالة طلبي
 
   /// يقرأ الموقع إذا كان مسموحاً، بدون أن يطلب الإذن.
@@ -355,10 +383,13 @@ class Repository extends ChangeNotifier {
 
   /// بعد المكان بالكيلومتر، أو null إذا لم يُعرف موقعه أو موقع الزبون.
   double? distanceKm(Venue venue) {
-    final me = position;
+    final gps = position;
+    final me = useLocation.value
+        ? picked ?? (gps == null ? null : (gps.latitude, gps.longitude))
+        : null;
     final p = point(venue);
     if (me == null || p == null) return null;
-    return Geolocator.distanceBetween(me.latitude, me.longitude, p.$1, p.$2) /
+    return Geolocator.distanceBetween(me.$1, me.$2, p.$1, p.$2) /
         1000;
   }
 

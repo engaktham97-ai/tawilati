@@ -20,6 +20,8 @@ dependencies:
   barcode: any
   printing: any
   geolocator: any
+  flutter_map: any
+  latlong2: any
   image_picker: any
   shared_preferences: any
 

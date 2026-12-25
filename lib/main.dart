@@ -85,6 +85,7 @@ class _RootState extends State<Root> {
     repo.connect();
     repo.locate();
     repo.loadFavorites();
+    repo.loadPlace();
     tabRequest.addListener(switchTab);
   }
 

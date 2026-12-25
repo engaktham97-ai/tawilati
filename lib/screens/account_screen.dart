@@ -149,7 +149,11 @@ class AccountScreen extends StatelessWidget {
         group([
           row(Icons.location_on_outlined, 'موقعي (GPS)',
               () => openScreen(context, LocationPage(repo: repo)),
-              value: repo.position == null ? 'غير مفعّل' : 'GPS'),
+              value: repo.picked != null
+                  ? 'محدد'
+                  : repo.position == null
+                      ? 'غير مفعّل'
+                      : 'GPS'),
         ]),
         label('المساعدة والأمان'),
         group([
