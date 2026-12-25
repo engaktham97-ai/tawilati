@@ -210,9 +210,10 @@ class Wordmark extends StatelessWidget {
           children: [
             ShaderMask(
               shaderCallback: (r) => goldGradient.createShader(r),
-              child: const Text('Booking Advisor',
+              child: const Text('Sofra · سفرة',
                   style: TextStyle(
                       fontFamily: 'Playfair',
+                      fontFamilyFallback: ['Plex'],
                       color: Colors.white,
                       fontSize: 21,
                       height: 1.3,

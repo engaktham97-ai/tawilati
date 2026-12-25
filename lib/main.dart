@@ -47,7 +47,7 @@ class TawilatiApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Booking Advisor',
+      title: 'سفرة',
       debugShowCheckedModeBanner: false,
       theme: appTheme(),
       locale: const Locale('ar'),
@@ -122,7 +122,7 @@ class _RootState extends State<Root> {
   void alertCustomer() {
     final text = repo.news.value;
     if (text == null) return;
-    showNotification('Booking Advisor', text);
+    showNotification('سفرة', text);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
@@ -132,7 +132,7 @@ class _RootState extends State<Root> {
     if (sounds.value) player.play(AssetSource('ding.wav'));
     if (haptics.value) HapticFeedback.vibrate();
     ringBell(context);
-    showNotification('Booking Advisor', 'وصلك حجز أو طلب جديد');
+    showNotification('سفرة', 'وصلك حجز أو طلب جديد');
     ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('🔔 وصلك حجز أو طلب جديد')));
   }

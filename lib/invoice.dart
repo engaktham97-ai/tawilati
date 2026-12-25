@@ -46,7 +46,7 @@ Future<Uint8List> buildInvoice(Request request) async {
           if (request.note.isNotEmpty) row('ملاحظة', request.note),
           row('الحالة', request.status.label),
           pw.Divider(),
-          pw.Text('Booking Advisor', textAlign: pw.TextAlign.center),
+          pw.Text('سفرة - Sofra', textAlign: pw.TextAlign.center),
         ],
       ),
     ),

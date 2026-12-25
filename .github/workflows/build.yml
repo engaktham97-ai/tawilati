@@ -18,12 +18,12 @@ jobs:
         with:
           channel: stable
       - run: flutter create --platforms=android --project-name tawilati --org com.bookingadvisor .
-      - run: sed -i 's/android:label="[^"]*"/android:label="Booking Advisor"/' android/app/src/main/AndroidManifest.xml
+      - run: sed -i 's|android:label="[^"]*"|android:label="@string/app_name"|' android/app/src/main/AndroidManifest.xml
       - run: sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application|' android/app/src/main/AndroidManifest.xml
       - name: Notifications code
         run: cp android_src/MainActivity.kt android/app/src/main/kotlin/com/bookingadvisor/tawilati/MainActivity.kt
       - name: App icon
-        run: cp -r icons/. android/app/src/main/res/
+        run: cp -r icons/. android_src/res/. android/app/src/main/res/
       - run: rm -rf test
       - name: Download Arabic font for invoices
         run: curl -fsSL --retry 6 --retry-delay 10 --retry-all-errors -o assets/Amiri-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf
@@ -56,22 +56,22 @@ jobs:
             echo "SIGNED=yes" >> "$GITHUB_ENV"
           fi
       - run: flutter build apk --release --build-number=${{ github.run_number }}
-      - run: cp build/app/outputs/flutter-apk/app-release.apk tawilati.apk
+      - run: cp build/app/outputs/flutter-apk/app-release.apk sofra.apk
       # ملف جوجل بلاي، موقّع بنفس المفتاح
       - run: flutter build appbundle --release --build-number=${{ github.run_number }}
-      - run: cp build/app/outputs/bundle/release/app-release.aab tawilati.aab
+      - run: cp build/app/outputs/bundle/release/app-release.aab sofra.aab
       # أداة البناء بتوقّع الحزمة بمفتاح تجريبي، فمنعيد توقيعها بمفتاحنا الثابت
       - name: Sign the bundle with our key
         run: |
-          zip -q -d tawilati.aab 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/MANIFEST.MF'
+          zip -q -d sofra.aab 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/MANIFEST.MF'
           jarsigner -keystore ~/.android/debug.keystore -storepass android -keypass android \
-            -sigalg SHA256withRSA -digestalg SHA-256 tawilati.aab androiddebugkey
-          keytool -printcert -jarfile tawilati.aab | grep "CN=Booking Advisor"
+            -sigalg SHA256withRSA -digestalg SHA-256 sofra.aab androiddebugkey
+          keytool -printcert -jarfile sofra.aab | grep "CN=Booking Advisor"
       - name: Show target SDK and signer
         run: |
-          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt" dump badging tawilati.apk | grep -i "sdkVersion\|^package"
+          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt" dump badging sofra.apk | grep -i "sdkVersion\|^package"
       - run: |
-          gh release create "build-${{ github.run_number }}" tawilati.apk tawilati.aab --title "نسخة ${{ github.run_number }}" --notes "نسخة تجريبية - المفتاح الثابت: ${SIGNED:-لا}"
+          gh release create "build-${{ github.run_number }}" sofra.apk sofra.aab --title "نسخة ${{ github.run_number }}" --notes "نسخة تجريبية - المفتاح الثابت: ${SIGNED:-لا}"
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -96,7 +96,7 @@ jobs:
       - name: App name, permissions and icons
         run: |
           P=ios/Runner/Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Booking Advisor" $P
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Sofra" $P
           /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'لنرتب الأماكن الأقرب إليك ونضيف موقعك لطلب التوصيل'" $P
           /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'لتختار صورتك الشخصية أو صور المنيو'" $P
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" $P
