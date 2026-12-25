@@ -262,11 +262,19 @@ class Repository extends ChangeNotifier {
 
   /// رابط موقع المكان على الخريطة، أو null إذا لم يُحفظ.
   String? mapLink(Venue venue) {
+    final p = point(venue);
+    return p == null ? null : 'https://maps.google.com/?q=${p.$1},${p.$2}';
+  }
+
+  /// مواقع معروفة، وموقع صاحب المحل المحفوظ له الأولوية.
+  static const _places = {'Coffee infinity': (32.7530843, 36.3087409)};
+
+  (double, double)? point(Venue venue) {
     final lat = _menus[venue.name]?['lat'];
     final lng = _menus[venue.name]?['lng'];
     return lat is num && lng is num
-        ? 'https://maps.google.com/?q=$lat,$lng'
-        : null;
+        ? (lat.toDouble(), lng.toDouble())
+        : _places[venue.name];
   }
 
   String? get email => FirebaseAuth.instance.currentUser?.email;
@@ -310,11 +318,9 @@ class Repository extends ChangeNotifier {
   /// بعد المكان بالكيلومتر، أو null إذا لم يُعرف موقعه أو موقع الزبون.
   double? distanceKm(Venue venue) {
     final me = position;
-    final lat = _menus[venue.name]?['lat'];
-    final lng = _menus[venue.name]?['lng'];
-    if (me == null || lat is! num || lng is! num) return null;
-    return Geolocator.distanceBetween(
-            me.latitude, me.longitude, lat.toDouble(), lng.toDouble()) /
+    final p = point(venue);
+    if (me == null || p == null) return null;
+    return Geolocator.distanceBetween(me.latitude, me.longitude, p.$1, p.$2) /
         1000;
   }
 
