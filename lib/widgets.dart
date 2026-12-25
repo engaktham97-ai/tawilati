@@ -579,7 +579,8 @@ const serviceIcons = <String, IconData>{
   'موقف سيارات': Icons.local_parking,
   'منطقة تدخين': Icons.smoking_rooms,
   'كهرباء دائمة': Icons.bolt,
-  'قسم عائلات': Icons.family_restroom,
+  'جلسات داخلية': Icons.chair,
+  'جلسات عائلية': Icons.family_restroom,
   'حفلات أعياد ميلاد': Icons.cake,
   'شاشة مباريات': Icons.tv,
 };

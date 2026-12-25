@@ -267,9 +267,26 @@ class Repository extends ChangeNotifier {
   Future<String?> setAbout(Venue venue, String text) =>
       _editMenu(venue, {'about': text});
   List<String> servicesOf(Venue venue) => [
-        for (final s in (_menus[venue.name]?['services'] as List? ?? const []))
+        for (final s in (_menus[venue.name]?['services'] as List? ??
+            _services[venue.name] ??
+            const []))
           '$s'
       ];
+
+  /// خدمات معروفة، وما يحفظه صاحب المحل له الأولوية.
+  static const _services = {
+    'Coffee infinity': [
+      'أراكيل',
+      'تكييف',
+      'جلسات داخلية',
+      'جلسات خارجية',
+      'جلسات عائلية',
+      'واي فاي',
+      'كهرباء دائمة',
+      'شاشة مباريات',
+      'موقف سيارات',
+    ]
+  };
   Future<String?> setServices(Venue venue, List<String> list) =>
       _editMenu(venue, {'services': list});
   String crowd(Venue venue) => _menus[venue.name]?['crowd'] as String? ?? '';
