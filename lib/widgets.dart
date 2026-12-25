@@ -122,7 +122,7 @@ class _SplashScreenState extends State<SplashScreen> {
             CoffeeCup(size: 240),
             SizedBox(height: 16),
             Center(
-              child: Text('سفرة\nSofra',
+              child: Text('ريفو\nRivo',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 26, color: gold)),
             ),

@@ -22,7 +22,7 @@ Future<String> placeName(double lat, double lng) async {
       'zoom': '17',
       'accept-language': 'ar',
     }));
-    request.headers.set(HttpHeaders.userAgentHeader, 'SofraApp/1.0');
+    request.headers.set(HttpHeaders.userAgentHeader, 'RivoApp/1.0');
     final response = await request.close().timeout(const Duration(seconds: 10));
     if (response.statusCode != 200) return '';
     final data = jsonDecode(await response.transform(utf8.decoder).join());

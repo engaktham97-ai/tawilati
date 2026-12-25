@@ -56,22 +56,22 @@ jobs:
             echo "SIGNED=yes" >> "$GITHUB_ENV"
           fi
       - run: flutter build apk --release --build-number=${{ github.run_number }}
-      - run: cp build/app/outputs/flutter-apk/app-release.apk sofra.apk
+      - run: cp build/app/outputs/flutter-apk/app-release.apk rivo.apk
       # ملف جوجل بلاي، موقّع بنفس المفتاح
       - run: flutter build appbundle --release --build-number=${{ github.run_number }}
-      - run: cp build/app/outputs/bundle/release/app-release.aab sofra.aab
+      - run: cp build/app/outputs/bundle/release/app-release.aab rivo.aab
       # أداة البناء بتوقّع الحزمة بمفتاح تجريبي، فمنعيد توقيعها بمفتاحنا الثابت
       - name: Sign the bundle with our key
         run: |
-          zip -q -d sofra.aab 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/MANIFEST.MF'
+          zip -q -d rivo.aab 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/MANIFEST.MF'
           jarsigner -keystore ~/.android/debug.keystore -storepass android -keypass android \
-            -sigalg SHA256withRSA -digestalg SHA-256 sofra.aab androiddebugkey
-          keytool -printcert -jarfile sofra.aab | grep "CN=Booking Advisor"
+            -sigalg SHA256withRSA -digestalg SHA-256 rivo.aab androiddebugkey
+          keytool -printcert -jarfile rivo.aab | grep "CN=Booking Advisor"
       - name: Show target SDK and signer
         run: |
-          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt" dump badging sofra.apk | grep -i "sdkVersion\|^package"
+          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt" dump badging rivo.apk | grep -i "sdkVersion\|^package"
       - run: |
-          gh release create "build-${{ github.run_number }}" sofra.apk sofra.aab --title "نسخة ${{ github.run_number }}" --notes "نسخة تجريبية - المفتاح الثابت: ${SIGNED:-لا}"
+          gh release create "build-${{ github.run_number }}" rivo.apk rivo.aab --title "نسخة ${{ github.run_number }}" --notes "نسخة تجريبية - المفتاح الثابت: ${SIGNED:-لا}"
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -96,7 +96,7 @@ jobs:
       - name: App name, permissions and icons
         run: |
           P=ios/Runner/Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Sofra" $P
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Rivo" $P
           /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'لنرتب الأماكن الأقرب إليك ونضيف موقعك لطلب التوصيل'" $P
           /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'لتختار صورتك الشخصية أو صور المنيو'" $P
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" $P
