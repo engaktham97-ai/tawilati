@@ -5,6 +5,7 @@ import '../payment.dart';
 import '../photos.dart';
 import '../repository.dart';
 import '../theme.dart';
+import '../widgets.dart';
 
 class MenuEditor extends StatefulWidget {
   final Repository repo;
@@ -85,6 +86,12 @@ class _MenuEditorState extends State<MenuEditor> {
     report(await widget.repo.setHours(venue, open!, close!));
   }
 
+  Future<void> editAbout() async {
+    final text = await ask('وصف المحل');
+    if (text == null) return;
+    report(await widget.repo.setAbout(venue, text));
+  }
+
   Future<void> addOffer() async {
     final title = await ask('اسم العرض');
     if (title == null || title.isEmpty) return;
@@ -145,6 +152,31 @@ class _MenuEditorState extends State<MenuEditor> {
           onPressed: addPhoto,
           icon: const Icon(Icons.add_a_photo, color: gold),
           label: const Text('صورة المحل'),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: editAbout,
+          icon: const Icon(Icons.description, color: gold),
+          label: const Text('وصف المحل'),
+        ),
+        const SizedBox(height: 8),
+        const Text('الخدمات (اكبس على يلي موجود عندك)'),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final s in serviceIcons.keys)
+              FilterChip(
+                label: Text(s),
+                selected: widget.repo.servicesOf(venue).contains(s),
+                selectedColor: brand,
+                onSelected: (on) async {
+                  final list = widget.repo.servicesOf(venue);
+                  on ? list.add(s) : list.remove(s);
+                  report(await widget.repo.setServices(venue, list));
+                  if (mounted) setState(() {});
+                },
+              ),
+          ],
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(

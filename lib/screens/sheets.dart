@@ -106,6 +106,7 @@ class BookingSheet extends StatefulWidget {
   final String? extra; // إضافة مختارة مسبقاً
   final List<OrderLine> lines; // طلب مسبق من المينيو
   final VoidCallback? onSent;
+  final Future<List<OrderLine>> Function(BuildContext context)? pickMeal;
   const BookingSheet(
       {super.key,
       required this.repo,
@@ -113,7 +114,8 @@ class BookingSheet extends StatefulWidget {
       this.initialHour,
       this.extra,
       this.lines = const [],
-      this.onSent});
+      this.onSent,
+      this.pickMeal});
 
   @override
   State<BookingSheet> createState() => _BookingSheetState();
@@ -124,9 +126,11 @@ class _BookingSheetState extends State<BookingSheet> {
   late final phone = TextEditingController(text: widget.repo.user?.phone);
   final note = TextEditingController();
   late DateTime date = widget.repo.date;
-  late int hour = widget.initialHour ?? widget.repo.hour;
+  late int? hour = widget.initialHour;
+  late List<OrderLine> lines = widget.lines;
+  late bool meal = widget.lines.isNotEmpty;
   late int guests = widget.repo.guests;
-  String occasion = 'عادي';
+  String occasion = 'مع أصدقاء';
   String governorate = 'درعا';
   String? area;
   String location = '';
@@ -159,8 +163,8 @@ class _BookingSheetState extends State<BookingSheet> {
     ].join('، ');
     return [
       note.text.trim(),
-      if (widget.lines.isNotEmpty)
-        'الطلب: ${widget.lines.map((l) => '${l.quantity} × ${l.name}').join('، ')}',
+      if (meal && lines.isNotEmpty)
+        'الطلب: ${lines.map((l) => '${l.quantity} × ${l.name}').join('، ')}',
       if (where.isNotEmpty) 'موقع الزبون: $where',
       shamCash
           ? 'الدفع: شام كاش، عملية ${reference.text.trim()}'
@@ -168,7 +172,67 @@ class _BookingSheetState extends State<BookingSheet> {
     ].where((x) => x.isNotEmpty).join(' | ');
   }
 
-  DateTime get time => DateTime(date.year, date.month, date.day, hour);
+  DateTime get time =>
+      DateTime(date.year, date.month, date.day, hour ?? 23, hour == null ? 59 : 0);
+
+  /// ساعات الدوام بالترتيب من وقت الفتح.
+  List<int> get openHours {
+    final from = widget.repo.workingHours(widget.venue)?[0] ?? 9;
+    return [
+      for (var i = 0; i < 24; i++) (from + i) % 24
+    ].where((h) {
+      if (widget.repo.workingHours(widget.venue) == null) return h >= 9;
+      return widget.repo.isOpenAt(widget.venue, h);
+    }).toList();
+  }
+
+  String get hoursText {
+    final w = widget.repo.workingHours(widget.venue);
+    if (w == null) return 'المحل لسا ما حدد أوقات الدوام';
+    return 'يوم ${const ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'][date.weekday - 1]}: من ${clock(w[0])} إلى ${clock(w[1])}';
+  }
+
+  Future<void> pickTime() async {
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: bg2,
+      builder: (sheet) => SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Wrap(
+          spacing: 8,
+          children: [
+            for (final h in openHours)
+              ChoiceChip(
+                label: Text(clock(h)),
+                selected: hour == h,
+                selectedColor: brand,
+                onSelected: (_) => Navigator.of(sheet).pop(h),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        hour = picked;
+        final chosen = table;
+        if (chosen != null &&
+            widget.repo.isTaken(widget.venue, chosen, time)) {
+          table = null;
+        }
+      });
+    }
+  }
+
+  Widget picker(IconData icon, String label, VoidCallback onTap) => Container(
+        decoration: cardBox(),
+        child: ListTile(
+          leading: Icon(icon, color: gold),
+          title: Text(label),
+          trailing: const Icon(Icons.keyboard_arrow_down),
+          onTap: onTap,
+        ),
+      );
 
   Future<void> pickDate() async {
     final now = DateTime.now();
@@ -191,9 +255,11 @@ class _BookingSheetState extends State<BookingSheet> {
     String? problem;
     if (name.text.trim().isEmpty || phone.text.trim().length < 9) {
       problem = 'اكتب الاسم ورقم هاتف صحيح';
+    } else if (hour == null) {
+      problem = 'اختر الوقت';
     } else if (!time.isAfter(DateTime.now())) {
       problem = 'اختر وقتاً قادماً';
-    } else if (!widget.repo.isOpenAt(widget.venue, hour)) {
+    } else if (!widget.repo.isOpenAt(widget.venue, hour!)) {
       problem = 'المكان مسكّر بهالساعة';
     } else if (!widget.repo.accepting(widget.venue)) {
       problem = 'المكان موقّف الحجوزات هلق';
@@ -239,36 +305,36 @@ class _BookingSheetState extends State<BookingSheet> {
         .where((t) => t.seats >= guests)
         .where((t) => !widget.repo.isTaken(widget.venue, t, time))
         .toList();
+    Widget title(String text) => Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 8),
+          child: Text(text,
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+        );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('حجز في ${widget.venue.name}',
             style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 12),
-        if (widget.lines.isNotEmpty)
-          DetailRows([
-            for (final l in widget.lines)
-              ['${l.quantity} × ${l.name}', priceText(l.total)],
-          ]),
-        field(name, 'الاسم'),
-        field(phone, 'رقم الهاتف', keyboard: TextInputType.phone),
-        OutlinedButton(
-            onPressed: pickDate, child: Text('التاريخ: ${formatDate(date)}')),
-        const SizedBox(height: 8),
+        title('الحجز لشو؟'),
         Wrap(
           spacing: 8,
           children: [
-            for (final h in Repository.hours
-                .where((h) => widget.repo.isOpenAt(widget.venue, h)))
+            for (final (o, icon) in const [
+              ('لحالي', Icons.person),
+              ('مع أصدقاء', Icons.groups),
+              ('عائلية', Icons.family_restroom),
+              ('مناسبة شخصية', Icons.favorite),
+              ('عيد ميلاد', Icons.cake),
+              ('جلسة عمل', Icons.work),
+            ])
               ChoiceChip(
-                label: Text('$h:00'),
-                selected: hour == h,
+                avatar: Icon(icon, size: 18, color: gold),
+                showCheckmark: false,
+                label: Text(o),
+                selected: occasion == o,
                 selectedColor: brand,
-                onSelected: (_) => setState(() {
-                  hour = h;
-                  table = null;
-                }),
+                onSelected: (_) => setState(() => occasion = o),
               ),
           ],
         ),
@@ -296,7 +362,7 @@ class _BookingSheetState extends State<BookingSheet> {
             ),
           ],
         ),
-        const Text('رقم الطاولة'),
+        title('رقم الطاولة'),
         if (free.isEmpty) const Text('لا توجد طاولة متاحة بهذا الوقت'),
         const SizedBox(height: 8),
         TableNumbers(
@@ -305,20 +371,51 @@ class _BookingSheetState extends State<BookingSheet> {
           selected: table,
           onPick: (t) => setState(() => table = t),
         ),
+        title('اختر التاريخ'),
+        picker(Icons.calendar_today, formatDate(date), pickDate),
+        title('التوقيت'),
+        Row(children: [
+          Icon(Icons.circle,
+              size: 12,
+              color: widget.repo.workingHours(widget.venue) != null &&
+                      widget.repo
+                          .isOpenAt(widget.venue, DateTime.now().hour)
+                  ? const Color(0xFF178A4A)
+                  : muted),
+          const SizedBox(width: 8),
+          Expanded(child: Text(hoursText)),
+        ]),
+        const SizedBox(height: 8),
+        picker(Icons.schedule, hour == null ? 'اختر الوقت' : clock(hour!),
+            pickTime),
         const SizedBox(height: 12),
-        const Text('المناسبة'),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final o in const ['عادي', 'عيد ميلاد', 'عائلية', 'عمل'])
-              ChoiceChip(
-                label: Text(o),
-                selected: occasion == o,
-                selectedColor: brand,
-                onSelected: (_) => setState(() => occasion = o),
-              ),
-          ],
+        SwitchListTile(
+          secondary: const Icon(Icons.restaurant, color: gold),
+          title: const Text('مع وجبة'),
+          subtitle: const Text('اختار من المنيو ليتجهز طلبك'),
+          value: meal,
+          onChanged: (on) => setState(() => meal = on),
         ),
+        if (meal) ...[
+          if (lines.isNotEmpty)
+            DetailRows([
+              for (final l in lines)
+                ['${l.quantity} × ${l.name}', priceText(l.total)],
+            ]),
+          OutlinedButton.icon(
+            onPressed: widget.pickMeal == null
+                ? null
+                : () async {
+                    final picked = await widget.pickMeal!(context);
+                    if (mounted) setState(() => lines = picked);
+                  },
+            icon: const Icon(Icons.restaurant_menu, color: gold),
+            label: const Text('افتح المنيو'),
+          ),
+        ],
+        title('معلوماتك'),
+        field(name, 'الاسم'),
+        field(phone, 'رقم الهاتف', keyboard: TextInputType.phone),
         if (widget.repo.giftsOn(widget.venue)) ...[
           const SizedBox(height: 8),
           const Text('إضافة احتفالية (المكان بيأكدلك السعر)'),
@@ -363,7 +460,7 @@ class _BookingSheetState extends State<BookingSheet> {
           child: FilledButton.icon(
               onPressed: sending ? null : submit,
               icon: const Icon(Icons.event_available),
-              label: Text(sending ? 'عم نرسل...' : 'أرسل طلب الحجز')),
+              label: Text(sending ? 'عم نرسل...' : 'تأكيد الحجز')),
         ),
         if (sending) const CoffeeLoader(),
       ],

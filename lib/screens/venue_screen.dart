@@ -1,15 +1,24 @@
 import 'package:flutter/material.dart';
 
-import '../anim.dart';
 import '../models.dart';
-import '../photos.dart';
 import '../repository.dart';
 import '../share.dart';
 import '../theme.dart';
-import '../winter.dart';
 import '../widgets.dart';
 import 'login_screen.dart';
+import 'menu_page.dart';
 import 'sheets.dart';
+
+const _days = [
+  'الاثنين',
+  'الثلاثاء',
+  'الأربعاء',
+  'الخميس',
+  'الجمعة',
+  'السبت',
+  'الأحد'
+];
+const _green = Color(0xFF178A4A);
 
 class VenueScreen extends StatefulWidget {
   final Repository repo;
@@ -29,8 +38,8 @@ class VenueScreen extends StatefulWidget {
 
 class _VenueScreenState extends State<VenueScreen> {
   final Map<String, OrderLine> cart = {};
-  String search = '';
-  late int hour = widget.initialHour ?? widget.repo.hour;
+  Venue get venue => widget.venue;
+  Repository get repo => widget.repo;
 
   @override
   void initState() {
@@ -38,392 +47,311 @@ class _VenueScreenState extends State<VenueScreen> {
     for (final l in widget.initialCart) {
       cart[l.name] = l;
     }
-    if (widget.initialHour != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => book());
-    }
-  }
-
-  Future<void> book() => open(BookingSheet(
-      repo: widget.repo,
-      venue: widget.venue,
-      initialHour: hour,
-      lines: cart.values.toList(),
-      onSent: () => setState(cart.clear)));
-
-  /// شي مو موجود بالمينيو: الزبون بيكتبه والمحل بيحدد سعره.
-  Future<void> addCustom() async {
-    var text = '';
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('شو بدك تضيف؟'),
-        content: TextField(autofocus: true, onChanged: (v) => text = v),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(dialog).pop(true),
-              child: const Text('ضيف')),
-        ],
-      ),
-    );
-    final name = text.trim();
-    if (ok == true && name.isNotEmpty && mounted) change(name, 0, 1);
-  }
-
-  Widget overviewTab() => ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (widget.venue.phone.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => callPhone(context, widget.venue.phone),
-                    icon: const Icon(Icons.call, color: gold),
-                    label: const Text('اتصال'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => openWhatsApp(
-                        context, 'مرحبا، عندي استفسار', widget.venue.phone),
-                    icon: const Icon(Icons.chat, color: gold),
-                    label: const Text('واتساب'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 12),
-          Text(widget.repo.rating(widget.venue),
-              style: const TextStyle(color: gold)),
-          const SizedBox(height: 8),
-          Text('أوقات متاحة لـ ${widget.repo.guests} أشخاص يوم ${formatDate(widget.repo.date)}'),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final h in widget.repo.freeHours(widget.venue))
-                ActionChip(
-                  label: Text('$h:00'),
-                  backgroundColor: brand,
-                  onPressed: () {
-                    hour = h;
-                    book();
-                  },
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          DetailRows([
-            if (widget.repo.workingHours(widget.venue) case final w?) ...[
-              ['الدوام', 'من ${w[0]}:00 إلى ${w[1]}:00'],
-              [
-                'هلق',
-                widget.repo.isOpenAt(widget.venue, DateTime.now().hour)
-                    ? 'فاتح'
-                    : 'مسكّر'
-              ],
-            ],
-            ['النوع', widget.venue.type],
-            ['المنطقة', widget.venue.area],
-            [
-              'الدفع',
-              widget.venue.shamCash.isEmpty ? 'نقداً' : 'نقداً أو شام كاش'
-            ],
-            if (widget.venue.phone.isNotEmpty) ['الهاتف', widget.venue.phone],
-            if (!delivers) ['التوصيل', 'لا يوجد'],
-            if (delivers) ['التوصيل', 'متوفر'],
-          ]),
-        ],
-      );
-
-  bool get delivers => widget.venue.deliveryFees.isNotEmpty;
-
-  void change(String name, int price, int step) {
-    setState(() {
-      final quantity = (cart[name]?.quantity ?? 0) + step;
-      if (quantity <= 0) {
-        cart.remove(name);
-      } else {
-        cart[name] = OrderLine(name, price, quantity);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (widget.initialHour != null) {
+        bookTable(widget.initialHour);
+      } else if (widget.initialCart.isNotEmpty) {
+        openMenu();
       }
     });
   }
 
-  Future<void> open(Widget sheet) async {
-    if (widget.repo.user == null) {
+  Future<void> push(Widget page) async {
+    if (repo.user == null) {
       await Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => LoginScreen(repo: widget.repo)),
+        MaterialPageRoute(builder: (_) => LoginScreen(repo: repo)),
       );
     }
-    if (!mounted || widget.repo.user == null) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: bg2,
-      builder: (_) => sheet,
-    );
+    if (!mounted || repo.user == null) return;
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
     if (mounted) setState(() {});
   }
 
-  Widget counter(String name, int price) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            onPressed:
-                cart.containsKey(name) ? () => change(name, price, -1) : null,
-            icon: const Icon(Icons.remove_circle_outline),
+  Future<void> bookTable([int? hour]) => push(Scaffold(
+        appBar: AppBar(title: const Text('حجز طاولة')),
+        body: BookingSheet(
+          repo: repo,
+          venue: venue,
+          initialHour: hour,
+          lines: cart.values.toList(),
+          onSent: cart.clear,
+          pickMeal: (context) async {
+            await Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => MenuPage(
+                    repo: repo, venue: venue, cart: cart, picking: true)));
+            return cart.values.toList();
+          },
+        ),
+      ));
+
+  Future<void> openMenu() => push(MenuPage(
+        repo: repo,
+        venue: venue,
+        cart: cart,
+        onOrder: (context) => showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: bg2,
+          builder: (_) => OrderSheet(
+            repo: repo,
+            venue: venue,
+            lines: cart.values.toList(),
+            onSent: cart.clear,
           ),
-          Text('${cart[name]?.quantity ?? 0}'),
-          Builder(
-            builder: (button) => IconButton(
-              onPressed: () {
-                flyToCart(button);
-                change(name, price, 1);
-              },
-              icon: const Icon(Icons.add_circle, color: gold),
-            ),
+        ),
+      ));
+
+  /// الصفحة الثانية: حجز طاولة ولا أوردر؟
+  Future<void> request() => push(Builder(
+        builder: (context) => Scaffold(
+          appBar: AppBar(title: const Text('اطلب حجز')),
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text('شو بدك تحجز من ${venue.name}؟',
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 12),
+              tile(Icons.table_restaurant, 'حجز طاولة',
+                  'اختار الطاولة واليوم والساعة', () => bookTable()),
+              tile(
+                  Icons.delivery_dining,
+                  'أوردر',
+                  venue.deliveryFees.isEmpty
+                      ? 'التوصيل مو متوفر، فيك تتفرج على المنيو'
+                      : 'اختار من المنيو ومنوصلك ياه',
+                  openMenu),
+              const SizedBox(height: 8),
+              hoursCard(),
+            ],
           ),
-        ],
+        ),
+      ));
+
+  Widget tile(
+          IconData icon, String title, String? subtitle, VoidCallback onTap) =>
+      Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: cardBox(),
+        child: ListTile(
+          leading: Icon(icon, color: gold),
+          title: Text(title,
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+          subtitle: subtitle == null
+              ? null
+              : Text(subtitle,
+                  style: const TextStyle(color: muted, fontSize: 12)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: onTap,
+        ),
       );
 
-  Widget card(String title, String subtitle, Widget? action) => Container(
+  Widget section(String title, Widget child) => Container(
         margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(10),
         decoration: cardBox(),
-        child: Row(
-          children: [
-            ItemPicture(
-                widget.venue.type, photoId(widget.venue.name, title)),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: ExpansionTile(
+          initiallyExpanded: true,
+          shape: const Border(),
+          title: Text(title,
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [child],
+        ),
+      );
+
+  bool get openNow => repo.isOpenAt(venue, DateTime.now().hour);
+
+  Widget hoursCard() {
+    final w = repo.workingHours(venue);
+    final today = DateTime.now().weekday - 1;
+    return section(
+      'أوقات الدوام',
+      w == null
+          ? const Text('لسا ما انضافت أوقات الدوام',
+              style: TextStyle(color: muted))
+          : Column(
+              children: [
+                Row(children: [
+                  Icon(Icons.circle,
+                      size: 12, color: openNow ? _green : Colors.red),
+                  const SizedBox(width: 8),
+                  Text(openNow
+                      ? 'مفتوح الآن · يغلق ${clock(w[1])}'
+                      : 'مسكّر الآن · يفتح ${clock(w[0])}'),
+                ]),
+                const SizedBox(height: 8),
+                for (var d = 0; d < 7; d++)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 6),
+                    color: d == today ? brand : null,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(d == today ? '${_days[d]} (اليوم)' : _days[d]),
+                        Text('${clock(w[0])} – ${clock(w[1])}'),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+
+  Future<void> reportProblem() async {
+    var text = '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('شو المشكلة؟'),
+        content: TextField(
+            autofocus: true, maxLines: 3, onChanged: (v) => text = v),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(dialog).pop(true),
+              child: const Text('ابعت')),
+        ],
+      ),
+    );
+    if (ok != true || text.trim().isEmpty) return;
+    final error = await repo.sendMessage('مشكلة - ${venue.name}',
+        repo.user?.name ?? '', repo.user?.phone ?? '', text.trim());
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error ?? 'وصلتنا، شكراً')));
+  }
+
+  List<Widget> details() {
+    final map = repo.mapLink(venue);
+    final categories =
+        repo.menuOf(venue).map((i) => i.category).toSet().join('، ');
+    final about = repo.aboutOf(venue);
+    final services = repo.servicesOf(venue);
+    return [
+      Row(
+        children: [
+          Expanded(
+              child: Text(venue.name,
+                  style: Theme.of(context).textTheme.headlineSmall)),
+          if (repo.workingHours(venue) != null)
+            Chip(
+              avatar: Icon(Icons.circle,
+                  size: 12, color: openNow ? _green : Colors.red),
+              label: Text(openNow ? 'مفتوح الآن' : 'مسكّر'),
+            ),
+        ],
+      ),
+      Text(repo.rating(venue), style: const TextStyle(color: gold)),
+      const SizedBox(height: 4),
+      Row(children: [
+        const Icon(Icons.location_on, size: 18, color: gold),
+        const SizedBox(width: 4),
+        Expanded(
+            child: Text(venue.area, style: const TextStyle(color: muted))),
+      ]),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: map == null
+            ? () => ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('المحل لسا ما حدد موقعه')))
+            : () => openLink(context, map),
+        icon: const Icon(Icons.map, color: gold),
+        label: const Text('فتح في الخريطة'),
+      ),
+      const SizedBox(height: 12),
+      section(
+          'وصف ${venue.type == 'كافيه' ? 'الكافيه' : 'المكان'}',
+          Text(about.isNotEmpty
+              ? about
+              : '${venue.type} ${venue.name}، ${venue.area}.\nبيقدم: $categories.')),
+      section(
+        'الخدمات',
+        services.isEmpty
+            ? const Text('لسا ما انضافت الخدمات',
+                style: TextStyle(color: muted))
+            : Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  Text(title,
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  Text(subtitle,
-                      style: const TextStyle(color: muted, fontSize: 12)),
+                  for (final s in services)
+                    Chip(
+                      avatar: Icon(serviceIcons[s] ?? Icons.check_circle,
+                          size: 18, color: gold),
+                      label: Text(s),
+                    ),
                 ],
               ),
-            ),
-            if (action != null) action,
-          ],
-        ),
-      );
-
-  void surprise() {
-    final items = widget.repo
-        .menuOf(widget.venue)
-        .where((i) => i.available && i.category != 'أراكيل')
-        .toList();
-    if (items.isEmpty) return;
-    showDialog<void>(context: context, builder: (_) => SurpriseDialog(items));
-  }
-
-  Widget menuTab() {
-    final items = widget.repo
-        .menuOf(widget.venue)
-        .where((i) => i.name.contains(search.trim()))
-        .toList();
-    final categories = items.map((i) => i.category).toSet();
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        OutlinedButton.icon(
-          onPressed: surprise,
-          icon: const Icon(Icons.casino, color: gold),
-          label: const Text('ما بتعرف شو تطلب؟'),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: addCustom,
-          icon: const Icon(Icons.add, color: gold),
-          label: const Text('ضيف شي مو موجود بالمينيو'),
-        ),
-        for (final l in cart.values.where((l) =>
-            l.price == 0 &&
-            !widget.repo.menuOf(widget.venue).any((i) => i.name == l.name)))
-          card(l.name, 'إضافة منك · السعر حسب المحل', counter(l.name, 0)),
-        const SizedBox(height: 12),
-        TextFormField(
-          initialValue: search,
-          decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search), hintText: 'دوّر بالمينيو'),
-          onChanged: (value) => setState(() => search = value),
-        ),
-        const SizedBox(height: 12),
-        for (final c in categories) ...[
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(c, style: Theme.of(context).textTheme.titleMedium),
-          ),
-          for (final (n, i) in items.where((i) => i.category == c).indexed)
-            FadeSlideIn(
-              index: n,
-              child: card(
-              i.name,
-              '${i.price == 0 ? 'السعر حسب المحل' : money(i.price)} · ${i.available ? 'متوفر' : 'خلص'}',
-              i.available ? counter(i.name, i.price) : null,
-            )),
-        ],
-      ],
-    );
-  }
-
-  Widget offersTab() => ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (widget.repo.offersOf(widget.venue).isEmpty)
-            const Center(child: Text('لا توجد عروض حالياً')),
-          for (final o in widget.repo.offersOf(widget.venue))
-            card(
-              o.title,
-              '${o.details}\n${money(o.price)} بدل ${money(o.oldPrice)}',
-              counter(o.title, o.price),
-            ),
-        ],
-      );
-
-  Widget tablesTab() {
-    final now = DateTime.now();
-    final time = DateTime(now.year, now.month, now.day + 1, hour);
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text('الطاولات يوم ${formatDate(time)}'),
-        Wrap(
-          spacing: 8,
+      ),
+      tile(Icons.restaurant_menu, 'قائمة الأطباق والمشروبات', null, openMenu),
+      tile(Icons.flag_outlined, 'الإبلاغ عن مشكلة', null, reportProblem),
+      hoursCard(),
+      if (venue.phone.isNotEmpty)
+        Row(
           children: [
-            for (final h in const [13, 15, 19, 20, 21, 22]
-                .where((h) => widget.repo.isOpenAt(widget.venue, h)))
-              ChoiceChip(
-                label: Text('$h:00'),
-                selected: hour == h,
-                selectedColor: brand,
-                onSelected: (_) => setState(() => hour = h),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => callPhone(context, venue.phone),
+                icon: const Icon(Icons.call, color: gold),
+                label: const Text('اتصال'),
               ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => openWhatsApp(
+                    context, 'مرحبا، عندي استفسار', venue.phone),
+                icon: const Icon(Icons.chat, color: gold),
+                label: const Text('واتساب'),
+              ),
+            ),
           ],
         ),
-        const SizedBox(height: 8),
-        TableNumbers(
-          tables: widget.venue.tables,
-          free: widget.venue.tables
-              .where((t) => !widget.repo.isTaken(widget.venue, t, time))
-              .toList(),
-        ),
-        const SizedBox(height: 8),
-        const Text('الأرقام الباهتة محجوزة',
-            textAlign: TextAlign.center, style: TextStyle(color: muted)),
-      ],
-    );
+    ];
   }
 
   @override
-  Widget build(BuildContext context) {
-    final venue = widget.venue;
-    final total = cart.values.fold<int>(0, (sum, l) => sum + l.total);
-    return DefaultTabController(
-      length: 4,
-      child: Scaffold(
-        body: WinterScene(
-          force: widget.venue.type == 'كافيه' ? 'steam' : null,
-          child: NestedScrollView(
-          headerSliverBuilder: (context, _) => [
+  Widget build(BuildContext context) => Scaffold(
+        body: CustomScrollView(
+          slivers: [
             SliverAppBar(
               pinned: true,
               expandedHeight: 230,
               backgroundColor: bg,
               actions: [
                 ListenableBuilder(
-                  listenable: widget.repo,
+                  listenable: repo,
                   builder: (_, __) => HeartButton(
-                    on: widget.repo.favorites.contains(venue),
-                    onPressed: () => widget.repo.toggleFavorite(venue),
+                    on: repo.favorites.contains(venue),
+                    onPressed: () => repo.toggleFavorite(venue),
                   ),
                 ),
               ],
               flexibleSpace: FlexibleSpaceBar(
-                title: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                  decoration: BoxDecoration(
-                      color: bg.withAlpha(220),
-                      borderRadius: BorderRadius.circular(20)),
-                  child: Text(venue.name,
-                      style: const TextStyle(color: fg, fontSize: 16)),
-                ),
-                titlePadding: const EdgeInsetsDirectional.only(
-                    start: 48, bottom: 60),
-                background: heroPicture(venue.name),
-              ),
-              bottom: const PreferredSize(
-                preferredSize: Size.fromHeight(48),
-                child: ColoredBox(
-                  color: bg,
-                  child: TabBar(
-                    tabs: [
-                      Tab(text: 'نظرة عامة'),
-                      Tab(text: 'المينيو'),
-                      Tab(text: 'العروض'),
-                      Tab(text: 'الطاولات'),
-                    ],
+                  background: heroPicture(venue.name)),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.all(16),
+              sliver: SliverToBoxAdapter(
+                child: ListenableBuilder(
+                  listenable: repo,
+                  builder: (_, __) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: details(),
                   ),
                 ),
               ),
             ),
           ],
-          body: TabBarView(
-            children: [
-              overviewTab(),
-              ListenableBuilder(
-                listenable: widget.repo,
-                builder: (_, __) => menuTab(),
-              ),
-              offersTab(),
-              tablesTab(),
-            ],
-          ),
-        ),
         ),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const FirstHint(
-                    id: 'hint-venue',
-                    text:
-                        'اكبس + جنب يلي بدك ياه، وبعدين اطلب توصيل أو احجز طاولة'),
-                if (cart.isNotEmpty && delivers) ...[
-                  FilledButton.icon(
-                    icon: const Icon(Icons.delivery_dining),
-                    onPressed: () => open(OrderSheet(
-                      repo: widget.repo,
-                      venue: venue,
-                      lines: cart.values.toList(),
-                      onSent: () => setState(cart.clear),
-                    )),
-                    label: total == 0
-                        ? const Text('اطلب توصيل')
-                        : AnimatedMoney('اطلب توصيل · ', total),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                OutlinedButton.icon(
-                  onPressed: book,
-                  icon: const Icon(Icons.table_restaurant, color: gold),
-                  label: Text(cart.isEmpty
-                      ? 'احجز طاولة'
-                      : 'احجز طاولة مع الطلب'),
-                ),
-              ],
+            child: FilledButton(
+              onPressed: request,
+              child: const Text('اطلب حجز'),
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }

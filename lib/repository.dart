@@ -247,6 +247,15 @@ class Repository extends ChangeNotifier {
       _editMenu(venue, {'shamCash': code});
   bool accepting(Venue venue) => _menus[venue.name]?['accepting'] != false;
   bool giftsOn(Venue venue) => _menus[venue.name]?['gifts'] == true;
+  String aboutOf(Venue venue) => _menus[venue.name]?['about'] as String? ?? '';
+  Future<String?> setAbout(Venue venue, String text) =>
+      _editMenu(venue, {'about': text});
+  List<String> servicesOf(Venue venue) => [
+        for (final s in (_menus[venue.name]?['services'] as List? ?? const []))
+          '$s'
+      ];
+  Future<String?> setServices(Venue venue, List<String> list) =>
+      _editMenu(venue, {'services': list});
   String crowd(Venue venue) => _menus[venue.name]?['crowd'] as String? ?? '';
   Future<String?> setStatusFlag(Venue venue, String key, Object value) =>
       _editMenu(venue, {key: value});

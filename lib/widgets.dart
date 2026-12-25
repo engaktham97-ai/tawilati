@@ -569,3 +569,21 @@ class _CafeHeroState extends State<CafeHero>
         ),
       );
 }
+
+/// خدمات المكان وأيقوناتها.
+const serviceIcons = <String, IconData>{
+  'واي فاي': Icons.wifi,
+  'تكييف': Icons.ac_unit,
+  'أراكيل': Icons.local_fire_department,
+  'جلسات خارجية': Icons.deck,
+  'موقف سيارات': Icons.local_parking,
+  'منطقة تدخين': Icons.smoking_rooms,
+  'كهرباء دائمة': Icons.bolt,
+  'قسم عائلات': Icons.family_restroom,
+  'حفلات أعياد ميلاد': Icons.cake,
+  'شاشة مباريات': Icons.tv,
+};
+
+/// الساعة بصيغة 9:00 ص.
+String clock(int h) =>
+    '${h % 12 == 0 ? 12 : h % 12}:00 ${h < 12 ? 'ص' : 'م'}';
