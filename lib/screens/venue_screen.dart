@@ -276,14 +276,14 @@ class _VenueScreenState extends State<VenueScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        TableMap(
+        TableNumbers(
           tables: widget.venue.tables,
           free: widget.venue.tables
               .where((t) => !widget.repo.isTaken(widget.venue, t, time))
               .toList(),
         ),
         const SizedBox(height: 8),
-        const Text('الملوّنة متاحة، والرمادية محجوزة',
+        const Text('الأرقام الباهتة محجوزة',
             textAlign: TextAlign.center, style: TextStyle(color: muted)),
       ],
     );

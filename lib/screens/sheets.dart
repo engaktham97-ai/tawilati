@@ -284,10 +284,10 @@ class _BookingSheetState extends State<BookingSheet> {
             ),
           ],
         ),
-        const Text('الطاولات المتاحة'),
+        const Text('رقم الطاولة'),
         if (free.isEmpty) const Text('لا توجد طاولة متاحة بهذا الوقت'),
         const SizedBox(height: 8),
-        TableMap(
+        TableNumbers(
           tables: widget.venue.tables,
           free: free,
           selected: table,
@@ -325,20 +325,17 @@ class _BookingSheetState extends State<BookingSheet> {
           ),
         ],
         const SizedBox(height: 12),
-        const Text('موقعك (اختياري)'),
-        const SizedBox(height: 8),
-        PlacePicker(
+        AddressField(
           governorate: governorate,
           area: area,
-          onChanged: (g, a) => setState(() {
+          detail: address,
+          link: location,
+          onPlace: (g, a) => setState(() {
             governorate = g;
             area = a;
           }),
+          onLink: (v) => setState(() => location = v),
         ),
-        field(address, 'العنوان بالتفصيل'),
-        ShareLocation(
-            link: location, onLink: (v) => setState(() => location = v)),
-        const SizedBox(height: 12),
         PaySection(
           venue: widget.venue.name,
           account: widget.repo.shamCashCode(widget.venue),
@@ -477,17 +474,17 @@ class _OrderSheetState extends State<OrderSheet> {
         const SizedBox(height: 12),
         field(name, 'الاسم'),
         field(phone, 'رقم الهاتف', keyboard: TextInputType.phone),
-        PlacePicker(
+        AddressField(
           governorate: governorate,
           area: area,
-          onChanged: (g, a) => setState(() {
+          detail: address,
+          link: location,
+          onPlace: (g, a) => setState(() {
             governorate = g;
             area = a;
           }),
+          onLink: (v) => setState(() => location = v),
         ),
-        field(address, 'العنوان بالتفصيل'),
-        ShareLocation(
-            link: location, onLink: (v) => setState(() => location = v)),
         const SizedBox(height: 12),
         for (var i = 0; i < widget.lines.length; i++)
           field(notes[i], 'ملاحظة على ${widget.lines[i].name} (اختياري)'),

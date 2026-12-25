@@ -81,6 +81,7 @@ class _RootState extends State<Root> {
     super.initState();
     repo.newRequests.addListener(alertOwner);
     repo.news.addListener(alertCustomer);
+    repo.addListener(guard);
     repo.connect();
     repo.locate();
     repo.loadFavorites();
@@ -97,6 +98,18 @@ class _RootState extends State<Root> {
       await Geolocator.requestPermission();
       await repo.locate();
     } catch (_) {}
+  }
+
+  bool signedIn = false;
+
+  /// عند الخروج أو حذف الحساب: نسكّر كل الصفحات ونرجع للدخول.
+  void guard() {
+    final now = repo.user != null;
+    if (signedIn && !now) {
+      index = 0;
+      Navigator.of(context).popUntil((r) => r.isFirst);
+    }
+    signedIn = now;
   }
 
   void switchTab() {
@@ -127,6 +140,7 @@ class _RootState extends State<Root> {
   @override
   void dispose() {
     tabRequest.removeListener(switchTab);
+    repo.removeListener(guard);
     repo.newRequests.removeListener(alertOwner);
     repo.news.removeListener(alertCustomer);
     player.dispose();
@@ -134,15 +148,8 @@ class _RootState extends State<Root> {
     super.dispose();
   }
 
-  /// من الإعدادات: دخول إذا ضيف، وإلا خروج.
-  void leave() {
-    if (repo.user == null) {
-      Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => LoginScreen(repo: repo)));
-    } else {
-      repo.logout();
-    }
-  }
+  /// من الإعدادات: تسجيل الخروج.
+  void leave() => repo.logout();
 
   @override
   Widget build(BuildContext context) {
@@ -166,6 +173,8 @@ class _RootState extends State<Root> {
             askOnce();
           });
         }
+        // بدون حساب ما في دخول على التطبيق
+        if (repo.user == null) return LoginScreen(repo: repo, gate: true);
         final pages = [
           HomeScreen(repo: repo),
           SearchScreen(repo: repo),

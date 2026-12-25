@@ -229,13 +229,13 @@ void flyToCart(BuildContext context) {
   overlay.insert(entry);
 }
 
-/// رسمة الصالة: الطاولات المتاحة ملوّنة والباقي رمادي.
-class TableMap extends StatelessWidget {
+/// أرقام الطاولات: المحجوزة أو غير المناسبة باهتة.
+class TableNumbers extends StatelessWidget {
   final List<TableSpot> tables;
   final List<TableSpot> free;
   final TableSpot? selected;
   final ValueChanged<TableSpot>? onPick;
-  const TableMap({
+  const TableNumbers({
     super.key,
     required this.tables,
     required this.free,
@@ -244,66 +244,19 @@ class TableMap extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: cardBox(),
-        child: Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 14,
-          runSpacing: 14,
-          children: [for (final t in tables) table(t)],
-        ),
+  Widget build(BuildContext context) => Wrap(
+        spacing: 8,
+        children: [
+          for (final t in tables)
+            ChoiceChip(
+              label: Text('${t.number}'),
+              showCheckmark: false,
+              selected: selected == t,
+              selectedColor: brand,
+              onSelected: free.contains(t) ? (_) => onPick?.call(t) : null,
+            ),
+        ],
       );
-
-  Widget table(TableSpot t) {
-    final available = free.contains(t);
-    final chosen = selected == t;
-    final color = !available
-        ? Colors.grey.shade400
-        : chosen
-            ? gold
-            : brand;
-    return GestureDetector(
-      onTap: available && onPick != null ? () => onPick!(t) : null,
-      child: AnimatedScale(
-        scale: chosen ? 1.15 : 1,
-        duration: const Duration(milliseconds: 250),
-        child: SizedBox(
-          width: 76,
-          height: 76,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              for (var i = 0; i < t.seats; i++)
-                Align(
-                  alignment: Alignment(
-                    math.cos(2 * math.pi * i / t.seats - math.pi / 2),
-                    math.sin(2 * math.pi * i / t.seats - math.pi / 2),
-                  ),
-                  // الكراسي تنط عند اختيار الطاولة
-                  child: TweenAnimationBuilder<double>(
-                    key: ValueKey(chosen),
-                    tween: Tween(begin: 0, end: chosen ? 1 : 0),
-                    duration: Duration(milliseconds: 500 + i * 60),
-                    builder: (_, v, child) => Transform.translate(
-                      offset: Offset(0, -9 * math.sin(math.pi * v).abs()),
-                      child: child,
-                    ),
-                    child: CircleAvatar(radius: 7, backgroundColor: color),
-                  ),
-                ),
-              CircleAvatar(
-                radius: 23,
-                backgroundColor: color,
-                child: Text('${t.number}',
-                    style: TextStyle(color: chosen ? bg : fg)),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// خط سير طلب التوصيل.

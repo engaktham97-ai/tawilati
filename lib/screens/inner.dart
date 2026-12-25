@@ -308,15 +308,9 @@ class ProfileScreen extends StatelessWidget {
     );
     if (yes != true || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
     final error = await repo.deleteAccount(password);
     messenger.showSnackBar(SnackBar(content: Text(error ?? 'انحذف حسابك')));
-    if (error == null) {
-      navigator.popUntil((r) => r.isFirst);
-      tabRequest.value = 0;
-      navigator.push(MaterialPageRoute(
-          builder: (_) => LoginScreen(repo: repo, gate: true)));
-    }
+    // الرجوع لشاشة الدخول بيصير من الصفحة الأساسية
   }
 
   Widget info(IconData icon, String label, String value, [Widget? side]) =>
@@ -370,10 +364,7 @@ class ProfileScreen extends StatelessWidget {
               if (user != null)
                 SquareButton(
                     icon: Icons.logout,
-                    onTap: () {
-                      repo.logout();
-                      Navigator.of(context).pop();
-                    }),
+                    onTap: repo.logout),
             ],
             children: [
               Column(

@@ -129,19 +129,115 @@ class PlacePicker extends StatelessWidget {
       );
 }
 
-/// زر «شارك موقعي»: يرجع رابط الخريطة.
-class ShareLocation extends StatefulWidget {
-  final String link;
-  final ValueChanged<String> onLink;
-  const ShareLocation({super.key, required this.link, required this.onLink});
-
-  @override
-  State<ShareLocation> createState() => _ShareLocationState();
+/// يختار المحافظة ثم المدينة من نفس القائمة.
+Future<(String, String)?> pickPlace(BuildContext context) {
+  String? governorate;
+  var query = '';
+  return showModalBottomSheet<(String, String)>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: bg2,
+    builder: (sheet) => StatefulBuilder(
+      builder: (sheet, update) {
+        final chosen = governorate;
+        final q = query.trim();
+        final all = chosen == null ? places.keys.toList() : places[chosen]!;
+        final list = all.where((o) => o.contains(q)).toList();
+        return Padding(
+          padding:
+              EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
+          child: SizedBox(
+            height: MediaQuery.sizeOf(sheet).height * 0.6,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: TextField(
+                    key: ValueKey(chosen),
+                    decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search, color: gold),
+                        hintText: chosen == null
+                            ? 'اختر المحافظة'
+                            : '$chosen: اختر المدينة'),
+                    onChanged: (v) => update(() => query = v),
+                  ),
+                ),
+                Expanded(
+                  child: ListView(
+                    children: [
+                      if (chosen != null && q.isNotEmpty && !all.contains(q))
+                        ListTile(
+                          leading: const Icon(Icons.add, color: gold),
+                          title: Text('استخدم «$q»'),
+                          onTap: () => Navigator.pop(sheet, (chosen, q)),
+                        ),
+                      for (final o in list)
+                        ListTile(
+                          dense: true,
+                          title: Text(o),
+                          onTap: () {
+                            if (chosen == null) {
+                              update(() {
+                                governorate = o;
+                                query = '';
+                              });
+                            } else {
+                              Navigator.pop(sheet, (chosen, o));
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }
 
-class _ShareLocationState extends State<ShareLocation> {
+/// خانة واحدة: المحافظة والمدينة ثم العنوان التفصيلي، وزر الموقع بطرفها.
+class AddressField extends StatefulWidget {
+  final String governorate;
+  final String? area;
+  final TextEditingController detail;
+  final String link;
+  final void Function(String governorate, String area) onPlace;
+  final ValueChanged<String> onLink;
+  const AddressField(
+      {super.key,
+      required this.governorate,
+      required this.area,
+      required this.detail,
+      required this.link,
+      required this.onPlace,
+      required this.onLink});
+
+  @override
+  State<AddressField> createState() => _AddressFieldState();
+}
+
+class _AddressFieldState extends State<AddressField> {
+  final focus = FocusNode();
   bool busy = false;
   String? problem;
+
+  @override
+  void dispose() {
+    focus.dispose();
+    super.dispose();
+  }
+
+  Future<void> pick() async {
+    final picked = await pickPlace(context);
+    if (picked == null || !mounted) return;
+    widget.onPlace(picked.$1, picked.$2);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) focus.requestFocus();
+    });
+  }
 
   Future<void> locate() async {
     setState(() {
@@ -178,22 +274,42 @@ class _ShareLocationState extends State<ShareLocation> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          OutlinedButton.icon(
-            onPressed: busy ? null : locate,
-            icon: Icon(
-                widget.link.isEmpty ? Icons.my_location : Icons.check_circle,
-                color: gold),
-            label: Text(busy
-                ? 'عم نحدد موقعك...'
-                : widget.link.isEmpty
-                    ? 'شارك موقعي (GPS)'
-                    : 'انضاف موقعك'),
-          ),
-          if (problem != null)
-            Text(problem!, style: const TextStyle(color: danger)),
-        ],
-      );
+  Widget build(BuildContext context) {
+    final area = widget.area;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextField(
+        controller: widget.detail,
+        focusNode: focus,
+        readOnly: area == null,
+        onTap: area == null ? pick : null,
+        minLines: 1,
+        maxLines: 2,
+        decoration: InputDecoration(
+          labelText: area == null
+              ? 'العنوان: اختر المحافظة'
+              : '${widget.governorate}، $area',
+          floatingLabelBehavior: area == null
+              ? FloatingLabelBehavior.auto
+              : FloatingLabelBehavior.always,
+          hintText: 'اكتب العنوان التفصيلي',
+          errorText: problem,
+          helperText: widget.link.isEmpty ? null : 'انضاف موقعك على الخريطة',
+          prefixIcon: IconButton(
+              onPressed: pick,
+              icon: const Icon(Icons.location_on_outlined, color: gold)),
+          suffixIcon: IconButton(
+              tooltip: 'شارك موقعي',
+              onPressed: busy ? null : locate,
+              icon: Icon(
+                  busy
+                      ? Icons.hourglass_top
+                      : widget.link.isEmpty
+                          ? Icons.my_location
+                          : Icons.check_circle,
+                  color: gold)),
+        ),
+      ),
+    );
+  }
 }

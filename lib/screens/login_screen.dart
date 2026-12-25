@@ -7,10 +7,9 @@ import '../widgets.dart';
 
 class LoginScreen extends StatefulWidget {
   final Repository repo;
-  final VoidCallback? onGuest;
   final bool gate; // بعد حذف الحساب: ما في رجوع للتطبيق بدون دخول
   const LoginScreen(
-      {super.key, required this.repo, this.onGuest, this.gate = false});
+      {super.key, required this.repo, this.gate = false});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -21,6 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final phone = TextEditingController();
   final email = TextEditingController();
   final password = TextEditingController();
+  final confirm = TextEditingController();
   bool creating = true;
   bool busy = false;
   bool hidden = true;
@@ -33,6 +33,7 @@ class _LoginScreenState extends State<LoginScreen> {
     phone.dispose();
     email.dispose();
     password.dispose();
+    confirm.dispose();
     super.dispose();
   }
 
@@ -53,13 +54,20 @@ class _LoginScreenState extends State<LoginScreen> {
       });
       return;
     }
+    if (creating && confirm.text != password.text) {
+      setState(() {
+        message = 'كلمتين السر مو متطابقتين';
+        attempts++;
+      });
+      return;
+    }
     setState(() {
       busy = true;
       message = null;
     });
     final repo = widget.repo;
     final navigator = Navigator.of(context);
-    final pushed = widget.onGuest == null;
+    final pushed = !widget.gate;
     final error = creating
         ? await repo.register(
             name.text.trim(), phone.text.trim(), mail, password.text)
@@ -110,18 +118,18 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final fields = [
-      if (creating) field(name, 'الاسم', Icons.person_outline),
+      if (creating) field(name, 'الاسم الكامل', Icons.person_outline),
       if (creating)
         field(phone, 'رقم الهاتف', Icons.phone_outlined,
             keyboard: TextInputType.phone),
       field(email, 'البريد الإلكتروني', Icons.mail_outline,
           keyboard: TextInputType.emailAddress),
       field(password, 'كلمة السر', Icons.lock_outline, secret: true),
+      if (creating)
+        field(confirm, 'تأكيد كلمة السر', Icons.lock_outline, secret: true),
     ];
-    return PopScope(
-      canPop: !widget.gate,
-      child: Scaffold(
-      appBar: widget.onGuest == null && !widget.gate
+    return Scaffold(
+      appBar: !widget.gate
           ? AppBar(backgroundColor: const Color(0xFFFFF8F4))
           : null,
       body: SnowBackground(
@@ -174,12 +182,6 @@ class _LoginScreenState extends State<LoginScreen> {
               if (!creating)
                 TextButton(
                     onPressed: forgot, child: const Text('نسيت كلمة السر')),
-              if (widget.onGuest != null)
-                OutlinedButton.icon(
-                  onPressed: widget.onGuest,
-                  icon: const Icon(Icons.explore_outlined),
-                  label: const Text('تصفّح بدون حساب'),
-                ),
                ],
               ),
              ),
@@ -187,6 +189,6 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
-    ));
+    );
   }
 }
