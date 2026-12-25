@@ -121,7 +121,7 @@ class Ticket extends StatelessWidget {
                     children: [
                       column([
                         ('التاريخ', formatDate(b.time)),
-                        ('الساعة', '${b.time.hour}:00'),
+                        ('الساعة', clockOf(b.time)),
                         ('الأشخاص', '${b.guests}'),
                       ]),
                       Container(
@@ -203,7 +203,7 @@ class Ticket extends StatelessWidget {
                     child: CustomPaint(
                       size: const Size.square(120),
                       painter: _QrPainter(
-                          '$code | ${b.venue.name} | ${formatDate(b.time)} ${b.time.hour}:00'),
+                          '$code | ${b.venue.name} | ${formatDate(b.time)} ${clockOf(b.time)}'),
                     ),
                   ),
                 const SizedBox(height: 6),

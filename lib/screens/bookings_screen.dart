@@ -108,7 +108,7 @@ class BookingsScreen extends StatelessWidget {
       _ => success,
     };
     final when = r is Booking
-        ? '${formatDate(r.time)} • ${r.time.hour}:00'
+        ? '${formatDate(r.time)} • ${clockOf(r.time)}'
         : 'طلب رقم ${r.number}';
     return FrostCard(
       child: InkWell(

@@ -127,6 +127,7 @@ class _BookingSheetState extends State<BookingSheet> {
   final note = TextEditingController();
   late DateTime date = widget.repo.date;
   late int? hour = widget.initialHour;
+  int minute = 0;
   late List<OrderLine> lines = widget.lines;
   late bool meal = widget.lines.isNotEmpty;
   late int guests = widget.repo.guests;
@@ -173,8 +174,8 @@ class _BookingSheetState extends State<BookingSheet> {
     ].where((x) => x.isNotEmpty).join(' | ');
   }
 
-  DateTime get time =>
-      DateTime(date.year, date.month, date.day, hour ?? 23, hour == null ? 59 : 0);
+  DateTime get time => DateTime(date.year, date.month, date.day, hour ?? 23,
+      hour == null ? 59 : minute);
 
   /// ساعات الدوام بالترتيب من وقت الفتح.
   List<int> get openHours {
@@ -193,36 +194,59 @@ class _BookingSheetState extends State<BookingSheet> {
     return 'يوم ${const ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'][date.weekday - 1]}: من ${clock(w[0])} إلى ${clock(w[1])}';
   }
 
-  Future<void> pickTime() async {
-    final picked = await showModalBottomSheet<int>(
-      context: context,
-      backgroundColor: bg2,
-      builder: (sheet) => SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Wrap(
-          spacing: 8,
+  /// قائمة منسدلة من تحت، بترجع الخيار المكبوس.
+  Future<int?> choose(String title, List<int> values, String Function(int) label) =>
+      showModalBottomSheet<int>(
+        context: context,
+        backgroundColor: bg2,
+        builder: (sheet) => Column(
           children: [
-            for (final h in openHours)
-              ChoiceChip(
-                label: Text(clock(h)),
-                selected: hour == h,
-                selectedColor: brand,
-                onSelected: (_) => Navigator.of(sheet).pop(h),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(title,
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+            ),
+            Expanded(
+              child: ListView(
+                children: [
+                  for (final v in values)
+                    ListTile(
+                      title: Text(label(v), textAlign: TextAlign.center),
+                      onTap: () => Navigator.of(sheet).pop(v),
+                    ),
+                ],
               ),
+            ),
           ],
         ),
-      ),
-    );
-    if (picked != null && mounted) {
-      setState(() {
-        hour = picked;
-        final chosen = table;
-        if (chosen != null &&
-            widget.repo.isTaken(widget.venue, chosen, time)) {
-          table = null;
-        }
-      });
+      );
+
+  /// أول شي الساعة، وبعدها الدقيقة كل خمس دقائق.
+  Future<void> pickTime() async {
+    final now = DateTime.now();
+    bool coming(int h, int m) =>
+        DateTime(date.year, date.month, date.day, h, m).isAfter(now);
+    final hours = openHours.where((h) => coming(h, 55)).toList();
+    if (hours.isEmpty) {
+      setState(() => error = 'خلصت ساعات هاليوم، اختار يوم تاني');
+      return;
     }
+    final h = await choose('اختار الساعة', hours, clock);
+    if (h == null || !mounted) return;
+    final m = await choose(
+        'اختار الدقيقة',
+        [for (var m = 0; m < 60; m += 5) if (coming(h, m)) m],
+        (m) => clockOf(DateTime(date.year, date.month, date.day, h, m)));
+    if (m == null || !mounted) return;
+    setState(() {
+      hour = h;
+      minute = m;
+      error = null;
+      final chosen = table;
+      if (chosen != null && widget.repo.isTaken(widget.venue, chosen, time)) {
+        table = null;
+      }
+    });
   }
 
   Widget picker(IconData icon, String label, VoidCallback onTap) => Container(
@@ -376,7 +400,7 @@ class _BookingSheetState extends State<BookingSheet> {
           Expanded(child: Text(hoursText)),
         ]),
         const SizedBox(height: 8),
-        picker(Icons.schedule, hour == null ? 'اختر الوقت' : clock(hour!),
+        picker(Icons.schedule, hour == null ? 'اختر الوقت' : clockOf(time),
             pickTime),
         Row(
           children: [

@@ -972,7 +972,7 @@ class _ManagerPanelState extends State<ManagerPanel> {
                                 style: const TextStyle(fontSize: 11)),
                             const SizedBox(height: 4),
                             _badge(booked.containsKey(t.number)
-                                ? 'محجوزة (${booked[t.number]!.time.hour}:00)'
+                                ? 'محجوزة (${clockOf(booked[t.number]!.time)})'
                                 : 'متاحة'),
                           ],
                         ),
@@ -1038,7 +1038,7 @@ class _ManagerPanelState extends State<ManagerPanel> {
                                 style: const TextStyle(
                                     color: muted, fontSize: 12)),
                             if (r is Booking)
-                              Text('${formatDate(r.time)} ${r.time.hour}:00',
+                              Text('${formatDate(r.time)} ${clockOf(r.time)}',
                                   style: const TextStyle(
                                       color: muted, fontSize: 11)),
                             if (r is Booking && r.occasion.contains(' + '))

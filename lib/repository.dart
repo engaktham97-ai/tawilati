@@ -263,7 +263,12 @@ class Repository extends ChangeNotifier {
       _editMenu(venue, {'shamCash': code});
   bool accepting(Venue venue) => _menus[venue.name]?['accepting'] != false;
   bool giftsOn(Venue venue) => _menus[venue.name]?['gifts'] == true;
-  String aboutOf(Venue venue) => _menus[venue.name]?['about'] as String? ?? '';
+  String aboutOf(Venue venue) =>
+      _menus[venue.name]?['about'] as String? ?? _abouts[venue.name] ?? '';
+  static const _abouts = {
+    'Coffee infinity':
+        'كافيه عصري وراقي بأجواء مريحة للقاءات والسهرات. بيتميّز بالمشروبات الساخنة (قهوة، كابتشينو، لاتيه، زهورات شامية) والمشروبات الباردة (آيس كوفي، موهيتو، ميلك شيك، عصائر)، وعنده كوكتيلات وحلويات وأراكيل.',
+  };
   Future<String?> setAbout(Venue venue, String text) =>
       _editMenu(venue, {'about': text});
   List<String> servicesOf(Venue venue) => [
@@ -538,7 +543,7 @@ class Repository extends ChangeNotifier {
   int get nextNumber => DateTime.now().millisecondsSinceEpoch % 1000000;
 
   String _slotId(Venue venue, TableSpot table, DateTime time) =>
-      '${venue.name.replaceAll('/', '-')}_${time.millisecondsSinceEpoch}_${table.number}';
+      '${venue.name.replaceAll('/', '-')}_${DateTime(time.year, time.month, time.day, time.hour).millisecondsSinceEpoch}_${table.number}';
 
   Future<void> connect() async {
     try {

@@ -118,7 +118,7 @@ class Booking extends Request {
   @override
   List<List<String>> get details => [
         ['التاريخ', formatDate(time)],
-        ['الساعة', '${time.hour}:00'],
+        ['الساعة', clockOf(time)],
         ['الأشخاص', '$guests'],
         ['الطاولة', 'رقم ${table.number} - ${table.place}'],
         ['المناسبة', occasion],
@@ -196,6 +196,10 @@ class User {
 }
 
 String formatDate(DateTime t) => '${t.year}/${t.month}/${t.day}';
+
+/// الوقت بصيغة 1:05 م.
+String clockOf(DateTime t) =>
+    '${t.hour % 12 == 0 ? 12 : t.hour % 12}:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'ص' : 'م'}';
 
 String money(int value) => '$value ل.س';
 
