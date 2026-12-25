@@ -199,21 +199,37 @@ class Repository extends ChangeNotifier {
       _save('owners', ownerUid, {'venue': venue.name});
 
   /// أوقات الدوام [من، إلى]، أو null إذا لم تُحدد.
-  List<int>? workingHours(Venue venue) {
+  List<int>? workingHours(Venue venue, [DateTime? day]) {
     final doc = _menus[venue.name];
-    final open = doc?['open'];
-    final close = doc?['close'];
-    return open is int && close is int ? [open, close] : null;
+    List<int>? saved(String from, String to) {
+      final open = doc?[from];
+      final close = doc?[to];
+      return open is int && close is int ? [open, close] : null;
+    }
+
+    final known = _hours[venue.name];
+    final general = saved('open', 'close');
+    if ((day ?? DateTime.now()).weekday == DateTime.friday) {
+      return saved('fopen', 'fclose') ?? known?.$2 ?? general;
+    }
+    return general ?? known?.$1;
   }
 
-  bool isOpenAt(Venue venue, int h) {
-    final w = workingHours(venue);
+  /// دوام معروف: (كل الأيام، الجمعة). وما يحفظه صاحب المحل له الأولوية.
+  static const _hours = {
+    'Coffee infinity': ([12, 0], [14, 0])
+  };
+
+  bool isOpenAt(Venue venue, int h, [DateTime? day]) {
+    final w = workingHours(venue, day);
     if (w == null || w[0] == w[1]) return true;
     return w[0] < w[1] ? h >= w[0] && h < w[1] : h >= w[0] || h < w[1];
   }
 
   Future<String?> setHours(Venue venue, int open, int close) =>
       _editMenu(venue, {'open': open, 'close': close});
+  Future<String?> setFridayHours(Venue venue, int open, int close) =>
+      _editMenu(venue, {'fopen': open, 'fclose': close});
 
   bool loading = true; // قبل وصول أول بيانات
 
@@ -400,7 +416,7 @@ class Repository extends ChangeNotifier {
     final list = hours.where((h) {
       final time = DateTime(date.year, date.month, date.day, h);
       return time.isAfter(DateTime.now()) &&
-          isOpenAt(venue, h) &&
+          isOpenAt(venue, h, date) &&
           venue.tables.any(
               (t) => t.seats >= guests && !isTaken(venue, t, time));
     }).toList()

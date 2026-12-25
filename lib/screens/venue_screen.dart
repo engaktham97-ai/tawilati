@@ -190,7 +190,11 @@ class _VenueScreenState extends State<VenueScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(d == today ? '${_days[d]} (اليوم)' : _days[d]),
-                        Text('${clock(w[0])} – ${clock(w[1])}'),
+                        Text(() {
+                          final x = repo.workingHours(
+                              venue, DateTime(2024, 1, 1 + d))!;
+                          return '${clock(x[0])} – ${clock(x[1])}';
+                        }()),
                       ],
                     ),
                   ),

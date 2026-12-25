@@ -178,17 +178,17 @@ class _BookingSheetState extends State<BookingSheet> {
 
   /// ساعات الدوام بالترتيب من وقت الفتح.
   List<int> get openHours {
-    final from = widget.repo.workingHours(widget.venue)?[0] ?? 9;
+    final from = widget.repo.workingHours(widget.venue, date)?[0] ?? 9;
     return [
       for (var i = 0; i < 24; i++) (from + i) % 24
     ].where((h) {
-      if (widget.repo.workingHours(widget.venue) == null) return h >= 9;
-      return widget.repo.isOpenAt(widget.venue, h);
+      if (widget.repo.workingHours(widget.venue, date) == null) return h >= 9;
+      return widget.repo.isOpenAt(widget.venue, h, date);
     }).toList();
   }
 
   String get hoursText {
-    final w = widget.repo.workingHours(widget.venue);
+    final w = widget.repo.workingHours(widget.venue, date);
     if (w == null) return 'المحل لسا ما حدد أوقات الدوام';
     return 'يوم ${const ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'][date.weekday - 1]}: من ${clock(w[0])} إلى ${clock(w[1])}';
   }
@@ -247,6 +247,10 @@ class _BookingSheetState extends State<BookingSheet> {
       setState(() {
         date = picked;
         table = null;
+        if (hour != null &&
+            !widget.repo.isOpenAt(widget.venue, hour!, picked)) {
+          hour = null;
+        }
       });
     }
   }
@@ -260,7 +264,7 @@ class _BookingSheetState extends State<BookingSheet> {
       problem = 'اختر الوقت';
     } else if (!time.isAfter(DateTime.now())) {
       problem = 'اختر وقتاً قادماً';
-    } else if (!widget.repo.isOpenAt(widget.venue, hour!)) {
+    } else if (!widget.repo.isOpenAt(widget.venue, hour!, date)) {
       problem = 'المكان مسكّر بهالساعة';
     } else if (!widget.repo.accepting(widget.venue)) {
       problem = 'المكان موقّف الحجوزات هلق';

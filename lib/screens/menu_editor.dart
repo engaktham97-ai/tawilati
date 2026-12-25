@@ -72,7 +72,7 @@ class _MenuEditorState extends State<MenuEditor> {
     report(await widget.repo.addItem(venue, name, category));
   }
 
-  Future<void> editHours() async {
+  Future<void> editHours({bool friday = false}) async {
     final from = await ask('بيفتح الساعة (0 - 23)',
         keyboard: TextInputType.number);
     if (from == null) return;
@@ -83,7 +83,9 @@ class _MenuEditorState extends State<MenuEditor> {
     final close = parse(to);
     bool valid(int? h) => h != null && h >= 0 && h <= 23;
     if (!valid(open) || !valid(close)) return report('اكتب ساعة من 0 لـ 23');
-    report(await widget.repo.setHours(venue, open!, close!));
+    report(friday
+        ? await widget.repo.setFridayHours(venue, open!, close!)
+        : await widget.repo.setHours(venue, open!, close!));
   }
 
   Future<void> editAbout() async {
@@ -229,11 +231,16 @@ class _MenuEditorState extends State<MenuEditor> {
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
-          onPressed: editHours,
+          onPressed: () => editHours(),
           icon: const Icon(Icons.schedule, color: gold),
           label: Text(widget.repo.workingHours(venue) == null
               ? 'أوقات الدوام'
               : 'الدوام: ${widget.repo.workingHours(venue)![0]}:00 - ${widget.repo.workingHours(venue)![1]}:00'),
+        ),
+        OutlinedButton.icon(
+          onPressed: () => editHours(friday: true),
+          icon: const Icon(Icons.schedule, color: gold),
+          label: const Text('دوام يوم الجمعة'),
         ),
         const Text('اكبس على الصنف لتغيّر سعره. الزر يعني متوفر أو خلص.',
             style: TextStyle(color: muted, fontSize: 12)),
