@@ -44,7 +44,30 @@ class _VenueScreenState extends State<VenueScreen> {
   }
 
   Future<void> book() => open(BookingSheet(
-      repo: widget.repo, venue: widget.venue, initialHour: hour));
+      repo: widget.repo,
+      venue: widget.venue,
+      initialHour: hour,
+      lines: cart.values.toList(),
+      onSent: () => setState(cart.clear)));
+
+  /// شي مو موجود بالمينيو: الزبون بيكتبه والمحل بيحدد سعره.
+  Future<void> addCustom() async {
+    var text = '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('شو بدك تضيف؟'),
+        content: TextField(autofocus: true, onChanged: (v) => text = v),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(dialog).pop(true),
+              child: const Text('ضيف')),
+        ],
+      ),
+    );
+    final name = text.trim();
+    if (ok == true && name.isNotEmpty && mounted) change(name, 0, 1);
+  }
 
   Widget overviewTab() => ListView(
         padding: const EdgeInsets.all(16),
@@ -213,6 +236,16 @@ class _VenueScreenState extends State<VenueScreen> {
           icon: const Icon(Icons.casino, color: gold),
           label: const Text('ما بتعرف شو تطلب؟'),
         ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: addCustom,
+          icon: const Icon(Icons.add, color: gold),
+          label: const Text('ضيف شي مو موجود بالمينيو'),
+        ),
+        for (final l in cart.values.where((l) =>
+            l.price == 0 &&
+            !widget.repo.menuOf(widget.venue).any((i) => i.name == l.name)))
+          card(l.name, 'إضافة منك · السعر حسب المحل', counter(l.name, 0)),
         const SizedBox(height: 12),
         TextFormField(
           initialValue: search,
@@ -231,10 +264,8 @@ class _VenueScreenState extends State<VenueScreen> {
               index: n,
               child: card(
               i.name,
-              '${i.price == 0 ? 'السعر قريباً' : money(i.price)} · ${i.available ? 'متوفر' : 'خلص'}',
-              delivers && i.available && i.price > 0
-                  ? counter(i.name, i.price)
-                  : null,
+              '${i.price == 0 ? 'السعر حسب المحل' : money(i.price)} · ${i.available ? 'متوفر' : 'خلص'}',
+              i.available ? counter(i.name, i.price) : null,
             )),
         ],
       ],
@@ -250,7 +281,7 @@ class _VenueScreenState extends State<VenueScreen> {
             card(
               o.title,
               '${o.details}\n${money(o.price)} بدل ${money(o.oldPrice)}',
-              delivers ? counter(o.title, o.price) : null,
+              counter(o.title, o.price),
             ),
         ],
       );
@@ -365,8 +396,8 @@ class _VenueScreenState extends State<VenueScreen> {
                 const FirstHint(
                     id: 'hint-venue',
                     text:
-                        'اكبس + جنب الصنف لتطلب توصيل، أو «احجز طاولة» تحت'),
-                if (cart.isNotEmpty) ...[
+                        'اكبس + جنب يلي بدك ياه، وبعدين اطلب توصيل أو احجز طاولة'),
+                if (cart.isNotEmpty && delivers) ...[
                   FilledButton.icon(
                     icon: const Icon(Icons.delivery_dining),
                     onPressed: () => open(OrderSheet(
@@ -375,14 +406,18 @@ class _VenueScreenState extends State<VenueScreen> {
                       lines: cart.values.toList(),
                       onSent: () => setState(cart.clear),
                     )),
-                    label: AnimatedMoney('اطلب توصيل · ', total),
+                    label: total == 0
+                        ? const Text('اطلب توصيل')
+                        : AnimatedMoney('اطلب توصيل · ', total),
                   ),
                   const SizedBox(height: 8),
                 ],
                 OutlinedButton.icon(
                   onPressed: book,
                   icon: const Icon(Icons.table_restaurant, color: gold),
-                  label: const Text('احجز طاولة'),
+                  label: Text(cart.isEmpty
+                      ? 'احجز طاولة'
+                      : 'احجز طاولة مع الطلب'),
                 ),
               ],
             ),

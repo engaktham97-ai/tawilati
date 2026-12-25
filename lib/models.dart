@@ -174,7 +174,7 @@ class Order extends Request {
         for (final l in lines)
           [
             '${l.quantity} × ${l.name}${l.note.isEmpty ? '' : ' (${l.note})'}',
-            money(l.total)
+            priceText(l.total)
           ],
         ['المنطقة', area],
         ['العنوان', address],
@@ -198,3 +198,5 @@ class User {
 String formatDate(DateTime t) => '${t.year}/${t.month}/${t.day}';
 
 String money(int value) => '$value ل.س';
+
+String priceText(int value) => value == 0 ? 'حسب المحل' : money(value);

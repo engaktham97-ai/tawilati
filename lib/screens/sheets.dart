@@ -104,12 +104,16 @@ class BookingSheet extends StatefulWidget {
   final Venue venue;
   final int? initialHour;
   final String? extra; // إضافة مختارة مسبقاً
+  final List<OrderLine> lines; // طلب مسبق من المينيو
+  final VoidCallback? onSent;
   const BookingSheet(
       {super.key,
       required this.repo,
       required this.venue,
       this.initialHour,
-      this.extra});
+      this.extra,
+      this.lines = const [],
+      this.onSent});
 
   @override
   State<BookingSheet> createState() => _BookingSheetState();
@@ -155,6 +159,8 @@ class _BookingSheetState extends State<BookingSheet> {
     ].join('، ');
     return [
       note.text.trim(),
+      if (widget.lines.isNotEmpty)
+        'الطلب: ${widget.lines.map((l) => '${l.quantity} × ${l.name}').join('، ')}',
       if (where.isNotEmpty) 'موقع الزبون: $where',
       shamCash
           ? 'الدفع: شام كاش، عملية ${reference.text.trim()}'
@@ -219,6 +225,7 @@ class _BookingSheetState extends State<BookingSheet> {
       error = null;
     });
     final failure = await widget.repo.add(booking);
+    if (failure == null) widget.onSent?.call();
     if (!mounted) return;
     setState(() {
       sending = false;
@@ -239,6 +246,11 @@ class _BookingSheetState extends State<BookingSheet> {
         Text('حجز في ${widget.venue.name}',
             style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 12),
+        if (widget.lines.isNotEmpty)
+          DetailRows([
+            for (final l in widget.lines)
+              ['${l.quantity} × ${l.name}', priceText(l.total)],
+          ]),
         field(name, 'الاسم'),
         field(phone, 'رقم الهاتف', keyboard: TextInputType.phone),
         OutlinedButton(
@@ -425,6 +437,13 @@ class _OrderSheetState extends State<OrderSheet> {
       });
       return;
     }
+    if (shamCash && widget.lines.any((l) => l.price == 0)) {
+      setState(() {
+        error = 'في أصناف سعرها لسا ما تحدد، اختار الدفع كاش';
+        attempts++;
+      });
+      return;
+    }
     if (shamCash && reference.text.trim().isEmpty) {
       setState(() {
         error = 'اكتب رقم عملية التحويل';
@@ -491,8 +510,13 @@ class _OrderSheetState extends State<OrderSheet> {
         field(note, 'ملاحظة (اختياري)'),
         DetailRows([
           for (final l in widget.lines)
-            ['${l.quantity} × ${l.name}', money(l.total)],
-          ['الإجمالي', money(subtotal)],
+            ['${l.quantity} × ${l.name}', priceText(l.total)],
+          [
+            widget.lines.any((l) => l.price == 0)
+                ? 'الإجمالي (بدون غير المسعّر)'
+                : 'الإجمالي',
+            money(subtotal)
+          ],
         ]),
         const SizedBox(height: 8),
         PaySection(
