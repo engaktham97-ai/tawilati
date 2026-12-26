@@ -62,8 +62,8 @@ class AreaMapPage extends StatefulWidget {
 
 class _AreaMapPageState extends State<AreaMapPage> {
   final map = MapController();
-  LatLng center = const LatLng(33.05, 36.3);
-  double zoom = 8.2;
+  LatLng center = const LatLng(33.3, 36.6);
+  double zoom = 7.6;
   bool moved = false;
   bool busy = false;
   String? message;
@@ -120,7 +120,7 @@ class _AreaMapPageState extends State<AreaMapPage> {
                     ? 'ضمن $g. حط الدبوس على مكان التوصيل'
                     : 'ضمن $g. قرّب أكتر');
     return Scaffold(
-      appBar: AppBar(title: const Text('عنوان جديد')),
+      appBar: AppBar(title: const Text('حدد على الخريطة')),
       body: Column(
         children: [
           Container(
@@ -225,7 +225,7 @@ class _AreaMapPageState extends State<AreaMapPage> {
                 onPressed:
                     moved && g != null && close && !busy ? confirm : null,
                 icon: const Icon(Icons.check),
-                label: Text(busy ? 'لحظة...' : 'حفظ الموقع'),
+                label: Text(busy ? 'لحظة...' : 'تم'),
               ),
             ],
           ),

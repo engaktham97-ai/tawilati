@@ -29,6 +29,7 @@ class MenuPage extends StatefulWidget {
 
 class _MenuPageState extends State<MenuPage> {
   String search = '';
+  String? section; // القسم المختار، أو الكل
   Map<String, OrderLine> get cart => widget.cart;
 
   void change(String name, int price, int step) {
@@ -125,7 +126,10 @@ class _MenuPageState extends State<MenuPage> {
     final items = menu
         .where((i) => i.available && i.name.contains(search.trim()))
         .toList();
-    final categories = items.map((i) => i.category).toSet();
+    final used = items.map((i) => i.category).toSet();
+    final sections =
+        widget.repo.sectionsOf(widget.venue).where(used.contains).toList();
+    final categories = sections.contains(section) ? [section!] : sections;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -147,6 +151,24 @@ class _MenuPageState extends State<MenuPage> {
           icon: const Icon(Icons.casino, color: gold),
           label: const Text('ما بتعرف شو تطلب؟'),
         ),
+        if (sections.length > 1)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final s in <String?>[null, ...sections])
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: ChoiceChip(
+                      label: Text(s ?? 'الكل'),
+                      selected: section == s,
+                      selectedColor: brand,
+                      onSelected: (_) => setState(() => section = s),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         const SizedBox(height: 12),
         for (final l in cart.values.where((l) =>
             l.price == 0 && !menu.any((i) => i.name == l.name)))

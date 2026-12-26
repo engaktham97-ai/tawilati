@@ -8,6 +8,7 @@ URL = ('https://github.com/wmgeolab/geoBoundaries/raw/main/releaseData/gbOpen/'
 WANTED = {
     'درعا': ('SY-DR', ('dara', 'daraa', 'dar\'a'), (36.3000, 32.7450)),
     'دمشق': ('SY-DI', ('damascus', 'dimashq'), (36.2920, 33.5130)),
+    'ريف دمشق': ('SY-RD', ('rural damascus', 'rif dimashq'), (36.4019, 33.5725)),
 }
 
 

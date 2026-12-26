@@ -614,7 +614,9 @@ class _OrderSheetState extends State<OrderSheet> {
       fee: 0,
       paymentRef: shamCash ? reference.text.trim() : '',
       location: draft.link,
-    )..recipient = draft.recipient(customer, customerPhone);
+    )
+      ..recipient = draft.recipient(customer, customerPhone)
+      ..voice = draft.voice;
     setState(() {
       sending = true;
       error = null;

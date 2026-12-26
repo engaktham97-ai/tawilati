@@ -16,6 +16,7 @@ import 'wheel.dart';
 const categories = {
   'مطعم': ('مطاعم', Icons.restaurant),
   'كافيه': ('كافيهات', Icons.local_cafe),
+  'متجر': ('متاجر', Icons.storefront),
   'فندق': ('فنادق', Icons.hotel),
   'ملاهي': ('ملاهي', Icons.attractions),
   'هدايا': ('متاجر هدايا', Icons.card_giftcard),

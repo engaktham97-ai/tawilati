@@ -14,7 +14,7 @@ import 'verification.dart';
 
 /// الحجوزات والطلبات في Firestore. الأماكن ما زالت أمثلة داخل التطبيق.
 class Repository extends ChangeNotifier {
-  static const types = ['مطعم', 'كافيه', 'فندق', 'ملاهي', 'هدايا'];
+  static const types = ['مطعم', 'كافيه', 'متجر', 'فندق', 'ملاهي', 'هدايا'];
   static const fees = {'توصيل': 0}; // فارغة تعني لا يوجد توصيل
   static const tables = [
     TableSpot(1, 2, 'داخلي'),
@@ -186,7 +186,15 @@ class Repository extends ChangeNotifier {
         ));
         found = venues.where((v) => v.name == e.key);
       }
-      found.first.active = m['active'] ?? true;
+      // تعديلات المدير على معلومات المحل بتوصل للكل
+      final venue = found.first;
+      venue.type = m['type'] ?? venue.type;
+      venue.area = m['area'] ?? venue.area;
+      venue.phone = m['phone'] ?? venue.phone;
+      if (m['delivers'] is bool) {
+        venue.deliveryFees = m['delivers'] == true ? fees : const {};
+      }
+      venue.active = m['active'] ?? true;
     }
     _rebuild();
   }
@@ -216,6 +224,23 @@ class Repository extends ChangeNotifier {
       'active': true,
     });
   }
+
+  Future<String?> saveVenue(String name,
+          {required String type,
+          required String area,
+          required String phone,
+          required bool delivers,
+          required bool isNew}) =>
+      _save('venues', name.replaceAll('/', '-'), {
+        'type': type,
+        'area': area,
+        'phone': phone,
+        'delivers': delivers,
+        if (isNew) 'active': true,
+      });
+
+  Future<String?> setVenuePoint(Venue venue, double lat, double lng) =>
+      _editMenu(venue, {'lat': lat, 'lng': lng});
 
   Future<String?> toggle(Venue venue) =>
       _save('venues', venue.name, {'active': !venue.active});
@@ -687,16 +712,47 @@ class Repository extends ChangeNotifier {
     final prices = edit['prices'] as Map? ?? const {};
     final off = edit['off'] as Map? ?? const {};
     final added = edit['added'] as Map? ?? const {};
-    final all = [
-      ...venue.menu,
-      for (final e in added.entries) MenuItem(e.key, e.value, 0),
-    ];
+    final removed = edit['removed'] as Map? ?? const {};
+    final all = {
+      for (final i in venue.menu) i.name: i,
+      for (final e in added.entries)
+        '${e.key}': MenuItem('${e.key}', '${e.value}', 0),
+    };
     return [
-      for (final i in all)
-        MenuItem(i.name, i.category, prices[i.name] ?? i.price,
-            available: off.containsKey(i.name) ? off[i.name] != true : i.available),
+      for (final i in all.values)
+        if (removed[i.name] != true)
+          MenuItem(i.name, i.category, prices[i.name] ?? i.price,
+              available: off.containsKey(i.name)
+                  ? off[i.name] != true
+                  : i.available),
     ];
   }
+
+  /// أقسام المنيو: اللي ضافها المدير أولاً، وبعدين أقسام الأصناف.
+  List<String> sectionsOf(Venue venue) => {
+        for (final s in _menus[venue.name]?['sections'] as List? ?? const [])
+          '$s',
+        for (final i in menuOf(venue)) i.category,
+      }.toList();
+
+  Future<String?> addSection(Venue venue, String section) => _editMenu(venue, {
+        'sections': FieldValue.arrayUnion([section])
+      });
+
+  Future<String?> removeSection(Venue venue, String section) {
+    final items = {
+      for (final i in menuOf(venue))
+        if (i.category == section) i.name: true
+    };
+    return _editMenu(venue, {
+      'sections': FieldValue.arrayRemove([section]),
+      if (items.isNotEmpty) 'removed': items,
+    });
+  }
+
+  Future<String?> removeItem(Venue venue, String item) => _editMenu(venue, {
+        'removed': {item: true}
+      });
 
   Future<String?> _editMenu(Venue venue, Map<String, Object> data) async {
     try {
@@ -721,9 +777,12 @@ class Repository extends ChangeNotifier {
         'off': {item: soldOut}
       });
 
-  Future<String?> addItem(Venue venue, String item, String category) =>
+  Future<String?> addItem(
+          Venue venue, String item, String category, int price) =>
       _editMenu(venue, {
-        'added': {item: category}
+        'added': {item: category},
+        'prices': {item: price},
+        'removed': {item: false},
       });
   final List<StreamSubscription<Object?>> _subs = [];
   StreamSubscription<Object?>? _requestsSub;
@@ -930,6 +989,7 @@ class Repository extends ChangeNotifier {
     if (request is Order) {
       request.driver = m['driver'] ?? '';
       request.driverName = m['driverName'] ?? '';
+      request.hasVoice = m['hasVoice'] == true;
       final type = m['deliveryType'];
       if (type != null) {
         final to = m['recipientInfo'] as Map? ?? const {};
@@ -1024,6 +1084,7 @@ class Repository extends ChangeNotifier {
         if (r is Order) ...{
           'kind': 'order',
           ..._recipientFields(r),
+          if (r.voice.isNotEmpty) 'hasVoice': true,
           'deliveryArea': r.area,
           'address': r.address,
           'fee': r.fee,
@@ -1149,6 +1210,11 @@ class Repository extends ChangeNotifier {
             .where('uid', isEqualTo: account.uid)
             .get();
         for (final d in found.docs) {
+          if (d.data()['hasVoice'] == true) {
+            try {
+              await db.collection('voices').doc(d.id).delete();
+            } catch (_) {}
+          }
           await d.reference.delete();
         }
       }
@@ -1243,6 +1309,10 @@ class Repository extends ChangeNotifier {
             }
           }
           tx.set(doc, data);
+          if (request is Order && request.voice.isNotEmpty) {
+            tx.set(_db.collection('voices').doc(doc.id),
+                {'data': request.voice});
+          }
         }
         return false;
       }).timeout(const Duration(seconds: 20));

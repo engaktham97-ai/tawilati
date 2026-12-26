@@ -5,9 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'area.dart';
 import 'models.dart';
+import 'screens/address_page.dart';
 import 'screens/area_map.dart';
 import 'share.dart';
 import 'theme.dart';
+import 'voice.dart';
 
 /// اللي اختاره الزبون بصفحة إتمام الطلب.
 class DeliveryDraft {
@@ -16,6 +18,8 @@ class DeliveryDraft {
   String city = '';
   String link = ''; // موقع مكان التسليم
   String place = ''; // اسم المكان من الخريطة
+  String hint = ''; // وصف مكتوب
+  String voice = ''; // وصف بالصوت
   bool keep = true; // احفظ العنوان
   bool hideSender = false;
   final label = TextEditingController(); // البيت، الشغل...
@@ -31,6 +35,8 @@ class DeliveryDraft {
     city = '';
     link = '';
     place = '';
+    hint = '';
+    voice = '';
     hideSender = false;
     for (final c in [
       label,
@@ -57,15 +63,20 @@ class DeliveryDraft {
             recipientPhone.text.trim().length < 9)) {
       return 'اكتب اسم المستلم ورقم هاتفه';
     }
-    if (link.isEmpty) return 'اختر مكان التوصيل';
+    if (!has) return 'اختر مكان التوصيل';
     return null;
   }
+
+  bool get has => link.isNotEmpty || hint.isNotEmpty || voice.isNotEmpty;
 
   /// العنوان بسطر واحد، متل ما بيظهر بالطلب.
   String get line {
     final text = [
       label.text.trim(),
-      place.isEmpty ? 'موقع محدد على الخريطة' : place,
+      if (link.isNotEmpty) place.isEmpty ? 'موقع محدد على الخريطة' : place,
+      hint,
+      if (link.isEmpty && hint.isEmpty && voice.isNotEmpty)
+        'وصف العنوان برسالة صوتية',
     ].where((p) => p.isNotEmpty).join('، ');
     return text.length > 450 ? text.substring(0, 450) : text;
   }
@@ -89,6 +100,18 @@ class DeliveryDraft {
     city = spot.city;
     place = spot.name;
     link = 'https://maps.google.com/?q=${spot.lat},${spot.lng}';
+    hint = '';
+    voice = '';
+    label.clear();
+  }
+
+  void write(WrittenAddress a) {
+    governorate = a.governorate;
+    city = '';
+    place = '';
+    link = '';
+    hint = a.hint;
+    voice = a.voice;
     label.clear();
   }
 
@@ -98,6 +121,8 @@ class DeliveryDraft {
         'place': place,
         'label': label.text.trim(),
         'link': link,
+        'hint': hint,
+        'voice': voice,
       };
 
   void fill(Map<String, String> a) {
@@ -106,6 +131,8 @@ class DeliveryDraft {
     place = a['place'] ?? a['details'] ?? '';
     label.text = a['label'] ?? '';
     link = a['link'] ?? '';
+    hint = a['hint'] ?? '';
+    voice = a['voice'] ?? '';
   }
 }
 
@@ -137,7 +164,8 @@ Future<void> storeAddresses(
 Future<void> rememberAddress(
     String? uid, Map<String, String> entry, bool keep) async {
   final list = await savedAddresses(uid);
-  final i = list.indexWhere((a) => a['link'] == entry['link']);
+  final i = list.indexWhere((a) =>
+      a['link'] == entry['link'] && (a['hint'] ?? '') == entry['hint']);
   if (i >= 0) {
     list[i] = {...entry, 'uses': '${_uses(list[i]) + 1}'};
   } else if (keep) {
@@ -244,15 +272,12 @@ class _DeliveryFormState extends State<DeliveryForm> {
                   decoration: cardBox(),
                   child: ListTile(
                     dense: true,
-                    leading: Icon(
-                        d.link == a['link']
-                            ? Icons.check_circle
-                            : Icons.history,
-                        color: gold),
+                    leading: const Icon(Icons.history, color: gold),
                     title: Text(
-                        (a['label'] ?? '').isNotEmpty
-                            ? a['label']!
-                            : a['place'] ?? a['details'] ?? 'عنوان محفوظ',
+                        [a['label'], a['place'], a['details'], a['hint']]
+                                .where((p) => (p ?? '').isNotEmpty)
+                                .firstOrNull ??
+                            'عنوان برسالة صوتية',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis),
                     subtitle: Text(
@@ -290,6 +315,7 @@ class DeliveryPlace extends StatefulWidget {
 
 class _DeliveryPlaceState extends State<DeliveryPlace> {
   bool open = false;
+  bool adding = false; // خيارات العنوان الجديد
   bool busy = false;
   String? problem;
 
@@ -324,10 +350,19 @@ class _DeliveryPlaceState extends State<DeliveryPlace> {
     if (mounted) done(spot);
   }
 
-  Future<void> another() async {
+  Future<void> onMap() async {
     final spot = await Navigator.of(context).push<DeliverySpot>(
         MaterialPageRoute(builder: (_) => const AreaMapPage()));
     if (spot != null && mounted) done(spot);
+  }
+
+  Future<void> written() async {
+    final address = await Navigator.of(context).push<WrittenAddress>(
+        MaterialPageRoute(builder: (_) => const AddressPage()));
+    if (address == null || !mounted) return;
+    d.write(address);
+    setState(() => open = false);
+    widget.onChanged();
   }
 
   @override
@@ -340,15 +375,11 @@ class _DeliveryPlaceState extends State<DeliveryPlace> {
               children: [
                 ListTile(
                   leading: Icon(
-                      d.link.isEmpty
-                          ? Icons.location_on_outlined
-                          : Icons.check_circle,
+                      d.has ? Icons.check_circle : Icons.location_on_outlined,
                       color: gold),
-                  title: Text(
-                      d.link.isEmpty ? 'اختر مكان التوصيل' : d.line,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis),
-                  subtitle: d.link.isEmpty ? null : Text(d.area),
+                  title: Text(d.has ? d.line : 'اختر مكان التوصيل',
+                      maxLines: 2, overflow: TextOverflow.ellipsis),
+                  subtitle: d.has ? Text('تم وانضاف · ${d.area}') : null,
                   trailing: Icon(
                       open ? Icons.expand_less : Icons.expand_more),
                   onTap: () => setState(() => open = !open),
@@ -364,8 +395,26 @@ class _DeliveryPlaceState extends State<DeliveryPlace> {
                   ListTile(
                     leading: const Icon(Icons.add_location_alt, color: gold),
                     title: const Text('+ أضف عنوان جديد'),
-                    onTap: busy ? null : another,
+                    trailing: Icon(
+                        adding ? Icons.expand_less : Icons.expand_more),
+                    onTap: () => setState(() => adding = !adding),
                   ),
+                  if (adding) ...[
+                    ListTile(
+                      contentPadding:
+                          const EdgeInsetsDirectional.only(start: 40, end: 16),
+                      leading: const Icon(Icons.mic, color: gold),
+                      title: const Text('اكتب أو سجّل صوت'),
+                      onTap: busy ? null : written,
+                    ),
+                    ListTile(
+                      contentPadding:
+                          const EdgeInsetsDirectional.only(start: 40, end: 16),
+                      leading: const Icon(Icons.map, color: gold),
+                      title: const Text('حدد على الخريطة'),
+                      onTap: busy ? null : onMap,
+                    ),
+                  ],
                 ],
               ],
             ),
@@ -377,12 +426,14 @@ class _DeliveryPlaceState extends State<DeliveryPlace> {
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: danger)),
             ),
-          if (d.link.isNotEmpty) ...[
+          if (d.voice.isNotEmpty) VoiceButton(data: d.voice),
+          if (d.link.isNotEmpty)
             TextButton.icon(
               onPressed: () => openLink(context, d.link),
               icon: const Icon(Icons.map),
               label: const Text('شوف المكان بخرائط جوجل'),
             ),
+          if (d.has) ...[
             if (!d.forOther) ...[
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,

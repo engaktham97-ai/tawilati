@@ -23,18 +23,18 @@ class TableSpot {
 
 class Venue {
   final String name;
-  final String type; // مطعم أو كافيه أو ملاهي
-  final String area;
-  final String phone;
+  String type; // مطعم أو كافيه أو ملاهي
+  String area;
+  String phone;
   final List<MenuItem> menu;
   final List<Offer> offers;
   final List<TableSpot> tables;
 
   /// تكلفة التوصيل لكل منطقة. فارغة تعني لا يوجد توصيل.
-  final Map<String, int> deliveryFees;
+  Map<String, int> deliveryFees;
 
   /// حساب شام كاش للمكان. فارغ يعني الدفع نقداً فقط.
-  final String shamCash;
+  String shamCash;
   bool active;
 
   Venue({
@@ -190,6 +190,8 @@ class Order extends Request {
   String driverName = '';
 
   Recipient? recipient; // فارغ بالطلبات القديمة
+  bool hasVoice = false; // وصف العنوان بالصوت
+  String voice = ''; // التسجيل وقت الإرسال
 
   /// مين منتصل فيه ومنسلّمه.
   String get contactName => recipient?.name ?? name;

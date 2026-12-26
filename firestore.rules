@@ -43,7 +43,7 @@ service cloud.firestore {
           'seats', 'place', 'occasion', 'slot', 'deliveryArea', 'address', 'fee',
           'paymentRef', 'location', 'lines', 'lat', 'lng', 'subtotal',
           'deliveryType', 'customerInfo', 'recipientInfo', 'deliveryAddress',
-          'deliveryLocation', 'gift'])
+          'deliveryLocation', 'gift', 'hasVoice'])
         && d.created is int && d.number is int
         && d.venue is string && d.type is string && d.area is string
         && d.name is string && d.name.size() <= 100
@@ -87,7 +87,7 @@ service cloud.firestore {
         && short(d.deliveryAddress.buildingNumber, 50)
         && short(d.deliveryAddress.floor, 50)
         && short(d.deliveryAddress.courierNote, 500)
-        && d.location.size() > 0
+        && (d.location.size() > 0 || d.deliveryAddress.details.size() > 0)
         && (!('deliveryLocation' in d)
           || (d.deliveryLocation.latitude is number
             && d.deliveryLocation.longitude is number))
@@ -250,6 +250,19 @@ service cloud.firestore {
               || (changes(['status'])
                   && request.resource.data.status == 'delivered'
                   && resource.data.status == 'onTheWay')));
+    }
+    // وصف العنوان بالصوت: للزبون والمطعم والدليفري المعيّن والإدارة
+    match /voices/{id} {
+      allow create: if member()
+        && getAfter(requestPath(id)).data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['data'])
+        && short(request.resource.data.data, 900000);
+      allow read: if admin() || (signedIn()
+        && (get(requestPath(id)).data.uid == request.auth.uid
+          || owns(get(requestPath(id)).data.venue)
+          || get(requestPath(id)).data.get('driver', '') == request.auth.uid));
+      allow delete: if admin() || (signedIn()
+        && get(requestPath(id)).data.uid == request.auth.uid);
     }
     match /photos/{id} {
       allow read: if signedIn();

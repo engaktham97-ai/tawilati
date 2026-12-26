@@ -6,17 +6,20 @@ import '../photos.dart';
 import '../repository.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'add_page.dart';
+import 'role_screens.dart';
 
 class MenuEditor extends StatefulWidget {
   final Repository repo;
-  const MenuEditor({super.key, required this.repo});
+  final Venue? initial;
+  const MenuEditor({super.key, required this.repo, this.initial});
 
   @override
   State<MenuEditor> createState() => _MenuEditorState();
 }
 
 class _MenuEditorState extends State<MenuEditor> {
-  late Venue venue = widget.repo.managedVenues.first;
+  late Venue venue = widget.initial ?? widget.repo.managedVenues.first;
   String search = '';
 
   void report(String? error) {
@@ -64,12 +67,65 @@ class _MenuEditorState extends State<MenuEditor> {
     report(await widget.repo.setPrice(venue, item.name, price));
   }
 
-  Future<void> add() async {
-    final name = await ask('اسم الصنف الجديد');
+  Future<void> addSection() async {
+    final name = await ask('اسم القسم (مثلاً: شرقي، غربي، شاورما)');
     if (name == null || name.isEmpty) return;
-    final category = await ask('القسم');
-    if (category == null || category.isEmpty) return;
-    report(await widget.repo.addItem(venue, name, category));
+    report(await widget.repo.addSection(venue, name));
+  }
+
+  Future<void> removeSection(String section) async {
+    final yes = await confirm('حذف قسم «$section» وكل أصنافه؟');
+    if (yes) report(await widget.repo.removeSection(venue, section));
+  }
+
+  Future<bool> confirm(String title) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(title),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialog, false),
+                child: const Text('رجوع')),
+            FilledButton(
+                onPressed: () => Navigator.pop(dialog, true),
+                child: const Text('احذف')),
+          ],
+        ),
+      ) ??
+      false;
+
+  /// صنف جديد بقسمه وسعره.
+  Future<void> addItem(String section) async {
+    var name = '', price = '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text('صنف جديد بقسم $section'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+                autofocus: true,
+                onChanged: (v) => name = v,
+                decoration: const InputDecoration(labelText: 'اسم الصنف')),
+            TextField(
+                onChanged: (v) => price = v,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'السعر (ل.س)')),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('إضافة')),
+        ],
+      ),
+    );
+    if (ok != true || name.trim().isEmpty) return;
+    final value = price.trim().isEmpty ? 0 : parse(price.trim());
+    if (value == null || value < 0) return report('اكتب سعر صحيح');
+    report(await widget.repo.addItem(venue, name.trim(), section, value));
   }
 
   Future<void> editHours({bool friday = false}) async {
@@ -145,6 +201,14 @@ class _MenuEditorState extends State<MenuEditor> {
           ],
           onChanged: (v) => setState(() => venue = v!),
         ),
+        if (widget.repo.isAdmin)
+          OutlinedButton.icon(
+            onPressed: () => openRole(context, widget.repo, 'معلومات المحل',
+                (_) => VenueForm(
+                    repo: widget.repo, type: venue.type, edit: venue)),
+            icon: const Icon(Icons.info_outline, color: gold),
+            label: const Text('الاسم والرقم والعنوان والتوصيل'),
+          ),
         TextField(
           decoration: const InputDecoration(hintText: 'دوّر على صنف'),
           onChanged: (v) => setState(() => search = v),
@@ -198,12 +262,6 @@ class _MenuEditorState extends State<MenuEditor> {
           ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
-          onPressed: add,
-          icon: const Icon(Icons.add, color: gold),
-          label: const Text('إضافة صنف'),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
           onPressed: addQr,
           icon: const Icon(Icons.qr_code, color: gold),
           label: const Text('رفع رمز شام كاش (QR)'),
@@ -244,12 +302,49 @@ class _MenuEditorState extends State<MenuEditor> {
         ),
         const Text('اكبس على الصنف لتغيّر سعره. الزر يعني متوفر أو خلص.',
             style: TextStyle(color: muted, fontSize: 12)),
-        for (final i in items)
+        const Divider(height: 24),
+        const Text('المنيو وأقسامه',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          onPressed: addSection,
+          icon: const Icon(Icons.create_new_folder),
+          label: const Text('إضافة قسم'),
+        ),
+        for (final section in widget.repo.sectionsOf(venue)) ...[
+          Row(children: [
+            Expanded(
+                child: Text(section,
+                    style: const TextStyle(fontWeight: FontWeight.w700))),
+            TextButton.icon(
+              onPressed: () => addItem(section),
+              icon: const Icon(Icons.add, color: gold),
+              label: const Text('صنف'),
+            ),
+            IconButton(
+              tooltip: 'حذف القسم',
+              onPressed: () => removeSection(section),
+              icon: const Icon(Icons.delete_outline),
+            ),
+          ]),
+          for (final i in items.where((i) => i.category == section))
           SwitchListTile(
             secondary: IconButton(
               tooltip: 'صورة الصنف',
               icon: const Icon(Icons.add_a_photo_outlined, color: gold),
               onPressed: () => addPhoto(i.name),
+            ),
+            subtitle: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: () async {
+                  if (await confirm('حذف «${i.name}»؟')) {
+                    report(await widget.repo.removeItem(venue, i.name));
+                  }
+                },
+                child: const Text('حذف الصنف',
+                    style: TextStyle(color: danger, fontSize: 12)),
+              ),
             ),
             title: InkWell(
               onTap: () => editPrice(i),
@@ -263,6 +358,7 @@ class _MenuEditorState extends State<MenuEditor> {
             onChanged: (on) async =>
                 report(await widget.repo.setSoldOut(venue, i.name, !on)),
           ),
+        ],
       ],
     );
   }

@@ -12,6 +12,7 @@ import '../share.dart';
 import '../theme.dart';
 import '../ui.dart';
 import '../verification.dart';
+import '../voice.dart';
 import '../widgets.dart';
 import 'bookings_screen.dart';
 import 'delivery_screens.dart';
@@ -1277,6 +1278,7 @@ class DriverPanel extends StatelessWidget {
                           const Text('لا تذكر اسم المرسل للمستلم',
                               style: TextStyle(color: gold, fontSize: 12)),
                       ],
+                      if (o.hasVoice) VoiceButton(requestId: o.id),
                       if (repo.roadKm(o) != null)
                         Text(
                             '📏 حوالي ${repo.roadKm(o)!.toStringAsFixed(1)} كم',

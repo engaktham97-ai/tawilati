@@ -1,3 +1,4 @@
+import 'add_page.dart';
 import 'delivery_screens.dart';
 import 'package:flutter/material.dart';
 
@@ -109,6 +110,9 @@ class AdminScreen extends StatelessWidget {
           tool(Icons.verified_user, 'طلبات التوثيق', () {
             openRole(context, repo, 'طلبات التوثيق',
                 (_) => const VerificationAdminPage());
+          }),
+          tool(Icons.add_circle, 'إضافة محل أو سائق', () {
+            openRole(context, repo, 'إضافة', (_) => AddHubPage(repo: repo));
           }),
           tool(Icons.group, 'المطاعم المشتركة', () {
             openRole(context, repo, 'المطاعم',

@@ -6,6 +6,7 @@ import '../empty_state.dart';
 import '../repository.dart';
 import '../theme.dart';
 import '../verification.dart';
+import '../voice.dart';
 import '../invoice.dart';
 import '../share.dart';
 import '../ticket.dart';
@@ -243,6 +244,7 @@ class BookingsScreen extends StatelessWidget {
           if (forOwner && r is Order && r.priced)
             Text(
                 'للمندوب ${money(r.courierDue)} · ${r.appFee < 0 ? 'مساهمة ريفو' : 'عمولة ريفو'} ${money(r.appFee.abs())}'),
+          if (r is Order && r.hasVoice) VoiceButton(requestId: r.id),
           if (r is Order && r.driverName.isNotEmpty)
             Row(children: [
               Flexible(child: Text('الدليفري: ${r.driverName}')),
@@ -531,6 +533,7 @@ Future<bool> askFee(
                       style: TextStyle(color: muted, fontSize: 12)),
                 if (km != null)
                   Text('المسافة حوالي ${km.toStringAsFixed(1)} كم'),
+                if (order.hasVoice) VoiceButton(requestId: order.id),
                 TextButton.icon(
                   onPressed: () => openCustomerPlace(dialog, repo, order),
                   icon: const Icon(Icons.map),
