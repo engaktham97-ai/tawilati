@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../places.dart';
 import '../theme.dart';
 
 typedef PickedPlace = ({double lat, double lng, String name});
@@ -107,6 +108,94 @@ Future<RoadRoute?> roadRoute((double, double) from, (double, double) to) async {
   } catch (_) {
     return null;
   }
+}
+
+/// رموز المحافظات بخرائط OpenStreetMap.
+const Map<String, String> _governorates = {
+  'SY-DI': 'دمشق',
+  'SY-RD': 'ريف دمشق',
+  'SY-DR': 'درعا',
+  'SY-SU': 'السويداء',
+  'SY-QU': 'القنيطرة',
+  'SY-HI': 'حمص',
+  'SY-HM': 'حماة',
+  'SY-HL': 'حلب',
+  'SY-ID': 'إدلب',
+  'SY-LA': 'اللاذقية',
+  'SY-TA': 'طرطوس',
+  'SY-DY': 'دير الزور',
+  'SY-RA': 'الرقة',
+  'SY-HA': 'الحسكة',
+};
+
+typedef CurrentAddress = ({String governorate, String area, String detail});
+
+String _plain(String text) => text
+    .trim()
+    .replaceAll(RegExp('[\u064B-\u0652]'), '')
+    .replaceAll(RegExp('[أإآ]'), 'ا')
+    .replaceAll('ة', 'ه')
+    .replaceFirst(RegExp('^(حي|بلده|قريه|ناحيه) '), '')
+    .replaceFirst(RegExp('^ال'), '');
+
+/// المحافظة والمنطقة والعنوان التفصيلي لنقطة عالخريطة، أو null إذا ما انعرفوا.
+Future<CurrentAddress?> addressAt(double lat, double lng) async {
+  final data = await _getJson(
+      Uri.https('nominatim.openstreetmap.org', '/reverse', {
+    'format': 'jsonv2',
+    'lat': '$lat',
+    'lon': '$lng',
+    'zoom': '18',
+    'accept-language': 'ar',
+  }));
+  if (data is! Map || data['address'] is! Map) return null;
+  final a = data['address'] as Map;
+
+  var governorate = _governorates['${a['ISO3166-2-lvl4']}'];
+  if (governorate == null) {
+    final state = '${a['state'] ?? ''}'.replaceFirst('محافظة ', '');
+    if (places.containsKey(state)) governorate = state;
+  }
+  if (governorate == null) return null;
+
+  final names = [
+    for (final key in const [
+      'neighbourhood',
+      'quarter',
+      'suburb',
+      'city_district',
+      'village',
+      'town',
+      'city'
+    ])
+      if (a[key] != null) '${a[key]}'
+  ];
+  // منفضّل اسم موجود بقائمة التطبيق، بالمطابقة التامة ثم ببداية الاسم
+  String? area;
+  final known = places[governorate]!;
+  for (final exact in const [true, false]) {
+    for (final name in names) {
+      final n = _plain(name);
+      for (final k in known) {
+        final p = _plain(k);
+        if (exact ? n == p : n.startsWith('$p ')) {
+          area ??= k;
+        }
+      }
+    }
+  }
+  if (area == null && '${a['city'] ?? a['town']}' == governorate) {
+    final centre = 'مدينة $governorate';
+    if (known.contains(centre)) area = centre;
+  }
+  area ??= names.isEmpty ? null : names.first;
+  if (area == null) return null;
+
+  final detail = <String>{
+    for (final key in const ['road', 'neighbourhood', 'quarter'])
+      if (a[key] != null && _plain('${a[key]}') != _plain(area)) '${a[key]}'
+  };
+  return (governorate: governorate, area: area, detail: detail.join('، '));
 }
 
 /// خريطة بتفرجي الزبون وين هو، وبيأكد أو بيصحح المكان.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 import 'places.dart';
+import 'screens/map_pick.dart';
 import 'theme.dart';
 
 /// خانة اختيار من قائمة فيها بحث.
@@ -261,6 +262,14 @@ class _AddressFieldState extends State<AddressField> {
                 accuracy: LocationAccuracy.high,
                 timeLimit: Duration(seconds: 30)));
         widget.onLink('https://maps.google.com/?q=${p.latitude},${p.longitude}');
+        final found = await addressAt(p.latitude, p.longitude);
+        if (!mounted) return;
+        if (found == null) {
+          failed = 'ثبّتنا موقعك، بس ما عرفنا العنوان. اختاره يدوياً';
+        } else {
+          widget.onPlace(found.governorate, found.area);
+          widget.detail.text = found.detail;
+        }
       }
     } catch (_) {
       failed = 'ما قدرنا نحدد موقعك، اكتب العنوان بالتفصيل';
@@ -299,7 +308,7 @@ class _AddressFieldState extends State<AddressField> {
               onPressed: pick,
               icon: const Icon(Icons.location_on_outlined, color: gold)),
           suffixIcon: IconButton(
-              tooltip: 'شارك موقعي',
+              tooltip: 'حدد موقعي الحالي',
               onPressed: busy ? null : locate,
               icon: Icon(
                   busy
