@@ -41,7 +41,9 @@ service cloud.firestore {
         && d.keys().hasOnly(['uid', 'created', 'number', 'venue', 'type', 'area',
           'name', 'phone', 'note', 'status', 'kind', 'time', 'guests', 'table',
           'seats', 'place', 'occasion', 'slot', 'deliveryArea', 'address', 'fee',
-          'paymentRef', 'location', 'lines', 'lat', 'lng', 'subtotal'])
+          'paymentRef', 'location', 'lines', 'lat', 'lng', 'subtotal',
+          'deliveryType', 'customerInfo', 'recipientInfo', 'deliveryAddress',
+          'deliveryLocation', 'gift'])
         && d.created is int && d.number is int
         && d.venue is string && d.type is string && d.area is string
         && d.name is string && d.name.size() <= 100
@@ -67,7 +69,27 @@ service cloud.firestore {
         && d.fee == 0
         && d.deliveryArea is string && d.address is string
         && d.paymentRef is string && d.location is string
-        && d.subtotal is int && d.subtotal >= 0;
+        && d.subtotal is int && d.subtotal >= 0
+        && (!('deliveryType' in d) || validRecipient(d));
+    }
+    function short(v, max) {
+      return v is string && v.size() <= max;
+    }
+    // المستلم منفصل عن صاحب الطلب، ولازم موقع فعلي
+    function validRecipient(d) {
+      return d.deliveryType in ['my_location', 'other_person']
+        && short(d.customerInfo.name, 100) && short(d.customerInfo.phone, 30)
+        && short(d.recipientInfo.name, 100) && short(d.recipientInfo.phone, 30)
+        && short(d.deliveryAddress.governorate, 50)
+        && short(d.deliveryAddress.city, 100)
+        && short(d.deliveryAddress.neighborhood, 200)
+        && short(d.deliveryAddress.details, 500)
+        && short(d.deliveryAddress.buildingNumber, 50)
+        && short(d.deliveryAddress.floor, 50)
+        && short(d.deliveryAddress.courierNote, 500)
+        && d.deliveryLocation.latitude is number
+        && d.deliveryLocation.longitude is number
+        && short(d.gift.message, 500) && d.gift.hideSender is bool;
     }
     function deliverySettings() {
       let path = /databases/$(database)/documents/settings/delivery;
@@ -140,7 +162,7 @@ service cloud.firestore {
             && resource.data.kind == 'order'
             && resource.data.status in ['pending', 'confirmed']
             && changes(['lat', 'lng', 'location', 'km', 'minutes', 'fee',
-              'feeState', 'zone', 'courierDue', 'appFee'])
+              'feeState', 'zone', 'courierDue', 'appFee', 'deliveryLocation'])
             && validQuote(request.resource.data, deliverySettings()))
         || (mine() && changes(['feeState'])
             && resource.data.status in ['pending', 'confirmed']

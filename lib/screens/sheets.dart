@@ -1,4 +1,5 @@
 import '../address_picker.dart';
+import '../delivery_form.dart';
 import '../payment.dart';
 import 'package:flutter/material.dart';
 
@@ -541,16 +542,13 @@ class OrderSheet extends StatefulWidget {
 class _OrderSheetState extends State<OrderSheet> {
   late final name = TextEditingController(text: widget.repo.user?.name);
   late final phone = TextEditingController(text: widget.repo.user?.phone);
-  final address = TextEditingController();
+  final draft = DeliveryDraft();
   final note = TextEditingController();
   final reference = TextEditingController();
   late final notes = [
     for (final l in widget.lines) TextEditingController(text: l.note)
   ];
   bool shamCash = false;
-  String location = '';
-  String governorate = 'درعا';
-  String? area;
   String? error;
   int attempts = 0;
   bool sending = false;
@@ -560,7 +558,7 @@ class _OrderSheetState extends State<OrderSheet> {
   void dispose() {
     name.dispose();
     phone.dispose();
-    address.dispose();
+    draft.dispose();
     reference.dispose();
     for (final c in notes) {
       c.dispose();
@@ -570,13 +568,14 @@ class _OrderSheetState extends State<OrderSheet> {
   }
 
   Future<void> submit() async {
-    final chosen = area;
-    if (name.text.trim().isEmpty ||
-        phone.text.trim().length < 9 ||
-        address.text.trim().isEmpty ||
-        chosen == null) {
+    final mine = !draft.forOther;
+    final problem = mine &&
+            (name.text.trim().isEmpty || phone.text.trim().length < 9)
+        ? 'عبّي الاسم ورقم الهاتف'
+        : draft.missing;
+    if (problem != null) {
       setState(() {
-        error = 'عبّي الاسم والهاتف والمنطقة والعنوان التفصيلي';
+        error = problem;
         attempts++;
       });
       return;
@@ -595,45 +594,58 @@ class _OrderSheetState extends State<OrderSheet> {
       });
       return;
     }
-    if (location.isEmpty) {
-      final link = await pinDelivery(context,
-          governorate: governorate,
-          area: chosen,
-          detail: address.text,
-          link: location);
+    if (draft.link.isEmpty) {
+      final pinned = await draft.pin(context);
       if (!mounted) return;
-      if (link == null) {
-        setState(() {
+      setState(() {
+        if (!pinned) {
           error = 'حدد مكان التوصيل على الخريطة وأكده لنقدر نبعت الطلب';
           attempts++;
-        });
-        return;
-      }
-      setState(() => location = link);
+        } else {
+          error = null;
+        }
+      });
+      // منرجع للصفحة ليشوف الموقع المثبّت قبل الإرسال
+      return;
     }
+    // صاحب الطلب: لشخص تاني بياناته من حسابه
+    final customer = mine ? name.text.trim() : widget.repo.user?.name ?? '';
+    final customerPhone =
+        mine ? phone.text.trim() : widget.repo.user?.phone ?? '';
     final order = Order(
       number: widget.repo.nextNumber,
       venue: widget.venue,
-      name: name.text.trim(),
-      phone: phone.text.trim(),
+      name: customer,
+      phone: customerPhone,
       note: note.text.trim(),
       lines: [
         for (var i = 0; i < widget.lines.length; i++)
           OrderLine(widget.lines[i].name, widget.lines[i].price,
               widget.lines[i].quantity, notes[i].text.trim()),
       ],
-      area: '$governorate - $chosen',
-      address: address.text.trim(),
+      area: '${draft.governorate} - ${draft.city}',
+      address: draft.line,
       fee: 0,
       paymentRef: shamCash ? reference.text.trim() : '',
-      location: location,
-    );
+      location: draft.link,
+    )..recipient = draft.recipient(customer, customerPhone);
     setState(() {
       sending = true;
       error = null;
     });
+    // منقراهم قبل الإرسال، لأنو الصفحة ممكن تتسكر أثناءه
+    final uid = widget.repo.uid;
+    final entry = mine && draft.keep ? draft.toSaved() : null;
     final failure = await widget.repo.add(order);
-    if (failure == null) widget.onSent();
+    if (failure == null) {
+      widget.onSent();
+      if (entry != null) {
+        final list = await savedAddresses(uid);
+        list.removeWhere((a) =>
+            a['details'] == entry['details'] && a['city'] == entry['city']);
+        await storeAddresses(uid, [entry, ...list]);
+      }
+    }
     if (!mounted) return;
     setState(() {
       sending = false;
@@ -651,18 +663,12 @@ class _OrderSheetState extends State<OrderSheet> {
         Text('طلب توصيل من ${widget.venue.name}',
             style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 12),
-        field(name, 'الاسم'),
-        field(phone, 'رقم الهاتف', keyboard: TextInputType.phone),
-        AddressField(
-          governorate: governorate,
-          area: area,
-          detail: address,
-          link: location,
-          onPlace: (g, a) => setState(() {
-            governorate = g;
-            area = a;
-          }),
-          onLink: (v) => setState(() => location = v),
+        DeliveryForm(
+          draft: draft,
+          uid: widget.repo.uid,
+          name: name,
+          phone: phone,
+          onChanged: () => setState(() => error = null),
         ),
         const SizedBox(height: 12),
         for (var i = 0; i < widget.lines.length; i++)
@@ -686,7 +692,9 @@ class _OrderSheetState extends State<OrderSheet> {
           venue: widget.venue.name,
           account: widget.repo.shamCashCode(widget.venue),
           shamCash: shamCash,
-          cashLabel: 'كاش عند وصول الدليفري',
+          cashLabel: draft.forOther
+              ? 'كاش، بيدفع المستلم'
+              : 'كاش عند وصول الدليفري',
           amount: money(subtotal),
           reference: reference,
           onChanged: (v) => setState(() => shamCash = v),

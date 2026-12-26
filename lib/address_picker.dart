@@ -199,24 +199,25 @@ Future<(String, String)?> pickPlace(BuildContext context) {
 }
 
 /// بيفتح الخريطة على العنوان، وبيرجّع رابط الدبوس أو null إذا رجع بلا تأكيد.
-Future<String?> pinDelivery(BuildContext context,
+Future<PickedPlace?> pinDelivery(BuildContext context,
     {required String governorate,
     required String area,
     required String detail,
-    required String link}) async {
+    required String link,
+    bool gps = true,
+    bool current = false}) async {
   final town = '${area.replaceFirst('مدينة ', '')}، $governorate، سوريا';
   final text = detail.trim();
   final saved = Uri.tryParse(link)?.queryParameters['q']?.split(',');
-  final picked = await Navigator.of(context).push<PickedPlace>(
-      MaterialPageRoute(
-          builder: (_) => MapPickPage(
-              address: text.isEmpty ? null : '$text، $town',
-              town: town,
-              start: saved == null
-                  ? null
-                  : (double.parse(saved[0]), double.parse(saved[1])))));
-  if (picked == null) return null;
-  return 'https://maps.google.com/?q=${picked.lat},${picked.lng}';
+  return Navigator.of(context).push<PickedPlace>(MaterialPageRoute(
+      builder: (_) => MapPickPage(
+          address: text.isEmpty ? null : '$text، $town',
+          town: town,
+          gps: gps,
+          current: current,
+          start: saved == null
+              ? null
+              : (double.parse(saved[0]), double.parse(saved[1])))));
 }
 
 /// خانة واحدة: المحافظة والمدينة ثم العنوان التفصيلي، وزر الموقع بطرفها.
@@ -274,13 +275,15 @@ class _AddressFieldState extends State<AddressField> {
       busy = true;
       problem = null;
     });
-    final link = await pinDelivery(context,
+    final picked = await pinDelivery(context,
         governorate: widget.governorate,
         area: area,
         detail: widget.detail.text,
         link: widget.link);
     if (!mounted) return;
-    if (link != null) widget.onLink(link);
+    if (picked != null) {
+      widget.onLink('https://maps.google.com/?q=${picked.lat},${picked.lng}');
+    }
     setState(() => busy = false);
   }
 

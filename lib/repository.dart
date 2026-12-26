@@ -387,6 +387,8 @@ class Repository extends ChangeNotifier {
         'zone': zone,
         'courierDue': due,
         'appFee': s.freeAll && fee == 0 ? -due : fee * s.appPercent ~/ 100,
+        if (order.recipient != null)
+          'deliveryLocation': {'latitude': lat, 'longitude': lng},
       }).timeout(const Duration(seconds: 15));
       return null;
     } catch (e) {
@@ -843,6 +845,27 @@ class Repository extends ChangeNotifier {
     if (request is Order) {
       request.driver = m['driver'] ?? '';
       request.driverName = m['driverName'] ?? '';
+      final type = m['deliveryType'];
+      if (type != null) {
+        final to = m['recipientInfo'] as Map? ?? const {};
+        final a = m['deliveryAddress'] as Map? ?? const {};
+        final gift = m['gift'] as Map? ?? const {};
+        String text(Map from, String key) => '${from[key] ?? ''}';
+        request.recipient = Recipient(
+          forOther: type == 'other_person',
+          name: text(to, 'name'),
+          phone: text(to, 'phone'),
+          governorate: text(a, 'governorate'),
+          city: text(a, 'city'),
+          neighborhood: text(a, 'neighborhood'),
+          details: text(a, 'details'),
+          building: text(a, 'buildingNumber'),
+          floor: text(a, 'floor'),
+          courierNote: text(a, 'courierNote'),
+          giftMessage: text(gift, 'message'),
+          hideSender: gift['hideSender'] == true,
+        );
+      }
     }
     request.created = m['created'] ?? 0;
     request.stars = m['stars'] ?? 0;
@@ -861,6 +884,33 @@ class Repository extends ChangeNotifier {
     }
     request.status = BookingStatus.values.byName(m['status']);
     return request;
+  }
+
+  /// خانات المستلم، منفصلة عن صاحب الطلب.
+  Map<String, Object?> _recipientFields(Order o) {
+    final r = o.recipient;
+    if (r == null) return const {};
+    final at = parseLink(o.location);
+    return {
+      'deliveryType': r.forOther ? 'other_person' : 'my_location',
+      'customerInfo': {
+        'name': user?.name ?? o.name,
+        'phone': user?.phone ?? o.phone,
+      },
+      'recipientInfo': {'name': r.name, 'phone': r.phone},
+      'deliveryAddress': {
+        'governorate': r.governorate,
+        'city': r.city,
+        'neighborhood': r.neighborhood,
+        'details': r.details,
+        'buildingNumber': r.building,
+        'floor': r.floor,
+        'courierNote': r.courierNote,
+      },
+      if (at != null)
+        'deliveryLocation': {'latitude': at.$1, 'longitude': at.$2},
+      'gift': {'message': r.giftMessage, 'hideSender': r.hideSender},
+    };
   }
 
   Map<String, Object?> _write(Request r) => {
@@ -885,6 +935,7 @@ class Repository extends ChangeNotifier {
         },
         if (r is Order) ...{
           'kind': 'order',
+          ..._recipientFields(r),
           'deliveryArea': r.area,
           'address': r.address,
           'fee': r.fee,
@@ -1065,7 +1116,7 @@ class Repository extends ChangeNotifier {
   }
 
   /// يرسل الحجز أو الطلب. يعيد رسالة خطأ أو null عند النجاح.
-  Future<String?> add(Request request) async {
+  Future<String?> add(Request request, {bool basic = false}) async {
     if (uid == null) await connect();
     if (uid == null) return 'ما في اتصال. تأكد من الإنترنت وجرّب مرة تانية';
     final refusal = _refusal(request);
@@ -1082,12 +1133,33 @@ class Repository extends ChangeNotifier {
               {'uid': uid, 'venue': request.venue.name, 'request': doc.id});
           tx.set(doc, {..._write(request), 'slot': id});
         } else {
-          tx.set(doc, _write(request));
+          final data = _write(request);
+          if (basic) {
+            for (final key in const [
+              'deliveryType',
+              'customerInfo',
+              'recipientInfo',
+              'deliveryAddress',
+              'deliveryLocation',
+              'gift'
+            ]) {
+              data.remove(key);
+            }
+          }
+          tx.set(doc, data);
         }
         return false;
       }).timeout(const Duration(seconds: 20));
       return taken ? 'هالطاولة انحجزت قبل شوي، اختر غيرها' : null;
     } catch (e) {
+      final refused = e is FirebaseException && e.code == 'permission-denied';
+      if (refused && !basic && request is Order && request.recipient != null) {
+        if (request.recipient!.forOther) {
+          return 'التوصيل لشخص تاني لسا مو مفعّل. لازم تنتشر قواعد Firestore الجديدة';
+        }
+        // طلب لصاحب الحساب: منبعته بالشكل القديم
+        return add(request, basic: true);
+      }
       return 'ما انبعت: $e';
     }
   }

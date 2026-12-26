@@ -1232,6 +1232,19 @@ class DriverPanel extends StatelessWidget {
                           style: const TextStyle(fontSize: 12)),
                       Text('📍 إلى: ${o.area} - ${o.address}',
                           style: const TextStyle(fontSize: 12)),
+                      if (o.recipient case final to?) ...[
+                        Text('👤 المستلم: ${to.name} - ${to.phone}',
+                            style: const TextStyle(fontSize: 12)),
+                        if (to.courierNote.isNotEmpty)
+                          Text('📝 ${to.courierNote}',
+                              style: const TextStyle(fontSize: 12)),
+                        if (to.giftMessage.isNotEmpty)
+                          Text('🎁 ${to.giftMessage}',
+                              style: const TextStyle(fontSize: 12)),
+                        if (to.hideSender)
+                          const Text('لا تذكر اسم المرسل للمستلم',
+                              style: TextStyle(color: gold, fontSize: 12)),
+                      ],
                       if (o.km > 0)
                         Text(
                             '📏 ${o.km.toStringAsFixed(1)} كم · حوالي ${o.minutes} دقيقة',
@@ -1247,18 +1260,19 @@ class DriverPanel extends StatelessWidget {
                           '${o.paymentRef.isEmpty ? 'حصّل ${money(o.total)}' : o.fee > 0 ? 'الطلب مدفوع شام كاش، حصّل أجرة التوصيل ${money(o.fee)}' : 'مدفوع شام كاش'}',
                           style:
                               const TextStyle(color: muted, fontSize: 12)),
-                      Row(
+                      Wrap(
                         children: [
                           TextButton.icon(
-                            onPressed: () => callPhone(context, o.phone),
+                            onPressed: () =>
+                                callPhone(context, o.contactPhone),
                             icon: const Icon(Icons.call, color: gold),
-                            label: Text(o.name),
+                            label: Text(o.contactName),
                           ),
                           if (o.location.isNotEmpty)
                             TextButton.icon(
                               onPressed: () => openLink(context, o.location),
                               icon: const Icon(Icons.map, color: gold),
-                              label: const Text('الخريطة'),
+                              label: const Text('فتح موقع التوصيل على الخريطة'),
                             ),
                         ],
                       ),

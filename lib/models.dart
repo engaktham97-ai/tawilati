@@ -135,6 +135,28 @@ class Booking extends Request {
       ];
 }
 
+/// مستلم الطلب وعنوانه، منفصلين عن صاحب الحساب.
+class Recipient {
+  final bool forOther;
+  final String name, phone, governorate, city, neighborhood, details;
+  final String building, floor, courierNote, giftMessage;
+  final bool hideSender;
+  const Recipient({
+    required this.forOther,
+    required this.name,
+    required this.phone,
+    required this.governorate,
+    required this.city,
+    this.neighborhood = '',
+    required this.details,
+    this.building = '',
+    this.floor = '',
+    this.courierNote = '',
+    this.giftMessage = '',
+    this.hideSender = false,
+  });
+}
+
 class OrderLine {
   final String name;
   final int price;
@@ -158,6 +180,12 @@ class Order extends Request {
 
   String driver = ''; // معرّف سائق التوصيل
   String driverName = '';
+
+  Recipient? recipient; // فارغ بالطلبات القديمة
+
+  /// مين منتصل فيه ومنسلّمه.
+  String get contactName => recipient?.name ?? name;
+  String get contactPhone => recipient?.phone ?? phone;
 
   // محاسبة التوصيل، بتنحفظ مع الطلب وما بتتغير بعدها
   bool priced = false; // الأجرة انحددت
@@ -200,6 +228,14 @@ class Order extends Request {
           ],
         ['المنطقة', area],
         ['العنوان', address],
+        if (recipient case final r?) ...[
+          ['نوع التوصيل', r.forOther ? 'لشخص تاني' : 'لصاحب الطلب'],
+          if (r.forOther) ['المستلم', r.name],
+          if (r.forOther) ['هاتف المستلم', r.phone],
+          if (r.courierNote.isNotEmpty) ['ملاحظة للمندوب', r.courierNote],
+          if (r.giftMessage.isNotEmpty) ['رسالة الهدية', r.giftMessage],
+          if (r.hideSender) ['اسم المرسل', 'ما بينذكر للمستلم'],
+        ],
         if (fee > 0 || priced) ['المجموع', money(subtotal)],
         if (fee > 0 || priced)
           ['أجرة التوصيل', fee == 0 ? 'مجاني' : money(fee)],

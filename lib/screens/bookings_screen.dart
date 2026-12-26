@@ -187,7 +187,9 @@ class BookingsScreen extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             DetailRows([
-              if (forOwner) ['الزبون', '${r.name} - ${r.phone}'],
+              if (forOwner) ['صاحب الطلب', '${r.name} - ${r.phone}'],
+              if (forOwner && r is Order && r.location.isNotEmpty)
+                ['الإحداثيات', r.location.split('q=').last],
               ...r.details,
               if (r.note.isNotEmpty) ['ملاحظة', r.note],
             ]),
@@ -249,7 +251,7 @@ class BookingsScreen extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: () => openLink(context, r.location),
               icon: const Icon(Icons.map, color: gold),
-              label: const Text('موقع الزبون عالخريطة'),
+              label: const Text('فتح موقع التوصيل على الخريطة'),
             ),
           if (!ticket || forOwner) InvoiceButtons(r),
           if (!ticket && !forOwner && r.venue.phone.isNotEmpty)

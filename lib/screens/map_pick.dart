@@ -115,7 +115,15 @@ class MapPickPage extends StatefulWidget {
   final String? address;
   final String? town;
   final (double, double)? start;
-  const MapPickPage({super.key, this.address, this.town, this.start});
+  final bool gps; // لشخص تاني: بلا موقع صاحب الحساب
+  final bool current; // افتح على موقعي الحالي
+  const MapPickPage(
+      {super.key,
+      this.address,
+      this.town,
+      this.start,
+      this.gps = true,
+      this.current = false});
 
   @override
   State<MapPickPage> createState() => _MapPickPageState();
@@ -132,6 +140,7 @@ class _MapPickPageState extends State<MapPickPage> {
   bool get delivery => widget.town != null;
 
   Future<void> showAddress() async {
+    if (widget.current) return find();
     final saved = widget.start;
     if (saved != null) {
       final at = LatLng(saved.$1, saved.$2);
@@ -155,6 +164,18 @@ class _MapPickPageState extends State<MapPickPage> {
     if (found.isNotEmpty && chosen == null) {
       map.move(LatLng(found[0].lat, found[0].lng), 15);
     }
+  }
+
+  List<FoundPlace> results = [];
+
+  Future<void> search(String query) async {
+    if (query.trim().isEmpty) return;
+    final found = await findPlaces('${query.trim()}، سوريا');
+    if (!mounted) return;
+    setState(() {
+      results = found;
+      if (found.isEmpty) status = 'ما لقينا شي. حرّك الخريطة يدوياً';
+    });
   }
 
   Future<void> find() async {
@@ -215,6 +236,27 @@ class _MapPickPageState extends State<MapPickPage> {
               padding: const EdgeInsets.all(12),
               child: Text(status, textAlign: TextAlign.center),
             ),
+            if (delivery) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: TextField(
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: search,
+                  decoration: const InputDecoration(
+                      hintText: 'ابحث عن مكان أو بلدة',
+                      prefixIcon: Icon(Icons.search, color: gold)),
+                ),
+              ),
+              for (final r in results.take(3))
+                ListTile(
+                  dense: true,
+                  title: Text(r.name, maxLines: 1),
+                  onTap: () {
+                    map.move(LatLng(r.lat, r.lng), 16);
+                    setState(() => results = []);
+                  },
+                ),
+            ],
             Expanded(
               child: FlutterMap(
                 mapController: map,
@@ -273,7 +315,9 @@ class _MapPickPageState extends State<MapPickPage> {
             ),
           ],
         ),
-        floatingActionButton: delivery
+        floatingActionButton: !widget.gps
+            ? null
+            : delivery
             ? FloatingActionButton.extended(
                 onPressed: find,
                 icon: const Icon(Icons.my_location),

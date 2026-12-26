@@ -40,8 +40,9 @@ Future<Uint8List> buildInvoice(Request request) async {
           pw.Text('${request.title} رقم ${request.number}',
               textAlign: pw.TextAlign.center),
           pw.Divider(),
-          row('الاسم', request.name),
-          row('الهاتف', request.phone),
+          // الفاتورة بتروح مع الطلب، فما منطبع اسم مرسل ما بده ينذكر
+          if (!_hidden(request)) row('الاسم', request.name),
+          if (!_hidden(request)) row('الهاتف', request.phone),
           for (final d in request.details) row(d[0], d[1]),
           if (request.note.isNotEmpty) row('ملاحظة', request.note),
           row('الحالة', request.statusText),
@@ -53,6 +54,8 @@ Future<Uint8List> buildInvoice(Request request) async {
   );
   return document.save();
 }
+
+bool _hidden(Request r) => r is Order && (r.recipient?.hideSender ?? false);
 
 class InvoiceButtons extends StatelessWidget {
   final Request request;

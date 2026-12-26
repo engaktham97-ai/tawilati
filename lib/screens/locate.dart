@@ -183,7 +183,7 @@ class _LocateCustomerPageState extends State<LocateCustomerPage> {
     final price = int.tryParse(_latin(fee.text));
     final suggested = quote;
     return Scaffold(
-      appBar: AppBar(title: const Text('تحديد موقع الزبون')),
+      appBar: AppBar(title: const Text('تحديد موقع التسليم')),
       body: Column(
         children: [
           SizedBox(
