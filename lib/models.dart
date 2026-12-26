@@ -148,7 +148,8 @@ class Order extends Request {
   final List<OrderLine> lines;
   final String area;
   final String address;
-  final int fee;
+  int fee;
+  bool feeSet = false; // صاحب المحل كتب أجرة التوصيل
 
   /// رقم عملية شام كاش. فارغ يعني الدفع نقداً.
   final String paymentRef;
@@ -176,6 +177,12 @@ class Order extends Request {
   int get subtotal => lines.fold(0, (sum, l) => sum + l.total);
   int get total => subtotal + fee;
 
+  String get feeText => !feeSet
+      ? 'بيحددها المحل'
+      : fee == 0
+          ? 'مجاني'
+          : money(fee);
+
   @override
   String get title => 'طلب توصيل';
 
@@ -189,7 +196,10 @@ class Order extends Request {
         ['المنطقة', area],
         ['العنوان', address],
         if (fee > 0) ['المجموع', money(subtotal)],
-        if (fee > 0) ['التوصيل', money(fee)],
+        if (feeSet ||
+            status == BookingStatus.pending ||
+            status == BookingStatus.confirmed)
+          ['أجرة التوصيل', feeText],
         ['الإجمالي', money(total)],
         if (paymentRef.isEmpty) ['الدفع', 'نقداً عند الاستلام'],
         if (paymentRef.isNotEmpty) ...[

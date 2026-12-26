@@ -106,6 +106,14 @@ service cloud.firestore {
             && changes(['status', 'reason', 'noShow'])
             && request.resource.data.status in
               ['confirmed', 'rejected', 'cancelled', 'onTheWay', 'delivered'])
+        || ((admin() || owns(resource.data.venue))
+            && changes(['status', 'fee', 'feeSet'])
+            && resource.data.kind == 'order'
+            && resource.data.status in ['pending', 'confirmed']
+            && request.resource.data.status in ['pending', 'confirmed']
+            && request.resource.data.fee is int
+            && request.resource.data.fee >= 0
+            && request.resource.data.feeSet == true)
         || (mine() && changes(['stars'])
             && request.resource.data.stars is int
             && request.resource.data.stars >= 1

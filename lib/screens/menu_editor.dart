@@ -88,32 +88,6 @@ class _MenuEditorState extends State<MenuEditor> {
         : await widget.repo.setHours(venue, open!, close!));
   }
 
-  Future<void> editZones() async {
-    const titles = [
-      'الشريحة الأولى: لحد كم كيلومتر؟',
-      'أجرتها (ليرة جديدة، 0 = مجاني)',
-      'الشريحة الثانية: لحد كم كيلومتر؟',
-      'أجرتها (ليرة جديدة)',
-      'الشريحة الثالثة: لحد كم كيلومتر؟ (أبعد منها ما في توصيل)',
-      'أجرتها (ليرة جديدة)',
-    ];
-    final now = widget.repo.zonesOf(venue);
-    final values = <int>[];
-    for (var i = 0; i < titles.length; i++) {
-      final text = await ask('${titles[i]}\nالحالي: ${now[i]}',
-          keyboard: TextInputType.number);
-      if (text == null) return;
-      final n = parse(text);
-      if (n == null || n < 0) return report('اكتب رقم صحيح');
-      values.add(n);
-    }
-    if (values[0] >= values[2] || values[2] >= values[4]) {
-      return report('لازم المسافات تكون متصاعدة');
-    }
-    report(await widget.repo.setZones(venue, values));
-    if (mounted) setState(() {});
-  }
-
   Future<void> editAbout() async {
     final text = await ask('وصف المحل');
     if (text == null) return;
@@ -206,17 +180,6 @@ class _MenuEditorState extends State<MenuEditor> {
               ),
           ],
         ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: editZones,
-          icon: const Icon(Icons.delivery_dining, color: gold),
-          label: const Text('أجرة التوصيل حسب المسافة'),
-        ),
-        Text(() {
-          final z = widget.repo.zonesOf(venue);
-          String f(int v) => v == 0 ? 'مجاني' : money(v);
-          return 'لحد ${z[0]} كم: ${f(z[1])} · لحد ${z[2]} كم: ${f(z[3])} · لحد ${z[4]} كم: ${f(z[5])}';
-        }(), textAlign: TextAlign.center),
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: addOffer,
