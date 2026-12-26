@@ -595,17 +595,10 @@ class _OrderSheetState extends State<OrderSheet> {
       return;
     }
     if (draft.link.isEmpty) {
-      final pinned = await draft.pin(context);
-      if (!mounted) return;
       setState(() {
-        if (!pinned) {
-          error = 'حدد مكان التوصيل على الخريطة وأكده لنقدر نبعت الطلب';
-          attempts++;
-        } else {
-          error = null;
-        }
+        error = 'حدد مكان التوصيل: موقعك الحالي أو من خرائط جوجل';
+        attempts++;
       });
-      // منرجع للصفحة ليشوف الموقع المثبّت قبل الإرسال
       return;
     }
     // صاحب الطلب: لشخص تاني بياناته من حسابه
@@ -685,7 +678,7 @@ class _OrderSheetState extends State<OrderSheet> {
           ],
         ]),
         const Text(
-            'أجرة التوصيل بيحددها المطعم حسب المسافة، وبتوافق عليها قبل تأكيد الطلب',
+            'أجرة التوصيل بيحددها المطعم حسب مكانك، وبتطلع بفاتورتك',
             style: TextStyle(color: muted, fontSize: 12)),
         const SizedBox(height: 8),
         PaySection(

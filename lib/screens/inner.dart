@@ -999,6 +999,13 @@ class _ManagerPanelState extends State<ManagerPanel> {
               const SizedBox(height: 16),
               _title('إجراءات الإدارة'),
               OutlinedButton.icon(
+                onPressed: () => openRole(context, repo, 'الدليفريات',
+                    (_) => DriversPage(repo: repo, manage: repo.isAdmin)),
+                icon: const Icon(Icons.two_wheeler, color: gold),
+                label: const Text('الدليفريات المتاحين'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
                 onPressed: () => openRole(context, repo, 'Delivery Zones',
                     (_) => DeliveryZonesPage(repo: repo, venue: venue)),
                 icon: const Icon(Icons.map, color: gold),
@@ -1176,28 +1183,28 @@ class DriverPanel extends StatelessWidget {
               NameChip(role: 'الكابتن', name: repo.user?.name ?? '—')
             ],
             children: [
-              const Panel(
-                glow: true,
-                child: Row(
-                  children: [
-                    Icon(Icons.circle, color: _green, size: 14),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('أنت الآن:',
-                              style: TextStyle(color: muted, fontSize: 11)),
-                          Text('متصل وجاهز للطلب',
-                              style: TextStyle(fontWeight: FontWeight.w700)),
-                        ],
-                      ),
-                    ),
-                    Text('نشط للتوصيل',
-                        style: TextStyle(color: gold, fontSize: 12)),
-                  ],
+              if (repo.isDriver)
+                Panel(
+                  glow: true,
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(Icons.circle,
+                        color: repo.driverAvailable ? _green : danger,
+                        size: 16),
+                    title: Text(repo.driverAvailable
+                        ? 'متاح للطلبات'
+                        : 'غير متاح'),
+                    value: repo.driverAvailable,
+                    onChanged: (v) async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final error = await repo.setDriverState(available: v);
+                      if (error != null) {
+                        messenger.showSnackBar(
+                            SnackBar(content: Text(error)));
+                      }
+                    },
+                  ),
                 ),
-              ),
               Row(
                 children: [
                   stat(Icons.delivery_dining, 'طلبات اليوم',
@@ -1227,7 +1234,7 @@ class DriverPanel extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _title('طلب توصيل #${o.number}',
-                          _badge(o.status.label)),
+                          _badge(o.statusText)),
                       Text('🏪 من: ${o.venue.name} - ${o.venue.area}',
                           style: const TextStyle(fontSize: 12)),
                       Text('📍 إلى: ${o.area} - ${o.address}',
@@ -1245,9 +1252,9 @@ class DriverPanel extends StatelessWidget {
                           const Text('لا تذكر اسم المرسل للمستلم',
                               style: TextStyle(color: gold, fontSize: 12)),
                       ],
-                      if (o.km > 0)
+                      if (repo.roadKm(o) != null)
                         Text(
-                            '📏 ${o.km.toStringAsFixed(1)} كم · حوالي ${o.minutes} دقيقة',
+                            '📏 حوالي ${repo.roadKm(o)!.toStringAsFixed(1)} كم',
                             style: const TextStyle(fontSize: 12)),
                       if (o.priced)
                         Text(
@@ -1277,20 +1284,44 @@ class DriverPanel extends StatelessWidget {
                         ],
                       ),
                       if (!o.ready)
-                        const Text('بانتظار تحديد الأجرة وموافقة الزبون',
+                        const Text('بانتظار المطعم يحدد أجرة التوصيل',
                             style: TextStyle(color: muted, fontSize: 12))
-                      else if (o.status == BookingStatus.onTheWay)
+                      else if (o.status == BookingStatus.pending)
+                        const Text('بانتظار تأكيد المطعم',
+                            style: TextStyle(color: muted, fontSize: 12))
+                      else if (o.status == BookingStatus.confirmed &&
+                          o.stage.isEmpty)
                         GoldWide(
-                            label: 'وصّلت الطلب',
-                            icon: Icons.done_all,
-                            onTap: () => repo.setStatus(
-                                o, BookingStatus.delivered))
-                      else
+                            label: 'تم استلام الطلب من المطعم',
+                            icon: Icons.shopping_bag,
+                            onTap: () =>
+                                repo.driverStep(o, stage: 'picked'))
+                      else if (o.status == BookingStatus.confirmed)
                         GoldWide(
-                            label: 'بدء التوصيل الآن',
+                            label: 'أنا رايح أوصّل',
                             icon: Icons.delivery_dining,
-                            onTap: () => repo.setStatus(
-                                o, BookingStatus.onTheWay)),
+                            onTap: () => repo.driverStep(o,
+                                status: BookingStatus.onTheWay))
+                      else if (o.stage != 'arrived')
+                        GoldWide(
+                            label: 'وصلت لمكان الطلب',
+                            icon: Icons.place,
+                            onTap: () =>
+                                repo.driverStep(o, stage: 'arrived'))
+                      else ...[
+                        GoldWide(
+                            label: o.recipient?.forOther == true
+                                ? 'اتصل بالمستلم'
+                                : 'اتصل بصاحب الطلب',
+                            icon: Icons.call,
+                            onTap: () =>
+                                callPhone(context, o.contactPhone)),
+                        GoldWide(
+                            label: 'تم التسليم',
+                            icon: Icons.done_all,
+                            onTap: () => repo.driverStep(o,
+                                status: BookingStatus.delivered)),
+                      ],
                     ],
                   ),
                 ),

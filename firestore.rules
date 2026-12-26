@@ -87,31 +87,27 @@ service cloud.firestore {
         && short(d.deliveryAddress.buildingNumber, 50)
         && short(d.deliveryAddress.floor, 50)
         && short(d.deliveryAddress.courierNote, 500)
-        && d.deliveryLocation.latitude is number
-        && d.deliveryLocation.longitude is number
+        && d.location.size() > 0
+        && (!('deliveryLocation' in d)
+          || (d.deliveryLocation.latitude is number
+            && d.deliveryLocation.longitude is number))
         && short(d.gift.message, 500) && d.gift.hideSender is bool;
     }
     function deliverySettings() {
       let path = /databases/$(database)/documents/settings/delivery;
-      return exists(path) ? get(path).data : {
-        'zones': [3, 0, 0, 6, 50, 50, 10, 100, 100], 'appPercent': 0,
-        'freeAll': false};
+      return exists(path) ? get(path).data : {'appPercent': 0};
     }
     // ما بيمشي الطلب قبل موافقة الزبون على الأجرة (الطلبات القديمة مستثناة)
     function ready(d) {
       return d.kind != 'order' || !('subtotal' in d) || ('freeBy' in d)
         || d.get('feeState', '') == 'approved';
     }
-    function validQuote(n, s) {
-      return n.lat is number && n.lng is number
-        && n.km is number && n.km >= 0 && n.minutes is int
-        && n.location is string
-        && n.fee is int && n.fee >= 0
-        && n.feeState == (n.fee == 0 ? 'approved' : 'offered')
-        && n.zone is int && n.zone >= 0
-        && n.courierDue == s.zones[n.zone * 3 + 2]
-        && n.appFee == ((s.freeAll && n.fee == 0)
-          ? -n.courierDue : n.fee * s.appPercent / 100);
+    // المطعم بيكتب الأجرة، والخادم بيتأكد من توزيعها
+    function validFee(n, s) {
+      return n.fee is int && n.fee >= 0
+        && n.feeState == 'approved'
+        && n.appFee == n.fee * s.appPercent / 100
+        && n.courierDue == n.fee - n.appFee;
     }
     function changes(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
@@ -129,6 +125,11 @@ service cloud.firestore {
     match /drivers/{uid} {
       allow read: if admin() || isOwner() || (signedIn() && request.auth.uid == uid);
       allow write: if admin();
+      // السائق بيغيّر حالته بس
+      allow update: if signedIn() && request.auth.uid == uid
+        && changes(['available', 'busy'])
+        && request.resource.data.available is bool
+        && request.resource.data.busy is bool;
       allow delete: if signedIn() && request.auth.uid == uid;
     }
     match /settings/{id} {
@@ -153,7 +154,7 @@ service cloud.firestore {
             || (request.resource.data.kind == 'order'
               && validOrder(request.resource.data)));
       allow update: if ((admin() || owns(resource.data.venue))
-            && changes(['status', 'reason', 'noShow'])
+            && changes(['status', 'reason', 'noShow', 'stage'])
             && request.resource.data.status in
               ['confirmed', 'rejected', 'cancelled', 'onTheWay', 'delivered']
             && (request.resource.data.status in ['rejected', 'cancelled']
@@ -161,13 +162,9 @@ service cloud.firestore {
         || ((admin() || owns(resource.data.venue))
             && resource.data.kind == 'order'
             && resource.data.status in ['pending', 'confirmed']
-            && changes(['lat', 'lng', 'location', 'km', 'minutes', 'fee',
-              'feeState', 'zone', 'courierDue', 'appFee', 'deliveryLocation'])
-            && validQuote(request.resource.data, deliverySettings()))
-        || (mine() && changes(['feeState'])
-            && resource.data.status in ['pending', 'confirmed']
-            && resource.data.get('feeState', '') == 'offered'
-            && request.resource.data.feeState == 'approved')
+            && resource.data.get('stage', '') == ''
+            && changes(['fee', 'feeState', 'courierDue', 'appFee'])
+            && validFee(request.resource.data, deliverySettings()))
         || (mine() && changes(['stars'])
             && request.resource.data.stars is int
             && request.resource.data.stars >= 1
@@ -178,12 +175,22 @@ service cloud.firestore {
             && request.resource.data.review.size() <= 500)
         || (mine() && changes(['status'])
             && request.resource.data.status == 'cancelled'
-            && resource.data.status in ['pending', 'confirmed'])
+            && resource.data.status in ['pending', 'confirmed']
+            && resource.data.get('stage', '') == '')
         || ((admin() || owns(resource.data.venue)) && changes(['driver', 'driverName']))
-        || (drives() && changes(['status']) && ready(resource.data)
-            && ((request.resource.data.status == 'onTheWay'
-                  && resource.data.status in ['pending', 'confirmed'])
-              || (request.resource.data.status == 'delivered'
+        // الدليفري: استلم، بالطريق، وصل، سلّم
+        || (drives() && resource.data.kind == 'order' && ready(resource.data)
+            && ((changes(['stage'])
+                  && request.resource.data.stage == 'picked'
+                  && resource.data.status == 'confirmed')
+              || (changes(['status'])
+                  && request.resource.data.status == 'onTheWay'
+                  && resource.data.status == 'confirmed')
+              || (changes(['stage'])
+                  && request.resource.data.stage == 'arrived'
+                  && resource.data.status == 'onTheWay')
+              || (changes(['status'])
+                  && request.resource.data.status == 'delivered'
                   && resource.data.status == 'onTheWay')));
     }
     match /photos/{id} {

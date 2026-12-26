@@ -327,3 +327,16 @@ class _AddressFieldState extends State<AddressField> {
     );
   }
 }
+
+/// يستخرج رابط موقع من نص منسوخ من خرائط جوجل (رابط أو إحداثيات).
+String? mapsLink(String text) {
+  final url = RegExp(
+          r'https://(?:maps\.app\.goo\.gl/|goo\.gl/maps/|(?:www\.)?google\.com/maps|maps\.google\.com/)\S*')
+      .firstMatch(text);
+  if (url != null) return url[0];
+  final point = RegExp(r'(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})')
+      .firstMatch(text);
+  return point == null
+      ? null
+      : 'https://maps.google.com/?q=${point[1]},${point[2]}';
+}

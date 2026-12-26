@@ -126,7 +126,8 @@ class AdminScreen extends StatelessWidget {
 
 class DriversPage extends StatelessWidget {
   final Repository repo;
-  const DriversPage({super.key, required this.repo});
+  final bool manage;
+  const DriversPage({super.key, required this.repo, this.manage = true});
 
   @override
   Widget build(BuildContext context) => StreamBuilder(
@@ -154,10 +155,11 @@ class DriversPage extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 8),
                   decoration: cardBox(),
                   child: ListTile(
-                    leading: const Icon(Icons.two_wheeler, color: gold),
+                    leading: Icon(Icons.circle,
+                        color: driverFree(d) ? Colors.green : danger),
                     title: Text('${d['name']}'),
-                    subtitle: Text('${d['phone']}'),
-                    trailing: IconButton(
+                    subtitle: Text('${d['phone']} · ${driverLabel(d)}'),
+                    trailing: !manage ? null : IconButton(
                       tooltip: 'إزالة',
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () => repo.removeDriver('${d['id']}'),
@@ -169,6 +171,15 @@ class DriversPage extends StatelessWidget {
         },
       );
 }
+
+bool driverFree(Map<String, dynamic> d) =>
+    d['available'] == true && d['busy'] != true;
+
+String driverLabel(Map<String, dynamic> d) => d['busy'] == true
+    ? 'عم يوصّل'
+    : d['available'] == true
+        ? 'متاح'
+        : 'غير متاح';
 
 /// يختار المدير أو صاحب المحل سائقاً للطلب.
 Future<void> pickDriver(
@@ -191,10 +202,21 @@ Future<void> pickDriver(
     builder: (dialog) => SimpleDialog(
       title: const Text('لمين منرسل الطلب؟'),
       children: [
-        for (final d in list)
+        for (final d in [
+          ...list.where(driverFree),
+          ...list.where((d) => !driverFree(d))
+        ])
           SimpleDialogOption(
-            onPressed: () => Navigator.of(dialog).pop(d),
-            child: Text('${d['name']} - ${d['phone']}'),
+            onPressed:
+                driverFree(d) ? () => Navigator.of(dialog).pop(d) : null,
+            child: Row(
+              children: [
+                Icon(Icons.circle,
+                    size: 14, color: driverFree(d) ? Colors.green : danger),
+                const SizedBox(width: 8),
+                Expanded(child: Text('${d['name']} - ${driverLabel(d)}')),
+              ],
+            ),
           ),
       ],
     ),

@@ -1,12 +1,14 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'address_picker.dart';
 import 'models.dart';
 import 'places.dart';
-import 'screens/map_pick.dart';
+import 'share.dart';
 import 'theme.dart';
 
 /// اللي كتبه الزبون بصفحة إتمام الطلب.
@@ -14,8 +16,7 @@ class DeliveryDraft {
   bool forOther = false;
   String governorate = 'درعا';
   String? city;
-  String link = ''; // دبوس مكان التسليم
-  String pinName = '';
+  String link = ''; // موقع مكان التسليم
   bool keep = true; // احفظ العنوان
   bool hideSender = false;
   final recipientName = TextEditingController();
@@ -44,7 +45,6 @@ class DeliveryDraft {
     governorate = 'درعا';
     city = null;
     link = '';
-    pinName = '';
     hideSender = false;
     for (final c in _all) {
       c.clear();
@@ -93,25 +93,6 @@ class DeliveryDraft {
         hideSender: forOther && hideSender,
       );
 
-  /// بيفتح الخريطة. لشخص تاني ما منستعمل GPS صاحب الحساب.
-  Future<bool> pin(BuildContext context, {bool current = false}) async {
-    final chosen = city;
-    if (chosen == null) return false;
-    final picked = await pinDelivery(context,
-        governorate: governorate,
-        area: chosen,
-        detail: [neighborhood.text.trim(), details.text.trim()]
-            .where((p) => p.isNotEmpty)
-            .join('، '),
-        link: link,
-        gps: !forOther,
-        current: current);
-    if (picked == null) return false;
-    link = 'https://maps.google.com/?q=${picked.lat},${picked.lng}';
-    pinName = picked.name;
-    return true;
-  }
-
   Map<String, String> toSaved() => {
         'governorate': governorate,
         'city': city ?? '',
@@ -120,7 +101,6 @@ class DeliveryDraft {
         'building': building.text.trim(),
         'floor': floor.text.trim(),
         'link': link,
-        'pinName': pinName,
       };
 
   void fill(Map<String, String> a) {
@@ -132,7 +112,6 @@ class DeliveryDraft {
     building.text = a['building'] ?? '';
     floor.text = a['floor'] ?? '';
     link = a['link'] ?? '';
-    pinName = a['pinName'] ?? '';
   }
 }
 
@@ -178,6 +157,9 @@ class DeliveryForm extends StatefulWidget {
 
 class _DeliveryFormState extends State<DeliveryForm> {
   List<Map<String, String>> saved = [];
+  bool opened = false; // الزبون وصل لخانة العنوان التفصيلي
+  bool busy = false;
+  String? problem;
 
   DeliveryDraft get d => widget.draft;
 
@@ -194,15 +176,103 @@ class _DeliveryFormState extends State<DeliveryForm> {
     widget.onChanged();
   }
 
-  Future<void> pin({bool current = false}) async {
-    if (d.city == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('اختار المدينة أولاً')));
+  Future<void> openMaps() async {
+    final city = d.city;
+    if (city == null) {
+      setState(() => problem = 'اختار المدينة أولاً');
       return;
     }
-    final done = await d.pin(context, current: current);
-    if (done && mounted) change(() {});
+    await openLink(
+        context,
+        Uri.https('www.google.com', '/maps/search/', {
+          'api': '1',
+          'query': '${city.replaceFirst('مدينة ', '')}، ${d.governorate}، سوريا',
+        }).toString());
   }
+
+  Future<void> paste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final link = mapsLink(data?.text ?? '');
+    if (!mounted) return;
+    change(() {
+      problem = link == null
+          ? 'ما في موقع منسوخ. بخرائط جوجل اضغط مشاركة ثم نسخ'
+          : null;
+      if (link != null) d.link = link;
+    });
+  }
+
+  Future<void> locate() async {
+    setState(() {
+      busy = true;
+      problem = null;
+    });
+    String? failed;
+    String? link;
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        failed = 'شغّل الموقع (GPS) وجرّب مرة تانية';
+      } else if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        failed = 'لازم تسمح للتطبيق يعرف موقعك';
+      } else {
+        final p = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+                accuracy: LocationAccuracy.high,
+                timeLimit: Duration(seconds: 30)));
+        link = 'https://maps.google.com/?q=${p.latitude},${p.longitude}';
+      }
+    } catch (_) {
+      failed = 'ما قدرنا نحدد موقعك، اختاره من خرائط جوجل';
+    }
+    if (!mounted) return;
+    change(() {
+      busy = false;
+      problem = failed;
+      if (link != null) d.link = link;
+    });
+  }
+
+  Widget options() => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // لشخص تاني ما منستعمل موقع صاحب الحساب
+            if (!d.forOther)
+              OutlinedButton.icon(
+                onPressed: busy ? null : locate,
+                icon: const Icon(Icons.my_location, color: gold),
+                label: Text(busy ? 'لحظة...' : 'حدد موقعي الحالي'),
+              ),
+            OutlinedButton.icon(
+              onPressed: openMaps,
+              icon: const Icon(Icons.map, color: gold),
+              label: const Text('اختر مكان التوصيل من خرائط جوجل'),
+            ),
+            const Text(
+                'بخرائط جوجل: اضغط مطوّلاً على المكان، ثم مشاركة ← نسخ، وارجع لهون',
+                style: TextStyle(color: muted, fontSize: 11)),
+            FilledButton.icon(
+              onPressed: paste,
+              icon: const Icon(Icons.content_paste),
+              label: const Text('الصق الموقع اللي نسخته'),
+            ),
+            if (problem != null)
+              Text(problem!, style: const TextStyle(color: Colors.redAccent)),
+            if (d.link.isNotEmpty)
+              TextButton.icon(
+                onPressed: () => openLink(context, d.link),
+                icon: const Icon(Icons.check_circle, color: gold),
+                label: const Text('انضاف الموقع، اضغط لتشوفه'),
+              ),
+          ],
+        ),
+      );
 
   Widget input(TextEditingController c, String label,
           {TextInputType? keyboard, int lines = 1}) =>
@@ -288,38 +358,23 @@ class _DeliveryFormState extends State<DeliveryForm> {
             }),
           ),
           input(d.neighborhood, 'المنطقة أو الحي (اختياري)'),
-          input(d.details, 'العنوان التفصيلي: شارع، بناء، أقرب معلم',
-              lines: 2),
+          Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onFocusChange: (on) {
+              if (on && !opened) setState(() => opened = true);
+            },
+            child: input(d.details, 'العنوان التفصيلي: شارع، بناء، أقرب معلم',
+                lines: 2),
+          ),
+          if (opened || d.details.text.isNotEmpty || d.link.isNotEmpty)
+            options(),
           Row(
             children: [
               Expanded(child: input(d.building, 'رقم البناء (اختياري)')),
               const SizedBox(width: 8),
               Expanded(child: input(d.floor, 'الطابق (اختياري)')),
             ],
-          ),
-          if (!d.forOther)
-            OutlinedButton.icon(
-              onPressed: () => pin(current: true),
-              icon: const Icon(Icons.my_location, color: gold),
-              label: const Text('استخدم موقعي الحالي (GPS)'),
-            ),
-          OutlinedButton.icon(
-            onPressed: pin,
-            icon: Icon(
-                d.link.isEmpty ? Icons.pin_drop_outlined : Icons.check_circle,
-                color: gold),
-            label: Text(d.link.isEmpty
-                ? 'حدد الموقع على الخريطة'
-                : 'عدّل الموقع على الخريطة'),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 4, bottom: 12),
-            child: Text(
-                d.link.isEmpty
-                    ? 'لسا ما تثبّت الموقع'
-                    : 'تثبّت الموقع ✓ ${d.pinName}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: muted, fontSize: 12)),
           ),
           if (!d.forOther)
             CheckboxListTile(

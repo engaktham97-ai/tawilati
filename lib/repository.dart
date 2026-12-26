@@ -362,46 +362,64 @@ class Repository extends ChangeNotifier {
     }).toString();
   }
 
-  /// المطعم بيثبّت موقع الزبون والأجرة. الأجرة الأكبر من صفر بدها موافقة.
-  Future<String?> offerFee(Order order,
-      {required double lat,
-      required double lng,
-      required double km,
-      required int minutes,
-      required int fee}) async {
-    final s = delivery;
-    var zone = 0;
-    while (zone < s.count - 1 && km > s.zones[zone * 3]) {
-      zone++;
-    }
-    final due = s.zones[zone * 3 + 2];
+  /// المطعم بيكتب أجرة التوصيل، وبتنضاف على فاتورة الزبون.
+  Future<String?> setFee(Order order, int fee) async {
+    final appFee = fee * delivery.appPercent ~/ 100;
     try {
       await _db.collection('requests').doc(order.id).update({
-        'lat': lat,
-        'lng': lng,
-        'location': 'https://maps.google.com/?q=$lat,$lng',
-        'km': km,
-        'minutes': minutes,
         'fee': fee,
-        'feeState': fee == 0 ? 'approved' : 'offered',
-        'zone': zone,
-        'courierDue': due,
-        'appFee': s.freeAll && fee == 0 ? -due : fee * s.appPercent ~/ 100,
-        if (order.recipient != null)
-          'deliveryLocation': {'latitude': lat, 'longitude': lng},
+        'feeState': 'approved',
+        'appFee': appFee,
+        'courierDue': fee - appFee,
       }).timeout(const Duration(seconds: 15));
+      order
+        ..fee = fee
+        ..feeState = 'approved'
+        ..priced = true
+        ..appFee = appFee
+        ..courierDue = fee - appFee;
       return null;
     } catch (e) {
       return 'ما انحفظت الأجرة. تأكد إنك نشرت القواعد الجديدة';
     }
   }
 
-  Future<void> approveFee(Order order) async {
+  /// مسافة تقديرية إذا موقع الزبون فيه إحداثيات.
+  double? roadKm(Order order) {
+    final km = kmTo(order.venue, order.location);
+    return km == null ? null : km * delivery.roadPercent / 100;
+  }
+
+  bool driverAvailable = false;
+
+  bool get _delivering => requests.whereType<Order>().any((o) =>
+      o.driver == uid &&
+      (o.status == BookingStatus.onTheWay ||
+          o.status == BookingStatus.confirmed && o.stage == 'picked'));
+
+  Future<String?> setDriverState({bool? available, bool? busy}) async {
     try {
-      await _db
-          .collection('requests')
-          .doc(order.id)
-          .update({'feeState': 'approved'});
+      await _db.collection('drivers').doc(uid).update({
+        'available': available ?? driverAvailable,
+        'busy': busy ?? _delivering,
+      }).timeout(const Duration(seconds: 15));
+      return null;
+    } catch (e) {
+      return 'ما انحفظت حالتك. تأكد من القواعد الجديدة';
+    }
+  }
+
+  /// خطوة الدليفري: استلم، بالطريق، وصل، سلّم.
+  Future<void> driverStep(Order order,
+      {String? stage, BookingStatus? status}) async {
+    try {
+      await _db.collection('requests').doc(order.id).update({
+        if (stage != null) 'stage': stage,
+        if (status != null) 'status': status.name,
+      }).timeout(const Duration(seconds: 15));
+      if (isDriver && order.driver == uid) {
+        await setDriverState(busy: status != BookingStatus.delivered);
+      }
     } catch (e) {
       _fail(e);
     }
@@ -714,6 +732,7 @@ class Repository extends ChangeNotifier {
       }, onError: (Object _) {}));
       _subs.add(_db.collection('drivers').doc(uid).snapshots().listen((d) {
         isDriver = d.exists;
+        driverAvailable = d.data()?['available'] == true;
         _listenDelivery();
       }, onError: (Object _) {}));
     } catch (e) {
@@ -756,10 +775,10 @@ class Repository extends ChangeNotifier {
           if (c.type == DocumentChangeType.modified &&
               data != null &&
               data['uid'] == uid &&
-              data['feeState'] == 'offered' &&
-              target[c.doc.id]?['feeState'] != 'offered') {
-            news.value =
-                '${data['venue']} حدد أجرة التوصيل ${data['fee']} ل.س، افتح طلبك ووافق';
+              data['stage'] == 'arrived' &&
+              data['status'] == 'onTheWay' &&
+              target[c.doc.id]?['stage'] != 'arrived') {
+            news.value = 'الدليفري وصل بطلبك من ${data['venue']}';
           }
           if (c.type == DocumentChangeType.modified &&
               data != null &&
@@ -872,10 +891,12 @@ class Repository extends ChangeNotifier {
     request.review = m['review'] ?? '';
     request.reason = m['reason'] ?? '';
     request.noShow = m['noShow'] == true;
+    request.stage = m['stage'] ?? '';
     if (request is Order) {
       request.priced = m['courierDue'] != null;
       request.legacy = m['subtotal'] == null || m['freeBy'] != null;
       request.feeState = m['feeState'] ?? '';
+      if (request.feeState == 'approved') request.priced = true;
       request.km = (m['km'] as num?)?.toDouble() ?? 0;
       request.minutes = m['minutes'] ?? 0;
       request.zone = m['zone'] ?? 0;

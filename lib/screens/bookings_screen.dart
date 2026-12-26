@@ -10,7 +10,6 @@ import '../share.dart';
 import '../ticket.dart';
 import '../widgets.dart';
 import 'inner.dart' show PageShell, openScreen;
-import 'locate.dart';
 import 'role_screens.dart';
 import 'venue_screen.dart';
 
@@ -188,7 +187,7 @@ class BookingsScreen extends StatelessWidget {
             const SizedBox(height: 6),
             DetailRows([
               if (forOwner) ['صاحب الطلب', '${r.name} - ${r.phone}'],
-              if (forOwner && r is Order && r.location.isNotEmpty)
+              if (forOwner && r is Order && r.location.contains('q='))
                 ['الإحداثيات', r.location.split('q=').last],
               ...r.details,
               if (r.note.isNotEmpty) ['ملاحظة', r.note],
@@ -202,36 +201,16 @@ class BookingsScreen extends StatelessWidget {
             Text(r.statusText, style: const TextStyle(color: gold)),
           if (forOwner &&
               r is Order &&
+              r.stage.isEmpty &&
               (r.status == BookingStatus.pending ||
                   r.status == BookingStatus.confirmed))
-            FilledButton.icon(
-              onPressed: () => locateCustomer(context, repo, r),
-              icon: const Icon(Icons.pin_drop),
+            OutlinedButton.icon(
+              onPressed: () => askFee(context, repo, r),
+              icon: const Icon(Icons.payments, color: gold),
               label: Text(r.priced
-                  ? 'عدّل الموقع أو الأجرة'
-                  : 'تحديد موقع الزبون على الخريطة'),
+                  ? 'عدّل أجرة التوصيل (${money(r.fee)})'
+                  : 'شوف مكان الزبون وحدد الأجرة'),
             ),
-          if (!forOwner &&
-              r is Order &&
-              r.feeState == 'offered' &&
-              (r.status == BookingStatus.pending ||
-                  r.status == BookingStatus.confirmed)) ...[
-            Text(
-                'أجرة التوصيل ${money(r.fee)} · المجموع النهائي ${money(r.total)}',
-                style:
-                    const TextStyle(color: gold, fontWeight: FontWeight.bold)),
-            FilledButton.icon(
-              onPressed: () => repo.approveFee(r),
-              icon: const Icon(Icons.check_circle),
-              label: const Text('موافق على المجموع'),
-            ),
-            if (r.status == BookingStatus.confirmed)
-              TextButton.icon(
-                onPressed: () => repo.setStatus(r, BookingStatus.cancelled),
-                icon: const Icon(Icons.cancel_outlined),
-                label: const Text('ما بدي، إلغاء الطلب'),
-              ),
-          ],
           if (forOwner && r is Order && r.priced)
             Text(
                 'للمندوب ${money(r.courierDue)} · ${r.appFee < 0 ? 'مساهمة ريفو' : 'عمولة ريفو'} ${money(r.appFee.abs())}'),
@@ -276,7 +255,11 @@ class BookingsScreen extends StatelessWidget {
               icon: const Icon(Icons.edit),
               label: const Text('اكتب رأيك'),
             ),
-          if (!forOwner && r.status == BookingStatus.pending)
+          if (!forOwner &&
+              (r.status == BookingStatus.pending ||
+                  r is Order &&
+                      r.stage.isEmpty &&
+                      r.status == BookingStatus.confirmed))
             TextButton.icon(
               onPressed: () => repo.setStatus(r, BookingStatus.cancelled),
               icon: const Icon(Icons.cancel_outlined),
@@ -464,21 +447,92 @@ Future<void> rejectRequest(
   await repo.setStatus(request, BookingStatus.rejected, reason: reason);
 }
 
-void locateCustomer(BuildContext context, Repository repo, Order order) =>
-    Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => LocateCustomerPage(repo: repo, order: order)));
+/// يفتح مكان الزبون على خرائط جوجل.
+void openCustomerPlace(BuildContext context, Repository repo, Order order) {
+  final point = repo.parseLink(order.location);
+  openLink(
+      context,
+      point != null
+          ? repo.routeLink(order, point.$1, point.$2)
+          : order.location.isNotEmpty
+              ? order.location
+              : Uri.https('www.google.com', '/maps/search/', {
+                  'api': '1',
+                  'query': '${order.address}، ${order.area}، سوريا',
+                }).toString());
+}
 
-/// قبول الطلب: لازم الأجرة تكون محددة وموافق عليها.
+/// صاحب المطعم بيشوف المكان وبيكتب الأجرة. يرجع true إذا انحفظت.
+Future<bool> askFee(
+    BuildContext context, Repository repo, Order order) async {
+  var text = order.priced ? '${order.fee}' : '';
+  final km = repo.roadKm(order);
+  final messenger = ScaffoldMessenger.of(context);
+  final fee = await showDialog<int>(
+    context: context,
+    builder: (dialog) => StatefulBuilder(
+      builder: (dialog, update) {
+        final value = int.tryParse(text.trim().replaceAllMapped(
+            RegExp('[٠-٩]'), (m) => '${m[0]!.codeUnitAt(0) - 0x660}'));
+        return AlertDialog(
+          title: const Text('أجرة التوصيل'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('${order.area} - ${order.address}'),
+                if (order.location.isEmpty)
+                  const Text('الزبون ما أرفق موقع، اعتمد على العنوان',
+                      style: TextStyle(color: muted, fontSize: 12)),
+                if (km != null)
+                  Text('المسافة حوالي ${km.toStringAsFixed(1)} كم'),
+                TextButton.icon(
+                  onPressed: () => openCustomerPlace(dialog, repo, order),
+                  icon: const Icon(Icons.map),
+                  label: const Text('افتح المكان بخرائط جوجل'),
+                ),
+                TextFormField(
+                  initialValue: text,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                      labelText: 'الأجرة (0 = مجاني)'),
+                  onChanged: (v) => update(() => text = v),
+                ),
+                if (value != null && value >= 0)
+                  Text('المجموع: ${money(order.subtotal + value)}',
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialog),
+                child: const Text('رجوع')),
+            FilledButton(
+                onPressed: value == null || value < 0
+                    ? null
+                    : () => Navigator.pop(dialog, value),
+                child: const Text('حفظ')),
+          ],
+        );
+      },
+    ),
+  );
+  if (fee == null) return false;
+  final error = await repo.setFee(order, fee);
+  if (error != null) {
+    messenger.showSnackBar(SnackBar(content: Text(error)));
+    return false;
+  }
+  return true;
+}
+
+/// قبول الطلب: إذا الأجرة لسا ما انحددت بيسأل عنها أولاً.
 Future<void> acceptRequest(
     BuildContext context, Repository repo, Request request) async {
   if (request is Order && !request.ready) {
-    if (request.feeState == 'offered') {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('بانتظار موافقة الزبون على الأجرة')));
-    } else {
-      locateCustomer(context, repo, request);
-    }
-    return;
+    if (!await askFee(context, repo, request)) return;
   }
   await repo.setStatus(request, BookingStatus.confirmed);
 }

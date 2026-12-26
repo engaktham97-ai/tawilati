@@ -85,9 +85,16 @@ abstract class Request {
   String review = ''; // تقييم مكتوب
   String reason = ''; // سبب الرفض
   bool noShow = false; // الزبون ما حضر
+  String stage = ''; // مراحل الدليفري: picked ثم arrived
 
   String get statusText {
     if (noShow) return 'ما حضر';
+    if (status == BookingStatus.confirmed && stage == 'picked') {
+      return 'الدليفري استلم الطلب';
+    }
+    if (status == BookingStatus.onTheWay && stage == 'arrived') {
+      return 'الدليفري وصل';
+    }
     if (status == BookingStatus.rejected && reason.isNotEmpty) {
       return '${status.label}: $reason';
     }
@@ -242,7 +249,6 @@ class Order extends Request {
         if (!priced && !legacy) ['أجرة التوصيل', 'بيحددها المطعم'],
         if (km > 0) ['مسافة الطريق', '${km.toStringAsFixed(1)} كم'],
         if (minutes > 0) ['وقت الوصول التقريبي', '$minutes دقيقة'],
-        if (feeState == 'offered') ['حالة الأجرة', 'بانتظار موافقة الزبون'],
         ['الإجمالي', money(total)],
         if (paymentRef.isEmpty) ['الدفع', 'نقداً عند الاستلام'],
         if (paymentRef.isNotEmpty) ...[
