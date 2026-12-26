@@ -137,7 +137,7 @@ class _MapPickPageState extends State<MapPickPage> {
       final at = LatLng(saved.$1, saved.$2);
       setState(() {
         chosen = at;
-        status = 'هاد مكان التوصيل. اكبس على الخريطة لتغيّره';
+        status = 'هاد مكان التوصيل. حرّك الخريطة لتغيّره';
       });
       map.move(at, 17);
       return;
@@ -151,7 +151,7 @@ class _MapPickPageState extends State<MapPickPage> {
       found = await findPlaces(widget.town!);
     }
     if (!mounted) return;
-    setState(() => status = 'اكبس على المكان اللي بدك يوصلك عليه الطلب');
+    setState(() => status = 'حرّك الخريطة ليصير الدبوس على مكان التوصيل');
     if (found.isNotEmpty && chosen == null) {
       map.move(LatLng(found[0].lat, found[0].lng), 15);
     }
@@ -177,7 +177,7 @@ class _MapPickPageState extends State<MapPickPage> {
       setState(() {
         me = chosen = here;
         status = delivery
-            ? 'هاد مكانك هلأ. إذا التوصيل لغير مكان اكبس عليه'
+            ? 'هاد مكانك هلأ. إذا التوصيل لغير مكان حرّك الخريطة'
             : 'هاد موقعك. إذا مو دقيق اكبس على المكان الصح';
       });
       if (ready) map.move(here, 17);
@@ -221,7 +221,16 @@ class _MapPickPageState extends State<MapPickPage> {
                 options: MapOptions(
                   initialCenter: const LatLng(32.7530843, 36.3087409),
                   initialZoom: 13,
-                  onTap: (_, point) => setState(() => chosen = point),
+                  onTap: (_, point) {
+                    setState(() => chosen = point);
+                    if (delivery) map.move(point, map.camera.zoom);
+                  },
+                  // بالتوصيل: الدبوس ثابت بالنص والخريطة بتتحرك تحته
+                  onPositionChanged: (camera, byHand) {
+                    if (delivery && byHand) {
+                      setState(() => chosen = camera.center);
+                    }
+                  },
                   onMapReady: () {
                     ready = true;
                     delivery ? showAddress() : find();
@@ -237,10 +246,20 @@ class _MapPickPageState extends State<MapPickPage> {
                     markers: [
                       if (me != null && me != chosen)
                         pin(me!, Icons.my_location, Colors.blue),
-                      if (chosen != null)
+                      if (chosen != null && !delivery)
                         pin(chosen!, Icons.location_on, gold),
                     ],
                   ),
+                  if (delivery)
+                    const IgnorePointer(
+                      child: Center(
+                        // منرفعه نص طوله ليصير راسه على نقطة النص
+                        child: Padding(
+                          padding: EdgeInsets.only(bottom: 44),
+                          child: Icon(Icons.location_on, size: 48, color: gold),
+                        ),
+                      ),
+                    ),
                   const Align(
                     alignment: Alignment.bottomLeft,
                     child: ColoredBox(
@@ -254,10 +273,16 @@ class _MapPickPageState extends State<MapPickPage> {
             ),
           ],
         ),
-        floatingActionButton: FloatingActionButton.small(
-          onPressed: find,
-          child: const Icon(Icons.my_location),
-        ),
+        floatingActionButton: delivery
+            ? FloatingActionButton.extended(
+                onPressed: find,
+                icon: const Icon(Icons.my_location),
+                label: const Text('التوصيل لمكاني الحالي'),
+              )
+            : FloatingActionButton.small(
+                onPressed: find,
+                child: const Icon(Icons.my_location),
+              ),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(12),

@@ -595,6 +595,22 @@ class _OrderSheetState extends State<OrderSheet> {
       });
       return;
     }
+    if (location.isEmpty) {
+      final link = await pinDelivery(context,
+          governorate: governorate,
+          area: chosen,
+          detail: address.text,
+          link: location);
+      if (!mounted) return;
+      if (link == null) {
+        setState(() {
+          error = 'حدد مكان التوصيل على الخريطة وأكده لنقدر نبعت الطلب';
+          attempts++;
+        });
+        return;
+      }
+      setState(() => location = link);
+    }
     final order = Order(
       number: widget.repo.nextNumber,
       venue: widget.venue,

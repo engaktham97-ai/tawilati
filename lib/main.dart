@@ -89,16 +89,38 @@ class _RootState extends State<Root> {
     tabRequest.addListener(switchTab);
   }
 
-  /// أول تشغيل فقط: نوافذ الإذن من النظام فوق الرئيسية مباشرة.
+  bool asking = false;
+
+  /// بعد أول تسجيل دخول: منشرح ليش، وبعدين نوافذ الإذن من النظام.
   Future<void> askOnce() async {
+    if (asking) return;
+    asking = true;
     try {
       final store = await SharedPreferences.getInstance();
-      if (store.getBool('permissions') ?? false) return;
-      await store.setBool('permissions', true);
+      if (store.getBool('intro') ?? false) return;
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialog) => AlertDialog(
+          title: const Text('قبل ما تبلّش'),
+          content: const Text(
+              'منبعتلك إشعار بحالة طلبك وحجزك، ومنستعمل موقعك لنسهّل تحديد مكان التوصيل.'),
+          actions: [
+            FilledButton(
+                onPressed: () => Navigator.pop(dialog),
+                child: const Text('متابعة')),
+          ],
+        ),
+      );
+      await store.setBool('intro', true);
       await askNotifications();
       await Geolocator.requestPermission();
       await repo.locate();
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      asking = false;
+    }
   }
 
   bool signedIn = false;
@@ -171,11 +193,11 @@ class _RootState extends State<Root> {
         if (!splashDone) {
           return SplashScreen(onDone: () {
             setState(() => splashDone = true);
-            askOnce();
           });
         }
         // بدون حساب ما في دخول على التطبيق
         if (repo.user == null) return LoginScreen(repo: repo, gate: true);
+        WidgetsBinding.instance.addPostFrameCallback((_) => askOnce());
         final pages = [
           HomeScreen(repo: repo),
           SearchScreen(repo: repo),
