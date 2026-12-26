@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 
 import 'places.dart';
 import 'screens/map_pick.dart';
@@ -234,52 +233,42 @@ class _AddressFieldState extends State<AddressField> {
   Future<void> pick() async {
     final picked = await pickPlace(context);
     if (picked == null || !mounted) return;
+    if (picked.$1 != widget.governorate || picked.$2 != widget.area) {
+      widget.onLink(''); // الدبوس القديم ما عاد يناسب
+    }
     widget.onPlace(picked.$1, picked.$2);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) focus.requestFocus();
     });
   }
 
+  /// الزبون بيحط الدبوس على مكان التوصيل. اللي كتبه ما بيتغيّر.
   Future<void> locate() async {
+    final area = widget.area;
+    if (area == null) {
+      await pick();
+      return;
+    }
     setState(() {
       busy = true;
       problem = null;
     });
-    String? failed;
-    try {
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        failed = 'شغّل الموقع (GPS) وجرّب مرة تانية';
-      } else if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        failed = 'لازم تسمح للتطبيق يعرف موقعك';
-      } else {
-        final p = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(
-                accuracy: LocationAccuracy.high,
-                timeLimit: Duration(seconds: 30)));
-        widget.onLink('https://maps.google.com/?q=${p.latitude},${p.longitude}');
-        final found = await addressAt(p.latitude, p.longitude);
-        if (!mounted) return;
-        if (found == null) {
-          failed = 'ثبّتنا موقعك، بس ما عرفنا العنوان. اختاره يدوياً';
-        } else {
-          widget.onPlace(found.governorate, found.area);
-          widget.detail.text = found.detail;
-        }
-      }
-    } catch (_) {
-      failed = 'ما قدرنا نحدد موقعك، اكتب العنوان بالتفصيل';
+    final town = '${area.replaceFirst('مدينة ', '')}، ${widget.governorate}، سوريا';
+    final detail = widget.detail.text.trim();
+    final saved = Uri.tryParse(widget.link)?.queryParameters['q']?.split(',');
+    final picked = await Navigator.of(context).push<PickedPlace>(
+        MaterialPageRoute(
+            builder: (_) => MapPickPage(
+                address: detail.isEmpty ? null : '$detail، $town',
+                town: town,
+                start: saved == null
+                    ? null
+                    : (double.parse(saved[0]), double.parse(saved[1])))));
+    if (!mounted) return;
+    if (picked != null) {
+      widget.onLink('https://maps.google.com/?q=${picked.lat},${picked.lng}');
     }
-    if (mounted) {
-      setState(() {
-        busy = false;
-        problem = failed;
-      });
-    }
+    setState(() => busy = false);
   }
 
   @override
@@ -303,12 +292,12 @@ class _AddressFieldState extends State<AddressField> {
               : FloatingLabelBehavior.always,
           hintText: 'اكتب العنوان التفصيلي',
           errorText: problem,
-          helperText: widget.link.isEmpty ? null : 'انضاف موقعك على الخريطة',
+          helperText: widget.link.isEmpty ? null : 'تحدد مكان التوصيل على الخريطة ✓',
           prefixIcon: IconButton(
               onPressed: pick,
               icon: const Icon(Icons.location_on_outlined, color: gold)),
           suffixIcon: IconButton(
-              tooltip: 'حدد موقعي الحالي',
+              tooltip: 'حدد مكان التوصيل عالخريطة',
               onPressed: busy ? null : locate,
               icon: Icon(
                   busy
