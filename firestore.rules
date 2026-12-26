@@ -113,6 +113,62 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
 
+    function self(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    // نوع التوثيق لازم يطابق دور الحساب الفعلي
+    function verifyRoleOk(d) {
+      return d.role == 'customer'
+        || (d.role == 'merchant' && owns(d.venue))
+        || (d.role == 'driver'
+          && exists(/databases/$(database)/documents/drivers/$(request.auth.uid)));
+    }
+    // صاحب الحساب بيرسل بس «قيد المراجعة»، والمدير بس بيوافق
+    function validVerification(d) {
+      return d.keys().hasOnly(['role', 'venue', 'name', 'phone', 'address',
+          'status', 'note', 'docs', 'updated'])
+        && d.status == 'pending' && d.note == ''
+        && short(d.name, 100) && d.name.size() > 0
+        && short(d.phone, 30) && d.phone.size() >= 9
+        && short(d.address, 300) && d.address.size() > 0
+        && d.docs is list && d.docs.hasAll(['front', 'back'])
+        && d.updated is int
+        && verifyRoleOk(d);
+    }
+    match /verifications/{uid} {
+      allow read: if admin() || self(uid);
+      allow create, update: if member() && self(uid)
+        && validVerification(request.resource.data);
+      allow update: if admin()
+        && changes(['status', 'note', 'updated'])
+        && request.resource.data.status in ['verified', 'rejected', 'suspended']
+        && short(request.resource.data.note, 500);
+      allow delete: if admin() || self(uid);
+      match /docs/{key} {
+        allow read: if admin() || self(uid);
+        allow create, update: if member() && self(uid)
+          && key in ['front', 'back', 'selfie', 'license', 'vehicle',
+            'commercial', 'storefront']
+          && request.resource.data.keys().hasOnly(['data'])
+          && short(request.resource.data.data, 1000000)
+          && getAfter(/databases/$(database)/documents/verifications/$(uid))
+            .data.status == 'pending';
+        allow delete: if admin() || self(uid);
+      }
+    }
+    // علامة التوثيق: المدير بس بيعطيها
+    match /badges/{uid} {
+      allow read: if signedIn();
+      allow write: if admin();
+      allow delete: if self(uid);
+    }
+    match /profiles/{uid} {
+      allow read: if admin() || self(uid);
+      allow create, update: if member() && self(uid)
+        && request.resource.data.keys().hasOnly(['data'])
+        && short(request.resource.data.data, 700000);
+      allow delete: if self(uid);
+    }
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow write: if false;

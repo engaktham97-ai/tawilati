@@ -5,6 +5,7 @@ import 'inner.dart';
 import '../repository.dart';
 import '../theme.dart';
 import '../ui.dart';
+import '../verification.dart';
 import 'role_screens.dart';
 import 'settings_pages.dart';
 
@@ -92,6 +93,7 @@ class AccountScreen extends StatelessWidget {
                                       style: const TextStyle(
                                           fontSize: 17,
                                           fontWeight: FontWeight.w700)),
+                                  VerifyBadge(repo.myBadge),
                                   if (role != null) tag(role),
                                 ],
                               ),
@@ -147,6 +149,14 @@ class AccountScreen extends StatelessWidget {
         ],
         label('الإعدادات العامة'),
         group([
+          if (user != null && !repo.isAdmin)
+            row(
+                Icons.verified_user_outlined,
+                'توثيق الحساب',
+                () => openPage(
+                    context, 'توثيق الحساب', VerificationPage(repo: repo)),
+                value: statusNames[repo.verification?['status']] ??
+                    'غير موثّق'),
           row(Icons.location_on_outlined, 'موقعي (GPS)',
               () => openScreen(context, LocationPage(repo: repo)),
               value: repo.picked != null

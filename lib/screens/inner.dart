@@ -11,6 +11,7 @@ import '../repository.dart';
 import '../share.dart';
 import '../theme.dart';
 import '../ui.dart';
+import '../verification.dart';
 import '../widgets.dart';
 import 'bookings_screen.dart';
 import 'delivery_screens.dart';
@@ -19,6 +20,7 @@ import 'home_screen.dart';
 import 'login_screen.dart';
 import 'menu_editor.dart';
 import 'role_screens.dart';
+import 'settings_pages.dart' show openPage;
 import 'sheets.dart';
 
 const _green = success;
@@ -232,7 +234,7 @@ class ProfileScreen extends StatelessWidget {
     final file = await ImagePicker().pickImage(
         source: ImageSource.gallery, maxWidth: 400, imageQuality: 70);
     if (file == null) return;
-    await setAvatar(base64Encode(await file.readAsBytes()));
+    await repo.setPhoto(base64Encode(await file.readAsBytes()));
   }
 
   Future<void> edit(BuildContext context) async {
@@ -381,22 +383,41 @@ class ProfileScreen extends StatelessWidget {
                     shape: const StadiumBorder(),
                     onPressed: photo,
                   ),
-                  Text.rich(
-                    TextSpan(children: [
-                      TextSpan(text: names.first),
-                      if (names.length > 1)
-                        TextSpan(
-                            text: ' ${names.skip(1).join(' ')}',
-                            style: const TextStyle(color: gold)),
-                    ]),
-                    style: const TextStyle(
-                        fontSize: 24, fontWeight: FontWeight.w700),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: Text.rich(
+                          TextSpan(children: [
+                            TextSpan(text: names.first),
+                            if (names.length > 1)
+                              TextSpan(
+                                  text: ' ${names.skip(1).join(' ')}',
+                                  style: const TextStyle(color: gold)),
+                          ]),
+                          style: const TextStyle(
+                              fontSize: 24, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      VerifyBadge(repo.myBadge, size: 22),
+                    ],
                   ),
                   const SizedBox(height: 6),
                   _badge('🛡️ $role'),
-                  if (account?.emailVerified ?? false)
-                    const Text('حساب موثّق ✓',
-                        style: TextStyle(color: gold, fontSize: 12)),
+                  if (user != null && !repo.isAdmin)
+                    TextButton(
+                      onPressed: () => openPage(context, 'توثيق الحساب',
+                          VerificationPage(repo: repo)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          StatusChip(
+                              repo.verification?['status'] as String?),
+                          const SizedBox(width: 6),
+                          const Text('توثيق الحساب'),
+                        ],
+                      ),
+                    ),
                   const SizedBox(height: 12),
                 ],
               ),

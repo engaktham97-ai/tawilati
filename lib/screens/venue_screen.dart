@@ -4,6 +4,7 @@ import '../models.dart';
 import '../repository.dart';
 import '../share.dart';
 import '../theme.dart';
+import '../verification.dart';
 import '../widgets.dart';
 import 'login_screen.dart';
 import 'menu_page.dart';
@@ -236,8 +237,12 @@ class _VenueScreenState extends State<VenueScreen> {
       Row(
         children: [
           Expanded(
-              child: Text(venue.name,
-                  style: Theme.of(context).textTheme.headlineSmall)),
+              child: Row(children: [
+            Flexible(
+                child: Text(venue.name,
+                    style: Theme.of(context).textTheme.headlineSmall)),
+            VerifyBadge(repo.venueVerified(venue.name) ? 'merchant' : null),
+          ])),
           if (repo.workingHours(venue) != null)
             Chip(
               avatar: Icon(Icons.circle,

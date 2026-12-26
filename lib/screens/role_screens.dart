@@ -5,6 +5,7 @@ import '../empty_state.dart';
 import '../models.dart';
 import '../repository.dart';
 import '../theme.dart';
+import '../verification.dart';
 import '../widgets.dart';
 import '../winter.dart';
 import 'settings_pages.dart';
@@ -105,6 +106,10 @@ class AdminScreen extends StatelessWidget {
           tool(Icons.inbox, 'طلبات الانضمام والشكاوى', () {
             openRole(context, repo, 'الرسائل', (_) => InboxPage(repo: repo));
           }),
+          tool(Icons.verified_user, 'طلبات التوثيق', () {
+            openRole(context, repo, 'طلبات التوثيق',
+                (_) => const VerificationAdminPage());
+          }),
           tool(Icons.group, 'المطاعم المشتركة', () {
             openRole(context, repo, 'المطاعم',
                 (_) => SubscribersScreen(repo: repo));
@@ -157,7 +162,10 @@ class DriversPage extends StatelessWidget {
                   child: ListTile(
                     leading: Icon(Icons.circle,
                         color: driverFree(d) ? Colors.green : danger),
-                    title: Text('${d['name']}'),
+                    title: Row(children: [
+                      Flexible(child: Text('${d['name']}')),
+                      VerifyBadge(repo.badgeOf('${d['id']}')),
+                    ]),
                     subtitle: Text('${d['phone']} · ${driverLabel(d)}'),
                     trailing: !manage ? null : IconButton(
                       tooltip: 'إزالة',
@@ -214,7 +222,8 @@ Future<void> pickDriver(
                 Icon(Icons.circle,
                     size: 14, color: driverFree(d) ? Colors.green : danger),
                 const SizedBox(width: 8),
-                Expanded(child: Text('${d['name']} - ${driverLabel(d)}')),
+                Flexible(child: Text('${d['name']} - ${driverLabel(d)}')),
+                VerifyBadge(repo.badgeOf('${d['id']}')),
               ],
             ),
           ),

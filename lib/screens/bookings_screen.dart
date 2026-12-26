@@ -5,6 +5,7 @@ import '../anim.dart';
 import '../empty_state.dart';
 import '../repository.dart';
 import '../theme.dart';
+import '../verification.dart';
 import '../invoice.dart';
 import '../share.dart';
 import '../ticket.dart';
@@ -215,7 +216,15 @@ class BookingsScreen extends StatelessWidget {
             Text(
                 'للمندوب ${money(r.courierDue)} · ${r.appFee < 0 ? 'مساهمة ريفو' : 'عمولة ريفو'} ${money(r.appFee.abs())}'),
           if (r is Order && r.driverName.isNotEmpty)
-            Text('الدليفري: ${r.driverName}'),
+            Row(children: [
+              Flexible(child: Text('الدليفري: ${r.driverName}')),
+              VerifyBadge(repo.badgeOf(r.driver)),
+            ]),
+          if (forOwner && repo.badgeOf(r.uid) == 'customer')
+            const Row(children: [
+              Text('حساب الزبون موثّق'),
+              VerifyBadge('customer'),
+            ]),
           if (forOwner &&
               r is Order &&
               (r.status == BookingStatus.pending ||

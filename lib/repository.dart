@@ -10,6 +10,7 @@ import 'appearance.dart';
 import 'coffee_infinity.dart';
 import 'delivery.dart';
 import 'models.dart';
+import 'verification.dart';
 
 /// الحجوزات والطلبات في Firestore. الأماكن ما زالت أمثلة داخل التطبيق.
 class Repository extends ChangeNotifier {
@@ -73,6 +74,42 @@ class Repository extends ChangeNotifier {
   bool isDriver = false;
   final Map<String, Map<String, dynamic>> _delivery = {}; // طلبات أوصلها
   StreamSubscription<Object?>? _deliverySub;
+
+  Map<String, dynamic>? verification; // طلب توثيقي
+  final Map<String, Map<String, dynamic>> _badges = {};
+
+  String get verifyRole => ownedVenue != null
+      ? 'merchant'
+      : isDriver
+          ? 'driver'
+          : 'customer';
+
+  /// نوع علامة التوثيق لحساب، أو null.
+  String? badgeOf(String id) {
+    if (isAdmin && id == uid) return 'admin';
+    final badge = _badges[id];
+    return badge?['verified'] == true ? badge!['kind'] as String? : null;
+  }
+
+  String? get myBadge => uid == null ? null : badgeOf(uid!);
+
+  bool venueVerified(String venue) => _badges.values.any((b) =>
+      b['verified'] == true && b['kind'] == 'merchant' && b['venue'] == venue);
+
+  /// صورة الحساب، بتنحفظ على التلفون وعلى الحساب.
+  Future<String?> setPhoto(String data) async {
+    await setAvatar(data);
+    if (user == null || uid == null) return null;
+    try {
+      await _db
+          .collection('profiles')
+          .doc(uid)
+          .set({'data': data}).timeout(const Duration(seconds: 30));
+      return null;
+    } catch (_) {
+      return 'انحفظت الصورة على تلفونك بس';
+    }
+  }
 
   Stream<List<Map<String, dynamic>>> drivers() => _db
       .collection('drivers')
@@ -720,6 +757,23 @@ class Repository extends ChangeNotifier {
         _listenRequests();
       }, onError: _fail));
       // لا نوقف التطبيق إذا لم تُنشر القواعد الجديدة بعد
+      _subs.add(_db.collection('badges').snapshots().listen((s) {
+        _badges
+          ..clear()
+          ..addEntries(s.docs.map((d) => MapEntry(d.id, d.data())));
+        notifyListeners();
+      }, onError: (Object _) {}));
+      _subs.add(_db.collection('verifications').doc(uid).snapshots().listen(
+          (d) {
+        verification = d.data();
+        notifyListeners();
+      }, onError: (Object _) {}));
+      if (user != null) {
+        _subs.add(_db.collection('profiles').doc(uid).snapshots().listen((d) {
+          final data = d.data()?['data'] as String?;
+          if (data != null) setAvatar(data);
+        }, onError: (Object _) {}));
+      }
       _subs.add(_db.collection('venues').snapshots().listen((s) {
         _venueDocs
           ..clear()
@@ -1060,6 +1114,8 @@ class Repository extends ChangeNotifier {
     isDriver = false;
     _delivery.clear();
     isAdmin = false;
+    verification = null;
+    _badges.clear();
     uid = null;
     user = null;
     await connect();
@@ -1083,6 +1139,7 @@ class Repository extends ChangeNotifier {
           await d.reference.delete();
         }
       }
+      await wipeVerification(account.uid);
       if (isDriver) await db.collection('drivers').doc(account.uid).delete();
       if (ownedVenue != null) {
         await db.collection('owners').doc(account.uid).delete();
@@ -1106,6 +1163,11 @@ class Repository extends ChangeNotifier {
 
   Future<void> logout() async {
     user = null;
+    // الصورة تبع هالحساب، ما بتضل للي بعده
+    avatar.value = null;
+    try {
+      (await SharedPreferences.getInstance()).remove('avatar');
+    } catch (_) {}
     notifyListeners();
     try {
       await FirebaseAuth.instance.signOut();

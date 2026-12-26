@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../repository.dart';
 import '../theme.dart';
+import '../verification.dart';
 import '../widgets.dart';
 import 'venue_screen.dart';
 
@@ -51,9 +52,15 @@ class VenueCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(venue.name,
-                        style: const TextStyle(
-                            fontSize: 17, fontWeight: FontWeight.bold)),
+                    child: Row(children: [
+                      Flexible(
+                        child: Text(venue.name,
+                            style: const TextStyle(
+                                fontSize: 17, fontWeight: FontWeight.bold)),
+                      ),
+                      VerifyBadge(
+                          repo.venueVerified(venue.name) ? 'merchant' : null),
+                    ]),
                   ),
                   HeartButton(
                     on: repo.favorites.contains(venue),
