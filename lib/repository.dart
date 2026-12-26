@@ -338,7 +338,7 @@ class Repository extends ChangeNotifier {
       _editMenu(venue, {'dzMax': km, 'dzAdjust': adjust, 'dzFree': free});
 
   (double, double)? parseLink(String link) {
-    final parts = link.split('q=').last.split(',');
+    final parts = link.split('q=').last.split('&').first.split(',');
     if (link.isEmpty || parts.length != 2) return null;
     final lat = double.tryParse(parts[0]);
     final lng = double.tryParse(parts[1]);
@@ -351,6 +351,15 @@ class Repository extends ChangeNotifier {
     final to = parseLink(link);
     if (p == null || to == null) return null;
     return Geolocator.distanceBetween(p.$1, p.$2, to.$1, to.$2) / 1000;
+  }
+
+  /// نص المسافة الموحّد للجميع.
+  String? distanceText(Venue venue, String link) {
+    final km = kmTo(venue, link);
+    if (km == null) return null;
+    final road = km * delivery.roadPercent / 100;
+    return 'المسافة حوالي ${road.toStringAsFixed(1)} كم'
+        '${link.contains('approx=1') ? ' (تقديرية لوسط البلدة)' : ''}';
   }
 
   Quote? quote(Venue venue, String link, int subtotal) {
@@ -1001,7 +1010,7 @@ class Repository extends ChangeNotifier {
       }
       if (point(request.venue) == null) return 'المحل لسا ما حدد موقعه للتوصيل';
       if (parseLink(request.location) == null) {
-        return 'حدد موقعك لنحسب أجرة التوصيل';
+        return 'ما عرفنا العنوان على الخريطة. تأكد من اسم البلدة أو اضغط زر الموقع';
       }
       final q = quote(request.venue, request.location, request.subtotal);
       if (q == null) return 'موقعك برّا نطاق التوصيل';

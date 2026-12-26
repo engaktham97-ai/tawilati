@@ -1233,9 +1233,9 @@ class DriverPanel extends StatelessWidget {
                           style: const TextStyle(fontSize: 12)),
                       Text('📍 إلى: ${o.area} - ${o.address}',
                           style: const TextStyle(fontSize: 12)),
-                      if (repo.kmTo(o.venue, o.location) != null)
+                      if (repo.distanceText(o.venue, o.location) != null)
                         Text(
-                            '📏 ${repo.kmTo(o.venue, o.location)!.toStringAsFixed(1)} كم بخط مستقيم',
+                            '📏 ${repo.distanceText(o.venue, o.location)}',
                             style: const TextStyle(fontSize: 12)),
                       if (o.priced)
                         Text(

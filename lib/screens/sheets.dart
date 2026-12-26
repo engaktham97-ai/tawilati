@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:geolocator/geolocator.dart';
 import '../address_picker.dart';
 import '../payment.dart';
 import 'package:flutter/material.dart';
@@ -559,7 +562,14 @@ class _OrderSheetState extends State<OrderSheet> {
   Order? done;
 
   @override
+  void initState() {
+    super.initState();
+    address.addListener(addressChanged);
+  }
+
+  @override
   void dispose() {
+    wait?.cancel();
     name.dispose();
     phone.dispose();
     address.dispose();
@@ -573,17 +583,77 @@ class _OrderSheetState extends State<OrderSheet> {
 
   int get subtotal => widget.lines.fold<int>(0, (sum, l) => sum + l.total);
 
-  Quote? get quote => widget.repo.quote(widget.venue, location, subtotal);
+  String found = ''; // رابط الموقع المستنتج من العنوان المكتوب
+  String foundFor = ''; // العنوان اللي انبحث عنه
+  bool searching = false;
+  Timer? wait;
+
+  /// موقع GPS إذا الزبون شاركه، وإلا المستنتج من العنوان.
+  String get link => location.isNotEmpty
+      ? location
+      : foundFor == addressKey
+          ? found
+          : '';
+
+  String get addressKey =>
+      area == null ? '' : '$governorate|$area|${address.text.trim()}';
+
+  Quote? get quote => widget.repo.quote(widget.venue, link, subtotal);
+
+  void addressChanged() {
+    wait?.cancel();
+    wait = Timer(const Duration(milliseconds: 1500), () => lookUp());
+    if (mounted) setState(() {});
+  }
+
+  Future<void> lookUp() async {
+    final key = addressKey;
+    final town = area;
+    if (key.isEmpty || key == foundFor || location.isNotEmpty || searching) {
+      return;
+    }
+    final detail = address.text.trim();
+    setState(() => searching = true);
+    final center = await findPlace('$town، $governorate، سوريا');
+    (double, double)? exact;
+    if (center != null && detail.isNotEmpty) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      exact = await findPlace('$detail، $town، $governorate، سوريا');
+      // نتيجة بعيدة عن البلدة معناها مكان تاني بنفس الاسم
+      if (exact != null &&
+          Geolocator.distanceBetween(
+                  center.$1, center.$2, exact.$1, exact.$2) >
+              10000) {
+        exact = null;
+      }
+    }
+    if (!mounted) return;
+    final at = exact ?? center;
+    setState(() {
+      searching = false;
+      foundFor = key;
+      found = at == null
+          ? ''
+          : 'https://maps.google.com/?q=${at.$1},${at.$2}'
+              '${exact == null ? '&approx=1' : ''}';
+    });
+    // إذا تغيّر العنوان أثناء البحث منعيد
+    if (addressKey != key) addressChanged();
+  }
 
   Widget deliveryInfo() {
     final q = quote;
     final text = widget.repo.point(widget.venue) == null
         ? 'المحل لسا ما حدد موقعه للتوصيل'
-        : widget.repo.parseLink(location) == null
-            ? 'حدد موقع التوصيل (زر الموقع بطرف العنوان أو الخريطة) لنحسب الأجرة'
-            : q == null
-                ? 'هالموقع برّا نطاق التوصيل'
-                : 'المسافة حوالي ${q.km.toStringAsFixed(1)} كم · التوصيل ${q.fee == 0 ? 'مجاني' : money(q.fee)}';
+        : area == null
+            ? 'أجرة التوصيل بتنحسب تلقائياً من عنوانك'
+            : searching || (location.isEmpty && foundFor != addressKey)
+                ? 'عم نحسب أجرة التوصيل...'
+                : link.isEmpty
+                    ? 'ما قدرنا نعرف العنوان. تأكد من اسم البلدة، أو اضغط زر الموقع بطرف العنوان'
+                    : q == null
+                        ? 'هالعنوان برّا نطاق التوصيل'
+                        : 'المسافة حوالي ${q.km.toStringAsFixed(1)} كم · التوصيل ${q.fee == 0 ? 'مجاني' : money(q.fee)}';
     final min = widget.repo.delivery.minOrder;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -592,18 +662,6 @@ class _OrderSheetState extends State<OrderSheet> {
         if (subtotal < min)
           Text('الحد الأدنى للطلب ${money(min)}',
               style: const TextStyle(color: danger)),
-        TextButton.icon(
-          onPressed: () async {
-            final place = await Navigator.of(context).push<PickedPlace>(
-                MaterialPageRoute(builder: (_) => const MapPickPage()));
-            if (place != null && mounted) {
-              setState(() => location =
-                  'https://maps.google.com/?q=${place.lat},${place.lng}');
-            }
-          },
-          icon: const Icon(Icons.map, color: gold),
-          label: const Text('حدد المكان على الخريطة'),
-        ),
       ],
     );
   }
@@ -634,6 +692,14 @@ class _OrderSheetState extends State<OrderSheet> {
       });
       return;
     }
+    if (link.isEmpty && foundFor != addressKey) {
+      wait?.cancel();
+      await lookUp();
+      if (mounted) {
+        setState(() => error = 'راجع أجرة التوصيل واضغط إرسال مرة تانية');
+      }
+      return;
+    }
     final order = Order(
       number: widget.repo.nextNumber,
       venue: widget.venue,
@@ -649,7 +715,7 @@ class _OrderSheetState extends State<OrderSheet> {
       address: address.text.trim(),
       fee: quote?.fee ?? 0,
       paymentRef: shamCash ? reference.text.trim() : '',
-      location: location,
+      location: link,
     );
     final q = quote;
     if (q != null) {
@@ -689,10 +755,11 @@ class _OrderSheetState extends State<OrderSheet> {
           area: area,
           detail: address,
           link: location,
-          onPlace: (g, a) => setState(() {
+          onPlace: (g, a) {
             governorate = g;
             area = a;
-          }),
+            addressChanged();
+          },
           onLink: (v) => setState(() => location = v),
         ),
         deliveryInfo(),

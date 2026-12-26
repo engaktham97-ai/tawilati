@@ -47,6 +47,33 @@ Future<String> placeName(double lat, double lng) async {
   }
 }
 
+/// إحداثيات عنوان مكتوب من خرائط OpenStreetMap، أو null إذا ما انعرف.
+Future<(double, double)?> findPlace(String query) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+  try {
+    final request = await client.getUrl(Uri.https(
+        'nominatim.openstreetmap.org', '/search', {
+      'format': 'jsonv2',
+      'q': query,
+      'countrycodes': 'sy',
+      'limit': '1',
+      'accept-language': 'ar',
+    }));
+    request.headers.set(HttpHeaders.userAgentHeader, 'RivoApp/1.0');
+    final response = await request.close().timeout(const Duration(seconds: 10));
+    if (response.statusCode != 200) return null;
+    final data = jsonDecode(await response.transform(utf8.decoder).join());
+    if (data is! List || data.isEmpty) return null;
+    final lat = double.tryParse('${data.first['lat']}');
+    final lng = double.tryParse('${data.first['lon']}');
+    return lat == null || lng == null ? null : (lat, lng);
+  } catch (_) {
+    return null;
+  } finally {
+    client.close(force: true);
+  }
+}
+
 /// خريطة بتفرجي الزبون وين هو، وبيأكد أو بيصحح المكان.
 class MapPickPage extends StatefulWidget {
   const MapPickPage({super.key});

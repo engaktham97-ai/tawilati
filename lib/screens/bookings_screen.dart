@@ -197,9 +197,8 @@ class BookingsScreen extends StatelessWidget {
             OrderTimeline(r.status),
           if (!ticket)
             Text(r.statusText, style: const TextStyle(color: gold)),
-          if (r is Order && repo.kmTo(r.venue, r.location) != null)
-            Text(
-                'المسافة بخط مستقيم: ${repo.kmTo(r.venue, r.location)!.toStringAsFixed(1)} كم'),
+          if (r is Order && repo.distanceText(r.venue, r.location) != null)
+            Text(repo.distanceText(r.venue, r.location)!),
           if (forOwner && r is Order && r.priced)
             Text(
                 'للمندوب ${money(r.courierDue)} · ${r.appFee < 0 ? 'مساهمة ريفو' : 'عمولة ريفو'} ${money(r.appFee.abs())}'),
