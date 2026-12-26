@@ -127,6 +127,18 @@ class Repository extends ChangeNotifier {
     }
   }
 
+  Future<String?> hideForAdmin(Request request) async {
+    try {
+      await _db
+          .collection('requests')
+          .doc(request.id)
+          .update({'adminHidden': true}).timeout(const Duration(seconds: 15));
+      return null;
+    } catch (e) {
+      return 'ما انحذف: $e';
+    }
+  }
+
   Future<String?> assignDriver(Order order, String id, String name) async {
     try {
       await _db.collection('requests').doc(order.id).update(
@@ -941,6 +953,7 @@ class Repository extends ChangeNotifier {
       }
     }
     request.created = m['created'] ?? 0;
+    request.adminHidden = m['adminHidden'] == true;
     request.stars = m['stars'] ?? 0;
     request.review = m['review'] ?? '';
     request.reason = m['reason'] ?? '';

@@ -36,7 +36,11 @@ class BookingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final all = forOwner ? repo.managedRequests : repo.myRequests;
+    final all = forOwner
+        ? repo.managedRequests
+            .where((r) => !(repo.isAdmin && r.adminHidden))
+            .toList()
+        : repo.myRequests;
     final next = all.where(upcoming).toList();
     final past = all.where((r) => !upcoming(r)).toList();
     return DefaultTabController(
@@ -169,6 +173,30 @@ class BookingsScreen extends StatelessWidget {
         },
       ));
 
+  /// المدير بيشيل من سجله الطلبات اللي خلصت. بتضل محفوظة عند الزبون.
+  Future<void> hide(BuildContext context, Request r) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text('حذف ${r.title} رقم ${r.number}؟'),
+        content: const Text('بينشال من سجلك كمدير. ما بينشال من عند الزبون.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('رجوع')),
+          FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('احذف')),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    final error = await repo.hideForAdmin(r);
+    messenger.showSnackBar(
+        SnackBar(content: Text(error ?? 'انحذف من سجلك')));
+  }
+
   Widget card(BuildContext context, Request r) {
     final ticket = r is Booking;
     return Container(
@@ -242,6 +270,13 @@ class BookingsScreen extends StatelessWidget {
               label: const Text('فتح موقع التوصيل على الخريطة'),
             ),
           if (!ticket || forOwner) InvoiceButtons(r),
+          if (forOwner && repo.isAdmin && !upcoming(r) && !r.adminHidden)
+            TextButton.icon(
+              onPressed: () => hide(context, r),
+              icon: const Icon(Icons.delete_outline, color: danger),
+              label: const Text('احذف من سجلي',
+                  style: TextStyle(color: danger)),
+            ),
           if (!ticket && !forOwner && r.venue.phone.isNotEmpty)
             TextButton.icon(
               onPressed: () =>
@@ -544,4 +579,38 @@ Future<void> acceptRequest(
     if (!await askFee(context, repo, request)) return;
   }
   await repo.setStatus(request, BookingStatus.confirmed);
+}
+
+/// صفحة طلب أو حجز واحد، بتتحدّث لحالها.
+class RequestPage extends StatelessWidget {
+  final Repository repo;
+  final Request request;
+  final bool forOwner;
+  const RequestPage(
+      {super.key,
+      required this.repo,
+      required this.request,
+      required this.forOwner});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+            title: Text('${request.title} رقم ${request.number}'),
+            backgroundColor: bg),
+        body: ListenableBuilder(
+          listenable: repo,
+          builder: (context, _) {
+            final current = repo.requests.firstWhere(
+                (x) => request.id.isNotEmpty && x.id == request.id,
+                orElse: () => request);
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                BookingsScreen(repo: repo, forOwner: forOwner)
+                    .card(context, current),
+              ],
+            );
+          },
+        ),
+      );
 }

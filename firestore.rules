@@ -234,6 +234,8 @@ service cloud.firestore {
             && resource.data.status in ['pending', 'confirmed']
             && resource.data.get('stage', '') == '')
         || ((admin() || owns(resource.data.venue)) && changes(['driver', 'driverName']))
+        || (admin() && changes(['adminHidden'])
+            && request.resource.data.adminHidden == true)
         // الدليفري: استلم، بالطريق، وصل، سلّم
         || (drives() && resource.data.kind == 'order' && ready(resource.data)
             && ((changes(['stage'])

@@ -87,7 +87,29 @@ class _RootState extends State<Root> {
     repo.loadFavorites();
     repo.loadPlace();
     tabRequest.addListener(switchTab);
+    onNotificationTap(() {
+      wantInbox = true;
+      if (mounted) setState(() {});
+    });
   }
+
+  bool wantInbox = false; // ضغط على إشعار، منفتح المركز بعد الدخول
+  bool inboxOpen = false;
+
+  Future<void> openInbox() async {
+    wantInbox = false;
+    if (inboxOpen || !mounted) return;
+    inboxOpen = true;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => NotificationsScreen(repo: repo)));
+    inboxOpen = false;
+  }
+
+  SnackBar alertBar(String text) => SnackBar(
+        content: Text(text),
+        action: SnackBarAction(label: 'الإشعارات', onPressed: openInbox),
+      );
 
   bool asking = false;
 
@@ -146,7 +168,7 @@ class _RootState extends State<Root> {
     final text = repo.news.value;
     if (text == null) return;
     showNotification('ريفو', text);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(alertBar(text));
   }
 
   final player = AudioPlayer();
@@ -156,8 +178,8 @@ class _RootState extends State<Root> {
     if (haptics.value) HapticFeedback.vibrate();
     ringBell(context);
     showNotification('ريفو', 'وصلك حجز أو طلب جديد');
-    ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('🔔 وصلك حجز أو طلب جديد')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(alertBar('🔔 وصلك حجز أو طلب جديد'));
   }
 
   @override
@@ -197,7 +219,10 @@ class _RootState extends State<Root> {
         }
         // بدون حساب ما في دخول على التطبيق
         if (repo.user == null) return LoginScreen(repo: repo, gate: true);
-        WidgetsBinding.instance.addPostFrameCallback((_) => askOnce());
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          askOnce();
+          if (wantInbox) openInbox();
+        });
         final pages = [
           HomeScreen(repo: repo),
           SearchScreen(repo: repo),
@@ -230,8 +255,7 @@ class _RootState extends State<Root> {
             ][index],
             place: repo.position == null ? 'فعّل الموقع' : 'حسب موقعك',
             waiting: waiting,
-            onBell: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => NotificationsScreen(repo: repo))),
+            onBell: openInbox,
             onAvatar: () => setState(() => index = 4),
             onSearch: () => setState(() => index = 1),
             onBack: () => setState(() => index = 0),

@@ -101,6 +101,7 @@ abstract class Request {
     return status.label;
   }
   String uid = ''; // صاحب الطلب
+  bool adminHidden = false; // المدير شاله من سجله
   int created = 0; // وقت الإرسال بالملّي ثانية
 
   Request(this.number, this.venue, this.name, this.phone, this.note);

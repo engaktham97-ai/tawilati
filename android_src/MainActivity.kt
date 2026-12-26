@@ -16,11 +16,23 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var waiting: MethodChannel.Result? = null
 
+    private var channel: MethodChannel? = null
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra("inbox", false)) channel?.invokeMethod("inbox", null)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app/notify")
-            .setMethodCallHandler { call, result ->
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app/notify")
+        channel!!.setMethodCallHandler { call, result ->
                 when (call.method) {
+                    // التطبيق انفتح من ضغطة على إشعار
+                    "launched" -> {
+                        result.success(intent?.getBooleanExtra("inbox", false) == true)
+                        intent?.removeExtra("inbox")
+                    }
                     "ask" -> ask(result)
                     "show" -> {
                         show(call.argument<String>("title") ?: "", call.argument<String>("text") ?: "")
@@ -63,8 +75,10 @@ class MainActivity : FlutterActivity() {
         }
         val open = PendingIntent.getActivity(
             this, 0,
-            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE
+            Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra("inbox", true),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         manager.notify(
             (System.currentTimeMillis() % 100000).toInt(),
