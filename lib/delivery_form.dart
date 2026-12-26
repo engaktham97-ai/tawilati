@@ -1,128 +1,124 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'address_picker.dart';
+import 'area.dart';
 import 'models.dart';
-import 'places.dart';
+import 'screens/area_map.dart';
 import 'share.dart';
 import 'theme.dart';
 
-/// اللي كتبه الزبون بصفحة إتمام الطلب.
+/// اللي اختاره الزبون بصفحة إتمام الطلب.
 class DeliveryDraft {
   bool forOther = false;
   String governorate = 'درعا';
-  String? city;
+  String city = '';
   String link = ''; // موقع مكان التسليم
+  String place = ''; // اسم المكان من الخريطة
   bool keep = true; // احفظ العنوان
   bool hideSender = false;
+  final label = TextEditingController(); // البيت، الشغل...
   final recipientName = TextEditingController();
   final recipientPhone = TextEditingController();
-  final neighborhood = TextEditingController();
-  final details = TextEditingController();
-  final building = TextEditingController();
-  final floor = TextEditingController();
   final courierNote = TextEditingController();
   final giftMessage = TextEditingController();
-
-  List<TextEditingController> get _all => [
-        recipientName,
-        recipientPhone,
-        neighborhood,
-        details,
-        building,
-        floor,
-        courierNote,
-        giftMessage,
-      ];
 
   /// عند التبديل بين «إليّ» و«لشخص تاني»، حتى ما يختلط العنوانين.
   void reset(bool other) {
     forOther = other;
     governorate = 'درعا';
-    city = null;
+    city = '';
     link = '';
+    place = '';
     hideSender = false;
-    for (final c in _all) {
+    for (final c in [
+      label,
+      recipientName,
+      recipientPhone,
+      courierNote,
+      giftMessage
+    ]) {
       c.clear();
     }
   }
 
   void dispose() {
-    for (final c in _all) {
-      c.dispose();
-    }
+    label.dispose();
+    recipientName.dispose();
+    recipientPhone.dispose();
+    courierNote.dispose();
+    giftMessage.dispose();
   }
 
-  /// شو ناقص قبل الخريطة، أو null.
   String? get missing {
     if (forOther &&
         (recipientName.text.trim().isEmpty ||
             recipientPhone.text.trim().length < 9)) {
       return 'اكتب اسم المستلم ورقم هاتفه';
     }
-    if (city == null || details.text.trim().isEmpty) {
-      return 'اختار المدينة واكتب العنوان التفصيلي';
-    }
+    if (link.isEmpty) return 'اختر مكان التوصيل';
     return null;
   }
 
   /// العنوان بسطر واحد، متل ما بيظهر بالطلب.
-  String get line => [
-        neighborhood.text.trim(),
-        details.text.trim(),
-        if (building.text.trim().isNotEmpty) 'بناء ${building.text.trim()}',
-        if (floor.text.trim().isNotEmpty) 'طابق ${floor.text.trim()}',
-      ].where((p) => p.isNotEmpty).join('، ');
+  String get line {
+    final text = [
+      label.text.trim(),
+      place.isEmpty ? 'موقع محدد على الخريطة' : place,
+    ].where((p) => p.isNotEmpty).join('، ');
+    return text.length > 450 ? text.substring(0, 450) : text;
+  }
+
+  String get area => city.isEmpty ? governorate : '$governorate - $city';
 
   Recipient recipient(String name, String phone) => Recipient(
         forOther: forOther,
         name: forOther ? recipientName.text.trim() : name,
         phone: forOther ? recipientPhone.text.trim() : phone,
         governorate: governorate,
-        city: city ?? '',
-        neighborhood: neighborhood.text.trim(),
-        details: details.text.trim(),
-        building: building.text.trim(),
-        floor: floor.text.trim(),
+        city: city,
+        details: line,
         courierNote: courierNote.text.trim(),
         giftMessage: forOther ? giftMessage.text.trim() : '',
         hideSender: forOther && hideSender,
       );
 
+  void choose(DeliverySpot spot) {
+    governorate = spot.governorate;
+    city = spot.city;
+    place = spot.name;
+    link = 'https://maps.google.com/?q=${spot.lat},${spot.lng}';
+    label.clear();
+  }
+
   Map<String, String> toSaved() => {
         'governorate': governorate,
-        'city': city ?? '',
-        'neighborhood': neighborhood.text.trim(),
-        'details': details.text.trim(),
-        'building': building.text.trim(),
-        'floor': floor.text.trim(),
+        'city': city,
+        'place': place,
+        'label': label.text.trim(),
         'link': link,
       };
 
   void fill(Map<String, String> a) {
-    final g = a['governorate'] ?? '';
-    governorate = places.containsKey(g) ? g : 'درعا';
-    city = a['city'];
-    neighborhood.text = a['neighborhood'] ?? '';
-    details.text = a['details'] ?? '';
-    building.text = a['building'] ?? '';
-    floor.text = a['floor'] ?? '';
+    governorate = a['governorate'] ?? 'درعا';
+    city = a['city'] ?? '';
+    place = a['place'] ?? a['details'] ?? '';
+    label.text = a['label'] ?? '';
     link = a['link'] ?? '';
   }
 }
 
-/// عناويني المحفوظة على التلفون، لكل حساب لحاله.
+int _uses(Map<String, String> a) => int.tryParse(a['uses'] ?? '') ?? 0;
+
+/// عناويني المحفوظة على التلفون، الأكثر استعمالاً أولاً.
 Future<List<Map<String, String>>> savedAddresses(String? uid) async {
   try {
     final store = await SharedPreferences.getInstance();
     return [
       for (final s in store.getStringList('addresses_$uid') ?? const <String>[])
         Map<String, String>.from(jsonDecode(s) as Map)
-    ];
+    ]..sort((a, b) => _uses(b).compareTo(_uses(a)));
   } catch (_) {
     return [];
   }
@@ -137,6 +133,39 @@ Future<void> storeAddresses(
   } catch (_) {}
 }
 
+/// بعد نجاح الطلب: بيزيد عدّاد العنوان، أو بيضيفه إذا طلب الزبون حفظه.
+Future<void> rememberAddress(
+    String? uid, Map<String, String> entry, bool keep) async {
+  final list = await savedAddresses(uid);
+  final i = list.indexWhere((a) => a['link'] == entry['link']);
+  if (i >= 0) {
+    list[i] = {...entry, 'uses': '${_uses(list[i]) + 1}'};
+  } else if (keep) {
+    // العنوان الجديد بياخد مكان الأقل استعمالاً إذا امتلت القائمة
+    list.insert(list.length > 4 ? 4 : list.length, {...entry, 'uses': '1'});
+  } else {
+    return;
+  }
+  await storeAddresses(uid, list);
+}
+
+InputDecoration _label(String text) => InputDecoration(labelText: text);
+
+Widget _input(TextEditingController c, String label,
+        {TextInputType? keyboard, int lines = 1}) =>
+    Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextField(
+        controller: c,
+        keyboardType: keyboard,
+        minLines: 1,
+        maxLines: lines,
+        maxLength: lines > 1 ? 300 : null,
+        decoration: _label(label),
+      ),
+    );
+
+/// أعلى الصفحة: مين المستلم، والعناوين المعتادة.
 class DeliveryForm extends StatefulWidget {
   final DeliveryDraft draft;
   final String? uid;
@@ -157,9 +186,6 @@ class DeliveryForm extends StatefulWidget {
 
 class _DeliveryFormState extends State<DeliveryForm> {
   List<Map<String, String>> saved = [];
-  bool opened = false; // الزبون وصل لخانة العنوان التفصيلي
-  bool busy = false;
-  String? problem;
 
   DeliveryDraft get d => widget.draft;
 
@@ -176,118 +202,6 @@ class _DeliveryFormState extends State<DeliveryForm> {
     widget.onChanged();
   }
 
-  Future<void> openMaps() async {
-    final city = d.city;
-    if (city == null) {
-      setState(() => problem = 'اختار المدينة أولاً');
-      return;
-    }
-    await openLink(
-        context,
-        Uri.https('www.google.com', '/maps/search/', {
-          'api': '1',
-          'query': '${city.replaceFirst('مدينة ', '')}، ${d.governorate}، سوريا',
-        }).toString());
-  }
-
-  Future<void> paste() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final link = mapsLink(data?.text ?? '');
-    if (!mounted) return;
-    change(() {
-      problem = link == null
-          ? 'ما في موقع منسوخ. بخرائط جوجل اضغط مشاركة ثم نسخ'
-          : null;
-      if (link != null) d.link = link;
-    });
-  }
-
-  Future<void> locate() async {
-    setState(() {
-      busy = true;
-      problem = null;
-    });
-    String? failed;
-    String? link;
-    try {
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        failed = 'شغّل الموقع (GPS) وجرّب مرة تانية';
-      } else if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        failed = 'لازم تسمح للتطبيق يعرف موقعك';
-      } else {
-        final p = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(
-                accuracy: LocationAccuracy.high,
-                timeLimit: Duration(seconds: 30)));
-        link = 'https://maps.google.com/?q=${p.latitude},${p.longitude}';
-      }
-    } catch (_) {
-      failed = 'ما قدرنا نحدد موقعك، اختاره من خرائط جوجل';
-    }
-    if (!mounted) return;
-    change(() {
-      busy = false;
-      problem = failed;
-      if (link != null) d.link = link;
-    });
-  }
-
-  Widget options() => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // لشخص تاني ما منستعمل موقع صاحب الحساب
-            if (!d.forOther)
-              OutlinedButton.icon(
-                onPressed: busy ? null : locate,
-                icon: const Icon(Icons.my_location, color: gold),
-                label: Text(busy ? 'لحظة...' : 'حدد موقعي الحالي'),
-              ),
-            OutlinedButton.icon(
-              onPressed: openMaps,
-              icon: const Icon(Icons.map, color: gold),
-              label: const Text('اختر مكان التوصيل من خرائط جوجل'),
-            ),
-            const Text(
-                'بخرائط جوجل: اضغط مطوّلاً على المكان، ثم مشاركة ← نسخ، وارجع لهون',
-                style: TextStyle(color: muted, fontSize: 11)),
-            FilledButton.icon(
-              onPressed: paste,
-              icon: const Icon(Icons.content_paste),
-              label: const Text('الصق الموقع اللي نسخته'),
-            ),
-            if (problem != null)
-              Text(problem!, style: const TextStyle(color: Colors.redAccent)),
-            if (d.link.isNotEmpty)
-              TextButton.icon(
-                onPressed: () => openLink(context, d.link),
-                icon: const Icon(Icons.check_circle, color: gold),
-                label: const Text('انضاف الموقع، اضغط لتشوفه'),
-              ),
-          ],
-        ),
-      );
-
-  Widget input(TextEditingController c, String label,
-          {TextInputType? keyboard, int lines = 1}) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: TextField(
-          controller: c,
-          keyboardType: keyboard,
-          minLines: 1,
-          maxLines: lines,
-          maxLength: lines > 1 ? 300 : null,
-          decoration: InputDecoration(labelText: label),
-        ),
-      );
-
   @override
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -297,7 +211,7 @@ class _DeliveryFormState extends State<DeliveryForm> {
               ButtonSegment(
                   value: false,
                   icon: Icon(Icons.home_outlined),
-                  label: Text('إلى موقعي')),
+                  label: Text('إلي')),
               ButtonSegment(
                   value: true,
                   icon: Icon(Icons.card_giftcard),
@@ -308,91 +222,182 @@ class _DeliveryFormState extends State<DeliveryForm> {
           ),
           const SizedBox(height: 12),
           if (d.forOther) ...[
-            input(d.recipientName, 'اسم المستلم'),
-            input(d.recipientPhone, 'رقم هاتف المستلم',
+            _input(d.recipientName, 'اسم المستلم'),
+            _input(d.recipientPhone, 'رقم هاتف المستلم',
                 keyboard: TextInputType.phone),
-          ] else ...[
-            input(widget.name, 'الاسم'),
-            input(widget.phone, 'رقم الهاتف', keyboard: TextInputType.phone),
-            if (saved.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final a in saved)
-                      InputChip(
-                        label: Text('${a['city']}، ${a['details']}',
-                            overflow: TextOverflow.ellipsis),
-                        onPressed: () => change(() => d.fill(a)),
-                        onDeleted: () {
-                          setState(() => saved.remove(a));
-                          storeAddresses(widget.uid, saved);
-                        },
-                      ),
-                  ],
-                ),
-              ),
-          ],
-          PickField(
-            label: 'المحافظة',
-            value: d.governorate,
-            icon: Icons.map_outlined,
-            options: places.keys.toList(),
-            onPicked: (v) => change(() {
-              if (v == d.governorate) return;
-              d.governorate = v;
-              d.city = null;
-              d.link = '';
-            }),
-          ),
-          PickField(
-            label: 'المدينة أو البلدة',
-            value: d.city,
-            icon: Icons.location_city,
-            options: places[d.governorate]!,
-            custom: true,
-            onPicked: (v) => change(() {
-              if (v != d.city) d.link = '';
-              d.city = v;
-            }),
-          ),
-          input(d.neighborhood, 'المنطقة أو الحي (اختياري)'),
-          Focus(
-            canRequestFocus: false,
-            skipTraversal: true,
-            onFocusChange: (on) {
-              if (on && !opened) setState(() => opened = true);
-            },
-            child: input(d.details, 'العنوان التفصيلي: شارع، بناء، أقرب معلم',
-                lines: 2),
-          ),
-          if (opened || d.details.text.isNotEmpty || d.link.isNotEmpty)
-            options(),
-          Row(
-            children: [
-              Expanded(child: input(d.building, 'رقم البناء (اختياري)')),
-              const SizedBox(width: 8),
-              Expanded(child: input(d.floor, 'الطابق (اختياري)')),
-            ],
-          ),
-          if (!d.forOther)
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              value: d.keep,
-              title: const Text('احفظ العنوان للمرة الجاية'),
-              onChanged: (v) => change(() => d.keep = v ?? false),
-            ),
-          input(d.courierNote, 'ملاحظة للمندوب (اختياري)', lines: 2),
-          if (d.forOther) ...[
-            input(d.giftMessage, 'رسالة مع الهدية (اختياري)', lines: 3),
+            _input(d.giftMessage, 'رسالة مع الهدية (اختياري)', lines: 3),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: d.hideSender,
               title: const Text('لا تذكروا اسمي للمستلم'),
               onChanged: (v) => change(() => d.hideSender = v),
             ),
+          ] else ...[
+            _input(widget.name, 'الاسم'),
+            _input(widget.phone, 'رقم الهاتف', keyboard: TextInputType.phone),
+            if (saved.isNotEmpty) ...[
+              const Text('بتوصّل عادةً على:',
+                  style: TextStyle(color: muted, fontSize: 12)),
+              for (final a in saved)
+                Container(
+                  margin: const EdgeInsets.only(top: 6),
+                  decoration: cardBox(),
+                  child: ListTile(
+                    dense: true,
+                    leading: Icon(
+                        d.link == a['link']
+                            ? Icons.check_circle
+                            : Icons.history,
+                        color: gold),
+                    title: Text(
+                        (a['label'] ?? '').isNotEmpty
+                            ? a['label']!
+                            : a['place'] ?? a['details'] ?? 'عنوان محفوظ',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis),
+                    subtitle: Text(
+                        [a['governorate'], a['city']]
+                            .where((p) => (p ?? '').isNotEmpty)
+                            .join(' - '),
+                        style: const TextStyle(fontSize: 11)),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: () {
+                        setState(() => saved.remove(a));
+                        storeAddresses(widget.uid, saved);
+                      },
+                    ),
+                    onTap: () => change(() => d.fill(a)),
+                  ),
+                ),
+              const SizedBox(height: 8),
+            ],
           ],
+        ],
+      );
+}
+
+/// أسفل الصفحة: «اختر مكان التوصيل» بخيارين.
+class DeliveryPlace extends StatefulWidget {
+  final DeliveryDraft draft;
+  final VoidCallback onChanged;
+  const DeliveryPlace(
+      {super.key, required this.draft, required this.onChanged});
+
+  @override
+  State<DeliveryPlace> createState() => _DeliveryPlaceState();
+}
+
+class _DeliveryPlaceState extends State<DeliveryPlace> {
+  bool open = false;
+  bool busy = false;
+  String? problem;
+
+  DeliveryDraft get d => widget.draft;
+
+  void done(DeliverySpot spot) {
+    d.choose(spot);
+    setState(() {
+      open = false;
+      busy = false;
+    });
+    widget.onChanged();
+  }
+
+  Future<void> mine() async {
+    setState(() {
+      busy = true;
+      problem = null;
+    });
+    await ServiceArea.load();
+    final (at, failed) = await currentSpot();
+    final governorate = at == null ? null : ServiceArea.of(at);
+    if (!mounted) return;
+    if (at == null || governorate == null) {
+      setState(() {
+        busy = false;
+        problem = failed ?? 'ما بنخدم هالمنطقة';
+      });
+      return;
+    }
+    final spot = await spotAt(at, governorate);
+    if (mounted) done(spot);
+  }
+
+  Future<void> another() async {
+    final spot = await Navigator.of(context).push<DeliverySpot>(
+        MaterialPageRoute(builder: (_) => const AreaMapPage()));
+    if (spot != null && mounted) done(spot);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            decoration: cardBox(),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(
+                      d.link.isEmpty
+                          ? Icons.location_on_outlined
+                          : Icons.check_circle,
+                      color: gold),
+                  title: Text(
+                      d.link.isEmpty ? 'اختر مكان التوصيل' : d.line,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis),
+                  subtitle: d.link.isEmpty ? null : Text(d.area),
+                  trailing: Icon(
+                      open ? Icons.expand_less : Icons.expand_more),
+                  onTap: () => setState(() => open = !open),
+                ),
+                if (open) ...[
+                  // لشخص تاني ما منستعمل موقع صاحب الحساب
+                  if (!d.forOther)
+                    ListTile(
+                      leading: const Icon(Icons.my_location, color: gold),
+                      title: Text(busy ? 'عم نحدد موقعك...' : 'موقعي الحالي'),
+                      onTap: busy ? null : mine,
+                    ),
+                  ListTile(
+                    leading: const Icon(Icons.add_location_alt, color: gold),
+                    title: const Text('+ أضف عنوان جديد'),
+                    onTap: busy ? null : another,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (problem != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(problem!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: danger)),
+            ),
+          if (d.link.isNotEmpty) ...[
+            TextButton.icon(
+              onPressed: () => openLink(context, d.link),
+              icon: const Icon(Icons.map),
+              label: const Text('شوف المكان بخرائط جوجل'),
+            ),
+            if (!d.forOther) ...[
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: d.keep,
+                title: const Text('هل تريد حفظ هذا العنوان؟'),
+                onChanged: (v) {
+                  setState(() => d.keep = v ?? false);
+                  widget.onChanged();
+                },
+              ),
+              if (d.keep) _input(d.label, 'اسم للعنوان: البيت، الشغل (اختياري)'),
+            ],
+          ],
+          const SizedBox(height: 8),
+          _input(d.courierNote, 'ملاحظة للمندوب (اختياري)', lines: 2),
         ],
       );
 }

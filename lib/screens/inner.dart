@@ -656,6 +656,10 @@ class _CustomerViewState extends State<CustomerView> {
           content: Text('المكان لسا ما فعّل إضافات الهدايا')));
       return;
     }
+    if (widget.repo.user == null) {
+      openScreen(context, LoginScreen(repo: widget.repo));
+      return;
+    }
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,

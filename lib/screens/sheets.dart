@@ -594,13 +594,6 @@ class _OrderSheetState extends State<OrderSheet> {
       });
       return;
     }
-    if (draft.link.isEmpty) {
-      setState(() {
-        error = 'حدد مكان التوصيل: موقعك الحالي أو من خرائط جوجل';
-        attempts++;
-      });
-      return;
-    }
     // صاحب الطلب: لشخص تاني بياناته من حسابه
     final customer = mine ? name.text.trim() : widget.repo.user?.name ?? '';
     final customerPhone =
@@ -616,7 +609,7 @@ class _OrderSheetState extends State<OrderSheet> {
           OrderLine(widget.lines[i].name, widget.lines[i].price,
               widget.lines[i].quantity, notes[i].text.trim()),
       ],
-      area: '${draft.governorate} - ${draft.city}',
+      area: draft.area,
       address: draft.line,
       fee: 0,
       paymentRef: shamCash ? reference.text.trim() : '',
@@ -628,16 +621,12 @@ class _OrderSheetState extends State<OrderSheet> {
     });
     // منقراهم قبل الإرسال، لأنو الصفحة ممكن تتسكر أثناءه
     final uid = widget.repo.uid;
-    final entry = mine && draft.keep ? draft.toSaved() : null;
+    final entry = mine ? draft.toSaved() : null;
+    final keep = draft.keep;
     final failure = await widget.repo.add(order);
     if (failure == null) {
       widget.onSent();
-      if (entry != null) {
-        final list = await savedAddresses(uid);
-        list.removeWhere((a) =>
-            a['details'] == entry['details'] && a['city'] == entry['city']);
-        await storeAddresses(uid, [entry, ...list]);
-      }
+      if (entry != null) await rememberAddress(uid, entry, keep);
     }
     if (!mounted) return;
     setState(() {
@@ -692,6 +681,12 @@ class _OrderSheetState extends State<OrderSheet> {
           reference: reference,
           onChanged: (v) => setState(() => shamCash = v),
         ),
+        const SizedBox(height: 8),
+        DeliveryPlace(
+          key: ValueKey(draft.forOther),
+          draft: draft,
+          onChanged: () => setState(() => error = null),
+        ),
         if (error != null) Text(error!, style: _errorStyle),
         const SizedBox(height: 8),
         Shake(
@@ -699,7 +694,7 @@ class _OrderSheetState extends State<OrderSheet> {
           child: FilledButton.icon(
               onPressed: sending ? null : submit,
               icon: const Icon(Icons.send),
-              label: Text(sending ? 'عم نرسل...' : 'أرسل الطلب')),
+              label: Text(sending ? 'عم نرسل...' : 'تأكيد الطلب')),
         ),
         if (sending) const CoffeeLoader(),
       ],

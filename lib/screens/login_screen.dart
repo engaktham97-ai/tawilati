@@ -8,8 +8,9 @@ import '../widgets.dart';
 class LoginScreen extends StatefulWidget {
   final Repository repo;
   final bool gate; // بعد حذف الحساب: ما في رجوع للتطبيق بدون دخول
+  final VoidCallback? onGuest; // تصفّح بدون حساب
   const LoginScreen(
-      {super.key, required this.repo, this.gate = false});
+      {super.key, required this.repo, this.gate = false, this.onGuest});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -137,6 +138,15 @@ class _LoginScreenState extends State<LoginScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+             if (widget.onGuest != null)
+               Align(
+                 alignment: AlignmentDirectional.centerEnd,
+                 child: FilledButton.tonalIcon(
+                   onPressed: busy ? null : widget.onGuest,
+                   icon: const Icon(Icons.person_outline),
+                   label: const Text('دخول كزائر'),
+                 ),
+               ),
              Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(

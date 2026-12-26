@@ -11,7 +11,11 @@ import '../theme.dart';
 typedef PickedPlace = ({double lat, double lng, String name});
 
 /// اسم المكان من خرائط OpenStreetMap، أو فارغ إذا ما في إنترنت.
-Future<String> placeName(double lat, double lng) async {
+Future<String> placeName(double lat, double lng) async =>
+    (await placeInfo(lat, lng)).name;
+
+/// اسم المكان واسم البلدة لحالها.
+Future<({String name, String city})> placeInfo(double lat, double lng) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
   try {
     final request = await client.getUrl(Uri.https(
@@ -24,7 +28,7 @@ Future<String> placeName(double lat, double lng) async {
     }));
     request.headers.set(HttpHeaders.userAgentHeader, 'RivoApp/1.0');
     final response = await request.close().timeout(const Duration(seconds: 10));
-    if (response.statusCode != 200) return '';
+    if (response.statusCode != 200) return (name: '', city: '');
     final data = jsonDecode(await response.transform(utf8.decoder).join());
     final a = data['address'] as Map? ?? const {};
     final parts = <String>{
@@ -39,9 +43,15 @@ Future<String> placeName(double lat, double lng) async {
       ])
         if (a[key] != null) '${a[key]}'
     };
-    return parts.isEmpty ? '${data['display_name'] ?? ''}' : parts.join('، ');
+    final city = '${a['village'] ?? a['town'] ?? a['city'] ?? a['suburb'] ?? ''}';
+    return (
+      name: parts.isEmpty
+          ? '${data['display_name'] ?? ''}'
+          : parts.join('، '),
+      city: city
+    );
   } catch (_) {
-    return '';
+    return (name: '', city: '');
   } finally {
     client.close(force: true);
   }
