@@ -93,8 +93,8 @@ service cloud.firestore {
       let meters = from.distance(latlng.value(d.lat, d.lng))
         * s.roadPercent / 100;
       return d.subtotal >= s.minOrder
-        && meters <= v.get('dzMax', 1000) * 1000 * 1.01
-        && meters <= s.zones[d.zone * 3] * 1010
+        && (v.get('dzLimit', 0) == 0 || meters <= v.get('dzLimit', 0) * 1010)
+        && (d.zone == s.zones.size() / 3 - 1 || meters <= s.zones[d.zone * 3] * 1010)
         && (d.zone == 0 || meters >= s.zones[(d.zone - 1) * 3] * 990)
         && validMoney(d, s, v, s.zones[d.zone * 3 + 1], s.zones[d.zone * 3 + 2]);
     }

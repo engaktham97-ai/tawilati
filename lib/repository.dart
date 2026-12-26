@@ -323,8 +323,8 @@ class Repository extends ChangeNotifier {
       _save('settings', 'delivery', s.toMap());
 
   int? venueMaxKm(Venue venue) {
-    final v = _menus[venue.name]?['dzMax'];
-    return v is int ? v : null;
+    final v = _menus[venue.name]?['dzLimit'];
+    return v is int && v > 0 ? v : null; // بدون حد: كل المناطق
   }
 
   int venueAdjust(Venue venue) {
@@ -335,7 +335,7 @@ class Repository extends ChangeNotifier {
   bool venueFree(Venue venue) => _menus[venue.name]?['dzFree'] == true;
 
   Future<String?> saveVenueZones(Venue venue, int km, int adjust, bool free) =>
-      _editMenu(venue, {'dzMax': km, 'dzAdjust': adjust, 'dzFree': free});
+      _editMenu(venue, {'dzLimit': km, 'dzAdjust': adjust, 'dzFree': free});
 
   (double, double)? parseLink(String link) {
     final parts = link.split('q=').last.split('&').first.split(',');

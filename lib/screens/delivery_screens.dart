@@ -124,8 +124,10 @@ class _DeliveryPricingPageState extends State<DeliveryPricingPage> {
               ),
             ],
           ),
+        const Text('آخر شريحة بتنطبق على كل المسافات الأبعد',
+            style: TextStyle(color: muted, fontSize: 12)),
         TextButton.icon(
-          onPressed: rows.length >= 6
+          onPressed: rows.length >= 15
               ? null
               : () => setState(() =>
                   rows.add([for (var j = 0; j < 3; j++) _field(0)])),
@@ -170,7 +172,7 @@ class DeliveryZonesPage extends StatefulWidget {
 class _DeliveryZonesPageState extends State<DeliveryZonesPage> {
   Repository get repo => widget.repo;
   late final maxKm = TextEditingController(
-      text: '${repo.venueMaxKm(widget.venue) ?? repo.delivery.maxKm}');
+      text: '${repo.venueMaxKm(widget.venue) ?? 0}');
   late final adjust =
       TextEditingController(text: '${repo.venueAdjust(widget.venue)}');
   late bool free = repo.venueFree(widget.venue);
@@ -186,8 +188,8 @@ class _DeliveryZonesPageState extends State<DeliveryZonesPage> {
     final s = repo.delivery;
     final km = _number(maxKm.text);
     final change = _number(adjust.text);
-    if (km == null || km < 1 || km > s.maxKm) {
-      return _say(context, 'نطاقك لازم يكون بين 1 و${s.maxKm} كم');
+    if (km == null || km < 0) {
+      return _say(context, 'اكتب رقم الكيلومترات، أو 0 لكل المناطق');
     }
     if (change == null || change.abs() > s.adjustLimit) {
       return _say(
@@ -217,7 +219,7 @@ class _DeliveryZonesPageState extends State<DeliveryZonesPage> {
           label: const Text('أنا بالمحل هلق: احفظ موقعه'),
         ),
         const SizedBox(height: 8),
-        _input(maxKm, 'بوصّل لحد كم كيلومتر؟'),
+        _input(maxKm, 'بوصّل لحد كم كيلومتر؟ (0 = كل المناطق)'),
         _input(adjust, 'تعديلك على الأجرة (مثلاً 10 أو -10)', signed: true),
         SwitchListTile(
           title: const Text('توصيل مجاني (على حساب المحل)'),
@@ -229,7 +231,7 @@ class _DeliveryZonesPageState extends State<DeliveryZonesPage> {
         const Text('شرائح الإدارة', style: TextStyle(color: gold)),
         for (var i = 0; i < s.count; i++)
           Text(
-              'لحد ${s.zones[i * 3]} كم: ${s.zones[i * 3 + 1] == 0 ? 'مجاني' : money(s.zones[i * 3 + 1])}'),
+              '${i > 0 && i == s.count - 1 ? 'أكتر من ${s.zones[(i - 1) * 3]}' : 'لحد ${s.zones[i * 3]}'} كم: ${s.zones[i * 3 + 1] == 0 ? 'مجاني' : money(s.zones[i * 3 + 1])}'),
         if (s.minOrder > 0) Text('الحد الأدنى للطلب: ${money(s.minOrder)}'),
       ],
     );

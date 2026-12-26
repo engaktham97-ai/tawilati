@@ -50,7 +50,6 @@ class DeliverySettings {
       };
 
   int get count => zones.length ~/ 3;
-  int get maxKm => zones[zones.length - 3];
 }
 
 class Quote {
@@ -70,7 +69,8 @@ Quote? quoteFor(DeliverySettings s, double straightKm, int subtotal,
   final km = straightKm * s.roadPercent / 100;
   if (venueMax != null && km > venueMax) return null;
   for (var i = 0; i < s.count; i++) {
-    if (km > s.zones[i * 3]) continue;
+    // آخر شريحة بتشمل كل المسافات الأبعد
+    if (km > s.zones[i * 3] && i < s.count - 1) continue;
     final base = s.zones[i * 3 + 1];
     final changed = base + adjust.clamp(-s.adjustLimit, s.adjustLimit);
     final price = base == 0 || changed < 0 ? 0 : changed;
