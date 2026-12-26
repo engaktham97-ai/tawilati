@@ -3,7 +3,9 @@ import '../payment.dart';
 import 'package:flutter/material.dart';
 
 import '../anim.dart';
+import '../delivery.dart';
 import '../models.dart';
+import 'map_pick.dart';
 import '../invoice.dart';
 import '../repository.dart';
 import '../share.dart';
@@ -569,6 +571,43 @@ class _OrderSheetState extends State<OrderSheet> {
     super.dispose();
   }
 
+  int get subtotal => widget.lines.fold<int>(0, (sum, l) => sum + l.total);
+
+  Quote? get quote => widget.repo.quote(widget.venue, location, subtotal);
+
+  Widget deliveryInfo() {
+    final q = quote;
+    final text = widget.repo.point(widget.venue) == null
+        ? 'المحل لسا ما حدد موقعه للتوصيل'
+        : widget.repo.parseLink(location) == null
+            ? 'حدد موقع التوصيل (زر الموقع بطرف العنوان أو الخريطة) لنحسب الأجرة'
+            : q == null
+                ? 'هالموقع برّا نطاق التوصيل'
+                : 'المسافة حوالي ${q.km.toStringAsFixed(1)} كم · التوصيل ${q.fee == 0 ? 'مجاني' : money(q.fee)}';
+    final min = widget.repo.delivery.minOrder;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(text, style: const TextStyle(color: gold)),
+        if (subtotal < min)
+          Text('الحد الأدنى للطلب ${money(min)}',
+              style: const TextStyle(color: danger)),
+        TextButton.icon(
+          onPressed: () async {
+            final place = await Navigator.of(context).push<PickedPlace>(
+                MaterialPageRoute(builder: (_) => const MapPickPage()));
+            if (place != null && mounted) {
+              setState(() => location =
+                  'https://maps.google.com/?q=${place.lat},${place.lng}');
+            }
+          },
+          icon: const Icon(Icons.map, color: gold),
+          label: const Text('حدد المكان على الخريطة'),
+        ),
+      ],
+    );
+  }
+
   Future<void> submit() async {
     final chosen = area;
     if (name.text.trim().isEmpty ||
@@ -608,10 +647,18 @@ class _OrderSheetState extends State<OrderSheet> {
       ],
       area: '$governorate - $chosen',
       address: address.text.trim(),
-      fee: 0,
+      fee: quote?.fee ?? 0,
       paymentRef: shamCash ? reference.text.trim() : '',
       location: location,
     );
+    final q = quote;
+    if (q != null) {
+      order.priced = true;
+      order.zone = q.zone;
+      order.courierDue = q.courierDue;
+      order.appFee = q.appFee;
+      order.freeBy = q.freeBy;
+    }
     setState(() {
       sending = true;
       error = null;
@@ -627,7 +674,7 @@ class _OrderSheetState extends State<OrderSheet> {
   }
 
   Widget form() {
-    final subtotal = widget.lines.fold<int>(0, (sum, l) => sum + l.total);
+    final fee = quote?.fee;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -648,6 +695,7 @@ class _OrderSheetState extends State<OrderSheet> {
           }),
           onLink: (v) => setState(() => location = v),
         ),
+        deliveryInfo(),
         const SizedBox(height: 12),
         for (var i = 0; i < widget.lines.length; i++)
           field(notes[i], 'ملاحظة على ${widget.lines[i].name} (اختياري)'),
@@ -655,22 +703,22 @@ class _OrderSheetState extends State<OrderSheet> {
         DetailRows([
           for (final l in widget.lines)
             ['${l.quantity} × ${l.name}', priceText(l.total)],
+          if (fee != null)
+            ['أجرة التوصيل', fee == 0 ? 'مجاني' : money(fee)],
           [
             widget.lines.any((l) => l.price == 0)
                 ? 'الإجمالي (بدون غير المسعّر)'
                 : 'الإجمالي',
-            money(subtotal)
+            money(subtotal + (fee ?? 0))
           ],
         ]),
-        const Text('أجرة التوصيل بيحددها المحل حسب المسافة وبتنضاف على الفاتورة',
-            style: TextStyle(color: muted, fontSize: 12)),
         const SizedBox(height: 8),
         PaySection(
           venue: widget.venue.name,
           account: widget.repo.shamCashCode(widget.venue),
           shamCash: shamCash,
           cashLabel: 'كاش عند وصول الدليفري',
-          amount: money(subtotal),
+          amount: money(subtotal + (fee ?? 0)),
           reference: reference,
           onChanged: (v) => setState(() => shamCash = v),
         ),

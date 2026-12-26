@@ -1,3 +1,4 @@
+import 'delivery_screens.dart';
 import 'package:flutter/material.dart';
 
 import '../empty_state.dart';
@@ -110,6 +111,10 @@ class AdminScreen extends StatelessWidget {
           }),
           tool(Icons.two_wheeler, 'سائقو الدليفري', () {
             openRole(context, repo, 'السائقون', (_) => DriversPage(repo: repo));
+          }),
+          tool(Icons.price_change, 'Delivery Pricing Settings', () {
+            openRole(context, repo, 'Delivery Pricing Settings',
+                (_) => DeliveryPricingPage(repo: repo));
           }),
           tool(Icons.bar_chart, 'إحصائيات', () {
             openRole(

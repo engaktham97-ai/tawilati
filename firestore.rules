@@ -41,7 +41,8 @@ service cloud.firestore {
         && d.keys().hasOnly(['uid', 'created', 'number', 'venue', 'type', 'area',
           'name', 'phone', 'note', 'status', 'kind', 'time', 'guests', 'table',
           'seats', 'place', 'occasion', 'slot', 'deliveryArea', 'address', 'fee',
-          'paymentRef', 'location', 'lines'])
+          'paymentRef', 'location', 'lines', 'lat', 'lng', 'subtotal', 'zone',
+          'courierDue', 'appFee', 'freeBy'])
         && d.created is int && d.number is int
         && d.venue is string && d.type is string && d.area is string
         && d.name is string && d.name.size() <= 100
@@ -65,7 +66,49 @@ service cloud.firestore {
       return d.lines is list && d.lines.size() > 0 && d.lines.size() <= 100
         && d.fee is int && d.fee >= 0
         && d.deliveryArea is string && d.address is string
-        && d.paymentRef is string && d.location is string;
+        && d.paymentRef is string && d.location is string
+        && d.lat is number && d.lng is number
+        && d.subtotal is int && d.subtotal >= 0
+        && d.zone is int && d.zone >= 0
+        && validPrice(d, deliverySettings(), venueData(d.venue));
+    }
+    // إعدادات التوصيل من الإدارة، أو القيم الأساسية
+    function deliverySettings() {
+      let path = /databases/$(database)/documents/settings/delivery;
+      return exists(path) ? get(path).data : {
+        'zones': [3, 0, 0, 6, 50, 50, 10, 100, 100], 'roadPercent': 130,
+        'adjustLimit': 25, 'minOrder': 0, 'freeOver': 0, 'freeAll': false,
+        'appPercent': 0};
+    }
+    function venueData(venue) {
+      let path = /databases/$(database)/documents/menus/$(venue);
+      return exists(path) ? get(path).data : {};
+    }
+    // الخادم بيعيد حساب المسافة والأجرة، وما بيقبل رقم مختلف
+    function validPrice(d, s, v) {
+      let from = v.get('lat', null) != null
+        ? latlng.value(v.lat, v.lng)
+        : (d.venue == 'Coffee infinity'
+            ? latlng.value(32.7530843, 36.3087409) : null);
+      let meters = from.distance(latlng.value(d.lat, d.lng))
+        * s.roadPercent / 100;
+      return d.subtotal >= s.minOrder
+        && meters <= v.get('dzMax', 1000) * 1000 * 1.01
+        && meters <= s.zones[d.zone * 3] * 1010
+        && (d.zone == 0 || meters >= s.zones[(d.zone - 1) * 3] * 990)
+        && validMoney(d, s, v, s.zones[d.zone * 3 + 1], s.zones[d.zone * 3 + 2]);
+    }
+    function validMoney(d, s, v, base, due) {
+      let wanted = v.get('dzAdjust', 0);
+      let adjust = wanted > s.adjustLimit ? s.adjustLimit
+        : (wanted < -s.adjustLimit ? -s.adjustLimit : wanted);
+      let price = (base == 0 || base + adjust < 0) ? 0 : base + adjust;
+      let freeBy = s.freeAll ? 'revo'
+        : ((v.get('dzFree', false) == true
+            || (s.freeOver > 0 && d.subtotal >= s.freeOver)) ? 'venue' : '');
+      let fee = freeBy == '' ? price : 0;
+      return d.freeBy == freeBy && d.fee == fee && d.courierDue == due
+        && d.appFee == (freeBy == 'revo' ? -due : fee * s.appPercent / 100);
     }
     function changes(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
@@ -84,6 +127,10 @@ service cloud.firestore {
       allow read: if admin() || isOwner() || (signedIn() && request.auth.uid == uid);
       allow write: if admin();
       allow delete: if signedIn() && request.auth.uid == uid;
+    }
+    match /settings/{id} {
+      allow read: if signedIn();
+      allow write: if admin();
     }
     match /venues/{id} {
       allow read: if signedIn();
@@ -106,14 +153,6 @@ service cloud.firestore {
             && changes(['status', 'reason', 'noShow'])
             && request.resource.data.status in
               ['confirmed', 'rejected', 'cancelled', 'onTheWay', 'delivered'])
-        || ((admin() || owns(resource.data.venue))
-            && changes(['status', 'fee', 'feeSet'])
-            && resource.data.kind == 'order'
-            && resource.data.status in ['pending', 'confirmed']
-            && request.resource.data.status in ['pending', 'confirmed']
-            && request.resource.data.fee is int
-            && request.resource.data.fee >= 0
-            && request.resource.data.feeSet == true)
         || (mine() && changes(['stars'])
             && request.resource.data.stars is int
             && request.resource.data.stars >= 1

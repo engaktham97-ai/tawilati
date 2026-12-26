@@ -197,19 +197,12 @@ class BookingsScreen extends StatelessWidget {
             OrderTimeline(r.status),
           if (!ticket)
             Text(r.statusText, style: const TextStyle(color: gold)),
-          if (forOwner &&
-              r is Order &&
-              (r.status == BookingStatus.pending ||
-                  r.status == BookingStatus.confirmed)) ...[
-            distanceRow(context, repo, r),
-            OutlinedButton.icon(
-              onPressed: () => askFee(context, repo, r),
-              icon: const Icon(Icons.payments, color: gold),
-              label: Text(r.feeSet
-                  ? 'عدّل أجرة التوصيل (${r.feeText})'
-                  : 'اكتب أجرة التوصيل'),
-            ),
-          ],
+          if (r is Order && repo.kmTo(r.venue, r.location) != null)
+            Text(
+                'المسافة بخط مستقيم: ${repo.kmTo(r.venue, r.location)!.toStringAsFixed(1)} كم'),
+          if (forOwner && r is Order && r.priced)
+            Text(
+                'للمندوب ${money(r.courierDue)} · ${r.appFee < 0 ? 'مساهمة ريفو' : 'عمولة ريفو'} ${money(r.appFee.abs())}'),
           if (r is Order && r.driverName.isNotEmpty)
             Text('الدليفري: ${r.driverName}'),
           if (forOwner &&
@@ -251,9 +244,7 @@ class BookingsScreen extends StatelessWidget {
               icon: const Icon(Icons.edit),
               label: const Text('اكتب رأيك'),
             ),
-          if (!forOwner &&
-              (r.status == BookingStatus.pending ||
-                  r is Order && r.status == BookingStatus.confirmed))
+          if (!forOwner && r.status == BookingStatus.pending)
             TextButton.icon(
               onPressed: () => repo.setStatus(r, BookingStatus.cancelled),
               icon: const Icon(Icons.cancel_outlined),
@@ -291,7 +282,7 @@ class BookingsScreen extends StatelessWidget {
               const Text('تأكد من وصول التحويل على شام كاش قبل التأكيد'),
             const SizedBox(height: 8),
             FilledButton.icon(
-              onPressed: () => acceptRequest(context, repo, r),
+              onPressed: () => repo.setStatus(r, BookingStatus.confirmed),
               icon: const Icon(Icons.check_circle),
               label: const Text('تأكيد'),
             ),
@@ -436,95 +427,4 @@ Future<void> rejectRequest(
   );
   if (reason == null) return;
   await repo.setStatus(request, BookingStatus.rejected, reason: reason);
-}
-
-/// مسافة الطلب مع زر يفتح الطريق على خرائط جوجل.
-Widget distanceRow(BuildContext context, Repository repo, Order order) {
-  final km = repo.kmTo(order.venue, order.location);
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (km != null)
-        Text('المسافة بخط مستقيم: ${km.toStringAsFixed(1)} كم',
-            style: const TextStyle(color: gold, fontSize: 12)),
-      OutlinedButton.icon(
-        onPressed: () => openLink(context, repo.routeLink(order)),
-        icon: const Icon(Icons.straighten, color: gold),
-        label: const Text('قيس المسافة'),
-      ),
-    ],
-  );
-}
-
-/// صاحب المحل بيكتب أجرة التوصيل. الرجوع بدون رقم ما بيحفظ شي.
-Future<void> askFee(
-    BuildContext context, Repository repo, Order order) async {
-  var text = order.feeSet ? '${order.fee}' : '';
-  final km = repo.kmTo(order.venue, order.location);
-  final messenger = ScaffoldMessenger.of(context);
-  final fee = await showDialog<int>(
-    context: context,
-    builder: (dialog) => StatefulBuilder(
-      builder: (dialog, update) {
-        final value = int.tryParse(toLatinDigits(text.trim()));
-        return AlertDialog(
-          title: const Text('أجرة التوصيل'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('${order.area} - ${order.address}'),
-                if (km != null)
-                  Text('المسافة بخط مستقيم: ${km.toStringAsFixed(1)} كم'),
-                TextButton.icon(
-                  onPressed: () => openLink(dialog, repo.routeLink(order)),
-                  icon: const Icon(Icons.straighten),
-                  label: const Text('قيس المسافة'),
-                ),
-                TextFormField(
-                  initialValue: text,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                      labelText: 'الأجرة بالليرة الجديدة (0 = مجاني)'),
-                  onChanged: (v) => update(() => text = v),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(dialog),
-                child: const Text('رجوع')),
-            FilledButton(
-                onPressed: value == null || value < 0
-                    ? null
-                    : () => Navigator.pop(dialog, value),
-                child: const Text('حفظ')),
-          ],
-        );
-      },
-    ),
-  );
-  if (fee == null) return;
-  final error = await repo.setFee(order, fee);
-  if (error != null) {
-    messenger.showSnackBar(SnackBar(content: Text(error)));
-    return;
-  }
-  order.fee = fee;
-  order.feeSet = true;
-}
-
-String toLatinDigits(String text) => text.replaceAllMapped(
-    RegExp('[٠-٩]'), (m) => '${m[0]!.codeUnitAt(0) - 0x660}');
-
-/// قبول الطلب: إذا الأجرة لسا ما انكتبت بيسأل عنها أولاً.
-Future<void> acceptRequest(
-    BuildContext context, Repository repo, Request request) async {
-  if (request is Order && !request.feeSet) {
-    await askFee(context, repo, request);
-    if (!request.feeSet) return;
-  }
-  await repo.setStatus(request, BookingStatus.confirmed);
 }

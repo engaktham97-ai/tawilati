@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'appearance.dart';
 import 'coffee_infinity.dart';
+import 'delivery.dart';
 import 'models.dart';
 
 /// الحجوزات والطلبات في Firestore. الأماكن ما زالت أمثلة داخل التطبيق.
@@ -316,41 +317,49 @@ class Repository extends ChangeNotifier {
         : _places[venue.name];
   }
 
-  /// المسافة بخط مستقيم بين المكان ورابط موقع الزبون، أو null إذا ما انعرفت.
-  double? kmTo(Venue venue, String link) {
-    final p = point(venue);
+  DeliverySettings delivery = const DeliverySettings();
+
+  Future<String?> saveDelivery(DeliverySettings s) =>
+      _save('settings', 'delivery', s.toMap());
+
+  int? venueMaxKm(Venue venue) {
+    final v = _menus[venue.name]?['dzMax'];
+    return v is int ? v : null;
+  }
+
+  int venueAdjust(Venue venue) {
+    final v = _menus[venue.name]?['dzAdjust'];
+    return v is int ? v : 0;
+  }
+
+  bool venueFree(Venue venue) => _menus[venue.name]?['dzFree'] == true;
+
+  Future<String?> saveVenueZones(Venue venue, int km, int adjust, bool free) =>
+      _editMenu(venue, {'dzMax': km, 'dzAdjust': adjust, 'dzFree': free});
+
+  (double, double)? parseLink(String link) {
     final parts = link.split('q=').last.split(',');
-    if (p == null || link.isEmpty || parts.length != 2) return null;
+    if (link.isEmpty || parts.length != 2) return null;
     final lat = double.tryParse(parts[0]);
     final lng = double.tryParse(parts[1]);
-    if (lat == null || lng == null) return null;
-    return Geolocator.distanceBetween(p.$1, p.$2, lat, lng) / 1000;
+    return lat == null || lng == null ? null : (lat, lng);
   }
 
-  /// طريق التوصيل بخرائط جوجل، من المحل لموقع الزبون أو لعنوانه المكتوب.
-  String routeLink(Order order) {
-    final p = point(order.venue);
-    final to = order.location.isNotEmpty
-        ? order.location.split('q=').last
-        : '${order.address}، ${order.area}، سوريا';
-    return Uri.https('www.google.com', '/maps/dir/', {
-      'api': '1',
-      if (p != null) 'origin': '${p.$1},${p.$2}',
-      'destination': to,
-    }).toString();
+  /// المسافة بخط مستقيم بين المكان ورابط موقع الزبون.
+  double? kmTo(Venue venue, String link) {
+    final p = point(venue);
+    final to = parseLink(link);
+    if (p == null || to == null) return null;
+    return Geolocator.distanceBetween(p.$1, p.$2, to.$1, to.$2) / 1000;
   }
 
-  Future<String?> setFee(Order order, int fee) async {
-    try {
-      await _db
-          .collection('requests')
-          .doc(order.id)
-          .update({'fee': fee, 'feeSet': true}).timeout(
-              const Duration(seconds: 15));
-      return null;
-    } catch (e) {
-      return 'ما انحفظت الأجرة. تأكد إنك نشرت القواعد الجديدة';
-    }
+  Quote? quote(Venue venue, String link, int subtotal) {
+    final km = kmTo(venue, link);
+    if (km == null) return null;
+    return quoteFor(delivery, km, subtotal,
+        venueMax: venueMaxKm(venue),
+        adjust: venueAdjust(venue),
+        venueFree: venueFree(venue));
   }
 
   String? get email => FirebaseAuth.instance.currentUser?.email;
@@ -631,6 +640,11 @@ class Repository extends ChangeNotifier {
           ..addAll(s.docs.map((d) => d.id));
         notifyListeners();
       }, onError: _fail));
+      _subs.add(_db.collection('settings').doc('delivery').snapshots().listen(
+          (d) {
+        delivery = DeliverySettings.fromMap(d.data());
+        notifyListeners();
+      }, onError: (Object _) {}));
       _subs.add(_db.collection('menus').snapshots().listen((s) {
         _menus
           ..clear()
@@ -784,7 +798,13 @@ class Repository extends ChangeNotifier {
     request.review = m['review'] ?? '';
     request.reason = m['reason'] ?? '';
     request.noShow = m['noShow'] == true;
-    if (request is Order) request.feeSet = m['feeSet'] == true;
+    if (request is Order) {
+      request.priced = m['courierDue'] != null;
+      request.zone = m['zone'] ?? 0;
+      request.courierDue = m['courierDue'] ?? 0;
+      request.appFee = m['appFee'] ?? 0;
+      request.freeBy = m['freeBy'] ?? '';
+    }
     request.status = BookingStatus.values.byName(m['status']);
     return request;
   }
@@ -814,6 +834,15 @@ class Repository extends ChangeNotifier {
           'deliveryArea': r.area,
           'address': r.address,
           'fee': r.fee,
+          if (parseLink(r.location) != null) ...{
+            'lat': parseLink(r.location)!.$1,
+            'lng': parseLink(r.location)!.$2,
+          },
+          'subtotal': r.subtotal,
+          'zone': r.zone,
+          'courierDue': r.courierDue,
+          'appFee': r.appFee,
+          'freeBy': r.freeBy,
           'paymentRef': r.paymentRef,
           'location': r.location,
           'lines': [
@@ -970,6 +999,16 @@ class Repository extends ChangeNotifier {
       if (!isOpenAt(request.venue, DateTime.now().hour)) {
         return 'المكان مسكّر هلق';
       }
+      if (point(request.venue) == null) return 'المحل لسا ما حدد موقعه للتوصيل';
+      if (parseLink(request.location) == null) {
+        return 'حدد موقعك لنحسب أجرة التوصيل';
+      }
+      final q = quote(request.venue, request.location, request.subtotal);
+      if (q == null) return 'موقعك برّا نطاق التوصيل';
+      if (request.subtotal < delivery.minOrder) {
+        return 'الحد الأدنى للطلب ${money(delivery.minOrder)}';
+      }
+      if (q.fee != request.fee) return 'تغيّرت أجرة التوصيل، ارجع أرسل الطلب';
     } else if (!manages) {
       final upcoming = myRequests.whereType<Booking>().where((b) =>
           (b.status == BookingStatus.pending ||

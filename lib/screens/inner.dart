@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../ui.dart';
 import '../widgets.dart';
 import 'bookings_screen.dart';
+import 'delivery_screens.dart';
 import 'map_pick.dart';
 import 'home_screen.dart';
 import 'login_screen.dart';
@@ -997,6 +998,13 @@ class _ManagerPanelState extends State<ManagerPanel> {
               ),
               const SizedBox(height: 16),
               _title('إجراءات الإدارة'),
+              OutlinedButton.icon(
+                onPressed: () => openRole(context, repo, 'Delivery Zones',
+                    (_) => DeliveryZonesPage(repo: repo, venue: venue)),
+                icon: const Icon(Icons.map, color: gold),
+                label: const Text('مناطق التوصيل (Delivery Zones)'),
+              ),
+              const SizedBox(height: 8),
               FilledButton.icon(
                 onPressed: () => openRole(context, repo, 'متوفر / خلص',
                     (_) => AvailabilityScreen(repo: repo)),
@@ -1071,7 +1079,8 @@ class _ManagerPanelState extends State<ManagerPanel> {
                       GoldButton(
                           label: 'قبول',
                           icon: Icons.check,
-                          onTap: () => acceptRequest(context, repo, r)),
+                          onTap: () =>
+                              repo.setStatus(r, BookingStatus.confirmed)),
                       const SizedBox(width: 8),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
@@ -1224,14 +1233,19 @@ class DriverPanel extends StatelessWidget {
                           style: const TextStyle(fontSize: 12)),
                       Text('📍 إلى: ${o.area} - ${o.address}',
                           style: const TextStyle(fontSize: 12)),
-                      Text('أجرة التوصيل: ${o.feeText}',
-                          style: const TextStyle(fontSize: 12)),
-                      distanceRow(context, repo, o),
+                      if (repo.kmTo(o.venue, o.location) != null)
+                        Text(
+                            '📏 ${repo.kmTo(o.venue, o.location)!.toStringAsFixed(1)} كم بخط مستقيم',
+                            style: const TextStyle(fontSize: 12)),
+                      if (o.priced)
+                        Text(
+                            'أجرة التوصيل: ${o.fee == 0 ? 'مجاني' : money(o.fee)} · مستحقك: ${money(o.courierDue)}',
+                            style: const TextStyle(color: gold, fontSize: 12)),
                       Text(
                           'المحتويات: ${o.lines.map((l) => '${l.quantity} × ${l.name}').join(' + ')}',
                           style: const TextStyle(fontSize: 12)),
                       Text(
-                          '${o.paymentRef.isEmpty ? 'حصّل ${money(o.total)}' : o.fee > 0 ? 'الطلب مدفوع شام كاش، حصّل أجرة التوصيل ${money(o.fee)}' : 'مدفوع شام كاش'}',
+                          '${o.paymentRef.isEmpty ? 'حصّل ${money(o.total)}' : 'مدفوع شام كاش'}',
                           style:
                               const TextStyle(color: muted, fontSize: 12)),
                       Row(
