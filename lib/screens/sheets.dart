@@ -659,6 +659,26 @@ class _OrderSheetState extends State<OrderSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(text, style: const TextStyle(color: gold)),
+        if (link.isNotEmpty) ...[
+          Text(
+              location.isNotEmpty
+                  ? 'محسوبة من موقع هاتفك (GPS)'
+                  : 'محسوبة من العنوان المكتوب (تقديرية)',
+              style: const TextStyle(color: muted, fontSize: 12)),
+          TextButton.icon(
+            onPressed: () => openLink(context, link),
+            icon: const Icon(Icons.map, color: gold),
+            label: const Text('شوف المكان على خرائط جوجل'),
+          ),
+        ],
+        if (location.isNotEmpty)
+          TextButton(
+            onPressed: () {
+              setState(() => location = '');
+              addressChanged();
+            },
+            child: const Text('ما بدي موقعي الحالي، احسب من العنوان المكتوب'),
+          ),
         if (subtotal < min)
           Text('الحد الأدنى للطلب ${money(min)}',
               style: const TextStyle(color: danger)),
@@ -758,6 +778,7 @@ class _OrderSheetState extends State<OrderSheet> {
           onPlace: (g, a) {
             governorate = g;
             area = a;
+            location = '';
             addressChanged();
           },
           onLink: (v) => setState(() => location = v),
