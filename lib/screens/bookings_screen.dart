@@ -197,6 +197,9 @@ class BookingsScreen extends StatelessWidget {
             OrderTimeline(r.status),
           if (!ticket)
             Text(r.statusText, style: const TextStyle(color: gold)),
+          if (r is Order && repo.kmTo(r.venue, r.location) != null)
+            Text(
+                'المسافة: ${repo.kmTo(r.venue, r.location)!.toStringAsFixed(1)} كم'),
           if (r is Order && r.driverName.isNotEmpty)
             Text('الدليفري: ${r.driverName}'),
           if (forOwner &&

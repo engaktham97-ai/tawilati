@@ -316,6 +316,39 @@ class Repository extends ChangeNotifier {
         : _places[venue.name];
   }
 
+  /// شرائح أجرة التوصيل: [حد المسافة كم، الأجرة] ثلاث مرات. بالليرة الجديدة.
+  static const defaultZones = [3, 0, 6, 50, 9, 100];
+
+  List<int> zonesOf(Venue venue) {
+    final saved = _menus[venue.name]?['zones'];
+    return saved is List && saved.length == 6 && saved.every((x) => x is int)
+        ? List<int>.from(saved)
+        : defaultZones;
+  }
+
+  Future<String?> setZones(Venue venue, List<int> zones) =>
+      _editMenu(venue, {'zones': zones});
+
+  /// المسافة بخط مستقيم بين المكان ورابط موقع الزبون، أو null إذا ما انعرفت.
+  double? kmTo(Venue venue, String link) {
+    final p = point(venue);
+    final parts = link.split('q=').last.split(',');
+    if (p == null || link.isEmpty || parts.length != 2) return null;
+    final lat = double.tryParse(parts[0]);
+    final lng = double.tryParse(parts[1]);
+    if (lat == null || lng == null) return null;
+    return Geolocator.distanceBetween(p.$1, p.$2, lat, lng) / 1000;
+  }
+
+  /// أجرة التوصيل لهالمسافة، أو null إذا برّا النطاق.
+  int? feeFor(Venue venue, double km) {
+    final z = zonesOf(venue);
+    for (var i = 0; i < z.length; i += 2) {
+      if (km <= z[i]) return z[i + 1];
+    }
+    return null;
+  }
+
   String? get email => FirebaseAuth.instance.currentUser?.email;
 
   Future<String?> updateProfile(String name, String phone) async {
@@ -931,6 +964,13 @@ class Repository extends ChangeNotifier {
       if (!delivering(request.venue)) return 'المكان موقّف طلبات التوصيل هلق';
       if (!isOpenAt(request.venue, DateTime.now().hour)) {
         return 'المكان مسكّر هلق';
+      }
+      if (point(request.venue) != null) {
+        final km = kmTo(request.venue, request.location);
+        if (km == null) return 'حدد موقعك لنحسب أجرة التوصيل';
+        if (feeFor(request.venue, km) == null) {
+          return 'موقعك برّا نطاق التوصيل (${km.toStringAsFixed(1)} كم)';
+        }
       }
     } else if (!manages) {
       final upcoming = myRequests.whereType<Booking>().where((b) =>

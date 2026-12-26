@@ -2,6 +2,8 @@ import '../address_picker.dart';
 import '../payment.dart';
 import 'package:flutter/material.dart';
 
+import 'map_pick.dart';
+
 import '../anim.dart';
 import '../models.dart';
 import '../invoice.dart';
@@ -569,6 +571,45 @@ class _OrderSheetState extends State<OrderSheet> {
     super.dispose();
   }
 
+  /// المسافة بين المحل وموقع الزبون.
+  double? get km => widget.repo.kmTo(widget.venue, location);
+
+  int get fee {
+    final d = km;
+    return d == null ? 0 : widget.repo.feeFor(widget.venue, d) ?? 0;
+  }
+
+  Widget deliveryInfo() {
+    if (widget.repo.point(widget.venue) == null) {
+      return const Text('أجرة التوصيل بيحددها المحل',
+          style: TextStyle(color: muted));
+    }
+    final d = km;
+    final text = d == null
+        ? 'حدد الموقع اللي بدك يوصلك عليه لنحسب أجرة التوصيل (زر الموقع بطرف العنوان)'
+        : widget.repo.feeFor(widget.venue, d) == null
+            ? 'المسافة ${d.toStringAsFixed(1)} كم، برّا نطاق التوصيل'
+            : 'المسافة ${d.toStringAsFixed(1)} كم · التوصيل ${fee == 0 ? 'مجاني' : money(fee)}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(text, style: const TextStyle(color: gold)),
+        TextButton.icon(
+          onPressed: () async {
+            final place = await Navigator.of(context).push<PickedPlace>(
+                MaterialPageRoute(builder: (_) => const MapPickPage()));
+            if (place != null && mounted) {
+              setState(() => location =
+                  'https://maps.google.com/?q=${place.lat},${place.lng}');
+            }
+          },
+          icon: const Icon(Icons.map, color: gold),
+          label: const Text('أو حدد المكان على الخريطة'),
+        ),
+      ],
+    );
+  }
+
   Future<void> submit() async {
     final chosen = area;
     if (name.text.trim().isEmpty ||
@@ -608,7 +649,7 @@ class _OrderSheetState extends State<OrderSheet> {
       ],
       area: '$governorate - $chosen',
       address: address.text.trim(),
-      fee: 0,
+      fee: fee,
       paymentRef: shamCash ? reference.text.trim() : '',
       location: location,
     );
@@ -648,6 +689,7 @@ class _OrderSheetState extends State<OrderSheet> {
           }),
           onLink: (v) => setState(() => location = v),
         ),
+        deliveryInfo(),
         const SizedBox(height: 12),
         for (var i = 0; i < widget.lines.length; i++)
           field(notes[i], 'ملاحظة على ${widget.lines[i].name} (اختياري)'),
@@ -655,11 +697,12 @@ class _OrderSheetState extends State<OrderSheet> {
         DetailRows([
           for (final l in widget.lines)
             ['${l.quantity} × ${l.name}', priceText(l.total)],
+          if (km != null) ['التوصيل', fee == 0 ? 'مجاني' : money(fee)],
           [
             widget.lines.any((l) => l.price == 0)
                 ? 'الإجمالي (بدون غير المسعّر)'
                 : 'الإجمالي',
-            money(subtotal)
+            money(subtotal + fee)
           ],
         ]),
         const SizedBox(height: 8),
@@ -668,7 +711,7 @@ class _OrderSheetState extends State<OrderSheet> {
           account: widget.repo.shamCashCode(widget.venue),
           shamCash: shamCash,
           cashLabel: 'كاش عند وصول الدليفري',
-          amount: money(subtotal),
+          amount: money(subtotal + fee),
           reference: reference,
           onChanged: (v) => setState(() => shamCash = v),
         ),
