@@ -148,7 +148,7 @@ class Order extends Request {
   final List<OrderLine> lines;
   final String area;
   final String address;
-  final int fee;
+  int fee;
 
   /// رقم عملية شام كاش. فارغ يعني الدفع نقداً.
   final String paymentRef;
@@ -160,11 +160,16 @@ class Order extends Request {
   String driverName = '';
 
   // محاسبة التوصيل، بتنحفظ مع الطلب وما بتتغير بعدها
-  bool priced = false;
+  bool priced = false; // الأجرة انحددت
+  bool legacy = false; // طلب قديم ما بده موافقة على الأجرة
+  String feeState = ''; // offered ثم approved
+  double km = 0;
+  int minutes = 0;
   int zone = 0;
   int courierDue = 0;
   int appFee = 0;
-  String freeBy = '';
+
+  bool get ready => legacy || feeState == 'approved';
 
   Order({
     required int number,
@@ -198,6 +203,10 @@ class Order extends Request {
         if (fee > 0 || priced) ['المجموع', money(subtotal)],
         if (fee > 0 || priced)
           ['أجرة التوصيل', fee == 0 ? 'مجاني' : money(fee)],
+        if (!priced && !legacy) ['أجرة التوصيل', 'بيحددها المطعم'],
+        if (km > 0) ['مسافة الطريق', '${km.toStringAsFixed(1)} كم'],
+        if (minutes > 0) ['وقت الوصول التقريبي', '$minutes دقيقة'],
+        if (feeState == 'offered') ['حالة الأجرة', 'بانتظار موافقة الزبون'],
         ['الإجمالي', money(total)],
         if (paymentRef.isEmpty) ['الدفع', 'نقداً عند الاستلام'],
         if (paymentRef.isNotEmpty) ...[

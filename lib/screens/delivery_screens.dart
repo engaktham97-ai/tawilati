@@ -106,6 +106,8 @@ class _DeliveryPricingPageState extends State<DeliveryPricingPage> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        const Text('الأسعار هون اقتراح للمطعم، وهو بيكتب الأجرة النهائية',
+            style: TextStyle(color: gold, fontSize: 12)),
         const Text('شرائح المسافة (بالليرة الجديدة)',
             style: TextStyle(fontWeight: FontWeight.bold)),
         for (final (i, r) in rows.indexed)

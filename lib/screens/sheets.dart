@@ -1,14 +1,9 @@
-import 'dart:async';
-
-import 'package:geolocator/geolocator.dart';
 import '../address_picker.dart';
 import '../payment.dart';
 import 'package:flutter/material.dart';
 
 import '../anim.dart';
-import '../delivery.dart';
 import '../models.dart';
-import 'map_pick.dart';
 import '../invoice.dart';
 import '../repository.dart';
 import '../share.dart';
@@ -562,14 +557,7 @@ class _OrderSheetState extends State<OrderSheet> {
   Order? done;
 
   @override
-  void initState() {
-    super.initState();
-    address.addListener(addressChanged);
-  }
-
-  @override
   void dispose() {
-    wait?.cancel();
     name.dispose();
     phone.dispose();
     address.dispose();
@@ -579,111 +567,6 @@ class _OrderSheetState extends State<OrderSheet> {
     }
     note.dispose();
     super.dispose();
-  }
-
-  int get subtotal => widget.lines.fold<int>(0, (sum, l) => sum + l.total);
-
-  String found = ''; // رابط الموقع المستنتج من العنوان المكتوب
-  String foundFor = ''; // العنوان اللي انبحث عنه
-  bool searching = false;
-  Timer? wait;
-
-  /// موقع GPS إذا الزبون شاركه، وإلا المستنتج من العنوان.
-  String get link => location.isNotEmpty
-      ? location
-      : foundFor == addressKey
-          ? found
-          : '';
-
-  String get addressKey =>
-      area == null ? '' : '$governorate|$area|${address.text.trim()}';
-
-  Quote? get quote => widget.repo.quote(widget.venue, link, subtotal);
-
-  void addressChanged() {
-    wait?.cancel();
-    wait = Timer(const Duration(milliseconds: 1500), () => lookUp());
-    if (mounted) setState(() {});
-  }
-
-  Future<void> lookUp() async {
-    final key = addressKey;
-    final town = area;
-    if (key.isEmpty || key == foundFor || location.isNotEmpty || searching) {
-      return;
-    }
-    final detail = address.text.trim();
-    setState(() => searching = true);
-    final center = await findPlace('$town، $governorate، سوريا');
-    (double, double)? exact;
-    if (center != null && detail.isNotEmpty) {
-      await Future<void>.delayed(const Duration(seconds: 1));
-      exact = await findPlace('$detail، $town، $governorate، سوريا');
-      // نتيجة بعيدة عن البلدة معناها مكان تاني بنفس الاسم
-      if (exact != null &&
-          Geolocator.distanceBetween(
-                  center.$1, center.$2, exact.$1, exact.$2) >
-              10000) {
-        exact = null;
-      }
-    }
-    if (!mounted) return;
-    final at = exact ?? center;
-    setState(() {
-      searching = false;
-      foundFor = key;
-      found = at == null
-          ? ''
-          : 'https://maps.google.com/?q=${at.$1},${at.$2}'
-              '${exact == null ? '&approx=1' : ''}';
-    });
-    // إذا تغيّر العنوان أثناء البحث منعيد
-    if (addressKey != key) addressChanged();
-  }
-
-  Widget deliveryInfo() {
-    final q = quote;
-    final text = widget.repo.point(widget.venue) == null
-        ? 'المحل لسا ما حدد موقعه للتوصيل'
-        : area == null
-            ? 'أجرة التوصيل بتنحسب تلقائياً من عنوانك'
-            : searching || (location.isEmpty && foundFor != addressKey)
-                ? 'عم نحسب أجرة التوصيل...'
-                : link.isEmpty
-                    ? 'ما قدرنا نعرف العنوان. تأكد من اسم البلدة، أو اضغط زر الموقع بطرف العنوان'
-                    : q == null
-                        ? 'هالعنوان برّا نطاق التوصيل'
-                        : 'المسافة حوالي ${q.km.toStringAsFixed(1)} كم · التوصيل ${q.fee == 0 ? 'مجاني' : money(q.fee)}';
-    final min = widget.repo.delivery.minOrder;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(text, style: const TextStyle(color: gold)),
-        if (link.isNotEmpty) ...[
-          Text(
-              location.isNotEmpty
-                  ? 'محسوبة من موقع هاتفك (GPS)'
-                  : 'محسوبة من العنوان المكتوب (تقديرية)',
-              style: const TextStyle(color: muted, fontSize: 12)),
-          TextButton.icon(
-            onPressed: () => openLink(context, link),
-            icon: const Icon(Icons.map, color: gold),
-            label: const Text('شوف المكان على خرائط جوجل'),
-          ),
-        ],
-        if (location.isNotEmpty)
-          TextButton(
-            onPressed: () {
-              setState(() => location = '');
-              addressChanged();
-            },
-            child: const Text('ما بدي موقعي الحالي، احسب من العنوان المكتوب'),
-          ),
-        if (subtotal < min)
-          Text('الحد الأدنى للطلب ${money(min)}',
-              style: const TextStyle(color: danger)),
-      ],
-    );
   }
 
   Future<void> submit() async {
@@ -712,14 +595,6 @@ class _OrderSheetState extends State<OrderSheet> {
       });
       return;
     }
-    if (link.isEmpty && foundFor != addressKey) {
-      wait?.cancel();
-      await lookUp();
-      if (mounted) {
-        setState(() => error = 'راجع أجرة التوصيل واضغط إرسال مرة تانية');
-      }
-      return;
-    }
     final order = Order(
       number: widget.repo.nextNumber,
       venue: widget.venue,
@@ -733,18 +608,10 @@ class _OrderSheetState extends State<OrderSheet> {
       ],
       area: '$governorate - $chosen',
       address: address.text.trim(),
-      fee: quote?.fee ?? 0,
+      fee: 0,
       paymentRef: shamCash ? reference.text.trim() : '',
-      location: link,
+      location: location,
     );
-    final q = quote;
-    if (q != null) {
-      order.priced = true;
-      order.zone = q.zone;
-      order.courierDue = q.courierDue;
-      order.appFee = q.appFee;
-      order.freeBy = q.freeBy;
-    }
     setState(() {
       sending = true;
       error = null;
@@ -760,7 +627,7 @@ class _OrderSheetState extends State<OrderSheet> {
   }
 
   Widget form() {
-    final fee = quote?.fee;
+    final subtotal = widget.lines.fold<int>(0, (sum, l) => sum + l.total);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -775,15 +642,12 @@ class _OrderSheetState extends State<OrderSheet> {
           area: area,
           detail: address,
           link: location,
-          onPlace: (g, a) {
+          onPlace: (g, a) => setState(() {
             governorate = g;
             area = a;
-            location = '';
-            addressChanged();
-          },
+          }),
           onLink: (v) => setState(() => location = v),
         ),
-        deliveryInfo(),
         const SizedBox(height: 12),
         for (var i = 0; i < widget.lines.length; i++)
           field(notes[i], 'ملاحظة على ${widget.lines[i].name} (اختياري)'),
@@ -791,22 +655,23 @@ class _OrderSheetState extends State<OrderSheet> {
         DetailRows([
           for (final l in widget.lines)
             ['${l.quantity} × ${l.name}', priceText(l.total)],
-          if (fee != null)
-            ['أجرة التوصيل', fee == 0 ? 'مجاني' : money(fee)],
           [
             widget.lines.any((l) => l.price == 0)
                 ? 'الإجمالي (بدون غير المسعّر)'
                 : 'الإجمالي',
-            money(subtotal + (fee ?? 0))
+            money(subtotal)
           ],
         ]),
+        const Text(
+            'أجرة التوصيل بيحددها المطعم حسب المسافة، وبتوافق عليها قبل تأكيد الطلب',
+            style: TextStyle(color: muted, fontSize: 12)),
         const SizedBox(height: 8),
         PaySection(
           venue: widget.venue.name,
           account: widget.repo.shamCashCode(widget.venue),
           shamCash: shamCash,
           cashLabel: 'كاش عند وصول الدليفري',
-          amount: money(subtotal + (fee ?? 0)),
+          amount: money(subtotal),
           reference: reference,
           onChanged: (v) => setState(() => shamCash = v),
         ),

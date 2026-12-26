@@ -10,6 +10,7 @@ import '../share.dart';
 import '../ticket.dart';
 import '../widgets.dart';
 import 'inner.dart' show PageShell, openScreen;
+import 'locate.dart';
 import 'role_screens.dart';
 import 'venue_screen.dart';
 
@@ -197,8 +198,38 @@ class BookingsScreen extends StatelessWidget {
             OrderTimeline(r.status),
           if (!ticket)
             Text(r.statusText, style: const TextStyle(color: gold)),
-          if (r is Order && repo.distanceText(r.venue, r.location) != null)
-            Text(repo.distanceText(r.venue, r.location)!),
+          if (forOwner &&
+              r is Order &&
+              (r.status == BookingStatus.pending ||
+                  r.status == BookingStatus.confirmed))
+            FilledButton.icon(
+              onPressed: () => locateCustomer(context, repo, r),
+              icon: const Icon(Icons.pin_drop),
+              label: Text(r.priced
+                  ? 'عدّل الموقع أو الأجرة'
+                  : 'تحديد موقع الزبون على الخريطة'),
+            ),
+          if (!forOwner &&
+              r is Order &&
+              r.feeState == 'offered' &&
+              (r.status == BookingStatus.pending ||
+                  r.status == BookingStatus.confirmed)) ...[
+            Text(
+                'أجرة التوصيل ${money(r.fee)} · المجموع النهائي ${money(r.total)}',
+                style:
+                    const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+            FilledButton.icon(
+              onPressed: () => repo.approveFee(r),
+              icon: const Icon(Icons.check_circle),
+              label: const Text('موافق على المجموع'),
+            ),
+            if (r.status == BookingStatus.confirmed)
+              TextButton.icon(
+                onPressed: () => repo.setStatus(r, BookingStatus.cancelled),
+                icon: const Icon(Icons.cancel_outlined),
+                label: const Text('ما بدي، إلغاء الطلب'),
+              ),
+          ],
           if (forOwner && r is Order && r.priced)
             Text(
                 'للمندوب ${money(r.courierDue)} · ${r.appFee < 0 ? 'مساهمة ريفو' : 'عمولة ريفو'} ${money(r.appFee.abs())}'),
@@ -253,7 +284,10 @@ class BookingsScreen extends StatelessWidget {
               (r.status == BookingStatus.confirmed ||
                   r.status == BookingStatus.delivered))
             ratingBox(context, r),
-          if (forOwner && r is Order && r.status == BookingStatus.confirmed)
+          if (forOwner &&
+              r is Order &&
+              r.ready &&
+              r.status == BookingStatus.confirmed)
             FilledButton.icon(
               onPressed: () => repo.setStatus(r, BookingStatus.onTheWay),
               icon: const Icon(Icons.two_wheeler),
@@ -281,7 +315,7 @@ class BookingsScreen extends StatelessWidget {
               const Text('تأكد من وصول التحويل على شام كاش قبل التأكيد'),
             const SizedBox(height: 8),
             FilledButton.icon(
-              onPressed: () => repo.setStatus(r, BookingStatus.confirmed),
+              onPressed: () => acceptRequest(context, repo, r),
               icon: const Icon(Icons.check_circle),
               label: const Text('تأكيد'),
             ),
@@ -426,4 +460,23 @@ Future<void> rejectRequest(
   );
   if (reason == null) return;
   await repo.setStatus(request, BookingStatus.rejected, reason: reason);
+}
+
+void locateCustomer(BuildContext context, Repository repo, Order order) =>
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => LocateCustomerPage(repo: repo, order: order)));
+
+/// قبول الطلب: لازم الأجرة تكون محددة وموافق عليها.
+Future<void> acceptRequest(
+    BuildContext context, Repository repo, Request request) async {
+  if (request is Order && !request.ready) {
+    if (request.feeState == 'offered') {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('بانتظار موافقة الزبون على الأجرة')));
+    } else {
+      locateCustomer(context, repo, request);
+    }
+    return;
+  }
+  await repo.setStatus(request, BookingStatus.confirmed);
 }

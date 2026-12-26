@@ -47,30 +47,65 @@ Future<String> placeName(double lat, double lng) async {
   }
 }
 
-/// إحداثيات عنوان مكتوب من خرائط OpenStreetMap، أو null إذا ما انعرف.
-Future<(double, double)?> findPlace(String query) async {
+typedef FoundPlace = ({double lat, double lng, String name});
+typedef RoadRoute = ({double km, int minutes, List<(double, double)> points});
+
+Future<dynamic> _getJson(Uri uri) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
   try {
-    final request = await client.getUrl(Uri.https(
-        'nominatim.openstreetmap.org', '/search', {
-      'format': 'jsonv2',
-      'q': query,
-      'countrycodes': 'sy',
-      'limit': '1',
-      'accept-language': 'ar',
-    }));
+    final request = await client.getUrl(uri);
     request.headers.set(HttpHeaders.userAgentHeader, 'RivoApp/1.0');
-    final response = await request.close().timeout(const Duration(seconds: 10));
+    final response = await request.close().timeout(const Duration(seconds: 12));
     if (response.statusCode != 200) return null;
-    final data = jsonDecode(await response.transform(utf8.decoder).join());
-    if (data is! List || data.isEmpty) return null;
-    final lat = double.tryParse('${data.first['lat']}');
-    final lng = double.tryParse('${data.first['lon']}');
-    return lat == null || lng == null ? null : (lat, lng);
+    return jsonDecode(await response.transform(utf8.decoder).join());
   } catch (_) {
     return null;
   } finally {
     client.close(force: true);
+  }
+}
+
+/// أماكن محتملة لعنوان مكتوب، من خرائط OpenStreetMap.
+Future<List<FoundPlace>> findPlaces(String query) async {
+  final data = await _getJson(
+      Uri.https('nominatim.openstreetmap.org', '/search', {
+    'format': 'jsonv2',
+    'q': query,
+    'countrycodes': 'sy',
+    'limit': '5',
+    'accept-language': 'ar',
+  }));
+  if (data is! List) return [];
+  return [
+    for (final p in data)
+      if (double.tryParse('${p['lat']}') != null &&
+          double.tryParse('${p['lon']}') != null)
+        (
+          lat: double.parse('${p['lat']}'),
+          lng: double.parse('${p['lon']}'),
+          name: '${p['display_name']}'
+        )
+  ];
+}
+
+/// طريق السيارة من خدمة OSRM المجانية، أو null إذا ما ردّت.
+Future<RoadRoute?> roadRoute((double, double) from, (double, double) to) async {
+  final data = await _getJson(Uri.https(
+      'router.project-osrm.org',
+      '/route/v1/driving/${from.$2},${from.$1};${to.$2},${to.$1}',
+      {'overview': 'full', 'geometries': 'geojson'}));
+  try {
+    final r = data['routes'][0];
+    return (
+      km: (r['distance'] as num) / 1000,
+      minutes: ((r['duration'] as num) / 60).round(),
+      points: [
+        for (final c in r['geometry']['coordinates'] as List)
+          ((c[1] as num).toDouble(), (c[0] as num).toDouble())
+      ]
+    );
+  } catch (_) {
+    return null;
   }
 }
 

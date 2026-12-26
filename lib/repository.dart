@@ -353,22 +353,56 @@ class Repository extends ChangeNotifier {
     return Geolocator.distanceBetween(p.$1, p.$2, to.$1, to.$2) / 1000;
   }
 
-  /// نص المسافة الموحّد للجميع.
-  String? distanceText(Venue venue, String link) {
-    final km = kmTo(venue, link);
-    if (km == null) return null;
-    final road = km * delivery.roadPercent / 100;
-    return 'المسافة حوالي ${road.toStringAsFixed(1)} كم'
-        '${link.contains('approx=1') ? ' (تقديرية لوسط البلدة)' : ''}';
+  String routeLink(Order order, double lat, double lng) {
+    final p = point(order.venue);
+    return Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      if (p != null) 'origin': '${p.$1},${p.$2}',
+      'destination': '$lat,$lng',
+    }).toString();
   }
 
-  Quote? quote(Venue venue, String link, int subtotal) {
-    final km = kmTo(venue, link);
-    if (km == null) return null;
-    return quoteFor(delivery, km, subtotal,
-        venueMax: venueMaxKm(venue),
-        adjust: venueAdjust(venue),
-        venueFree: venueFree(venue));
+  /// المطعم بيثبّت موقع الزبون والأجرة. الأجرة الأكبر من صفر بدها موافقة.
+  Future<String?> offerFee(Order order,
+      {required double lat,
+      required double lng,
+      required double km,
+      required int minutes,
+      required int fee}) async {
+    final s = delivery;
+    var zone = 0;
+    while (zone < s.count - 1 && km > s.zones[zone * 3]) {
+      zone++;
+    }
+    final due = s.zones[zone * 3 + 2];
+    try {
+      await _db.collection('requests').doc(order.id).update({
+        'lat': lat,
+        'lng': lng,
+        'location': 'https://maps.google.com/?q=$lat,$lng',
+        'km': km,
+        'minutes': minutes,
+        'fee': fee,
+        'feeState': fee == 0 ? 'approved' : 'offered',
+        'zone': zone,
+        'courierDue': due,
+        'appFee': s.freeAll && fee == 0 ? -due : fee * s.appPercent ~/ 100,
+      }).timeout(const Duration(seconds: 15));
+      return null;
+    } catch (e) {
+      return 'ما انحفظت الأجرة. تأكد إنك نشرت القواعد الجديدة';
+    }
+  }
+
+  Future<void> approveFee(Order order) async {
+    try {
+      await _db
+          .collection('requests')
+          .doc(order.id)
+          .update({'feeState': 'approved'});
+    } catch (e) {
+      _fail(e);
+    }
   }
 
   String? get email => FirebaseAuth.instance.currentUser?.email;
@@ -720,6 +754,14 @@ class Repository extends ChangeNotifier {
           if (c.type == DocumentChangeType.modified &&
               data != null &&
               data['uid'] == uid &&
+              data['feeState'] == 'offered' &&
+              target[c.doc.id]?['feeState'] != 'offered') {
+            news.value =
+                '${data['venue']} حدد أجرة التوصيل ${data['fee']} ل.س، افتح طلبك ووافق';
+          }
+          if (c.type == DocumentChangeType.modified &&
+              data != null &&
+              data['uid'] == uid &&
               target[c.doc.id]?['status'] != data['status']) {
             final status = BookingStatus.values.asNameMap()[data['status']];
             if (status != null) {
@@ -809,10 +851,13 @@ class Repository extends ChangeNotifier {
     request.noShow = m['noShow'] == true;
     if (request is Order) {
       request.priced = m['courierDue'] != null;
+      request.legacy = m['subtotal'] == null || m['freeBy'] != null;
+      request.feeState = m['feeState'] ?? '';
+      request.km = (m['km'] as num?)?.toDouble() ?? 0;
+      request.minutes = m['minutes'] ?? 0;
       request.zone = m['zone'] ?? 0;
       request.courierDue = m['courierDue'] ?? 0;
       request.appFee = m['appFee'] ?? 0;
-      request.freeBy = m['freeBy'] ?? '';
     }
     request.status = BookingStatus.values.byName(m['status']);
     return request;
@@ -848,10 +893,6 @@ class Repository extends ChangeNotifier {
             'lng': parseLink(r.location)!.$2,
           },
           'subtotal': r.subtotal,
-          'zone': r.zone,
-          'courierDue': r.courierDue,
-          'appFee': r.appFee,
-          'freeBy': r.freeBy,
           'paymentRef': r.paymentRef,
           'location': r.location,
           'lines': [
@@ -1008,16 +1049,9 @@ class Repository extends ChangeNotifier {
       if (!isOpenAt(request.venue, DateTime.now().hour)) {
         return 'المكان مسكّر هلق';
       }
-      if (point(request.venue) == null) return 'المحل لسا ما حدد موقعه للتوصيل';
-      if (parseLink(request.location) == null) {
-        return 'ما عرفنا العنوان على الخريطة. تأكد من اسم البلدة أو اضغط زر الموقع';
-      }
-      final q = quote(request.venue, request.location, request.subtotal);
-      if (q == null) return 'موقعك برّا نطاق التوصيل';
       if (request.subtotal < delivery.minOrder) {
         return 'الحد الأدنى للطلب ${money(delivery.minOrder)}';
       }
-      if (q.fee != request.fee) return 'تغيّرت أجرة التوصيل، ارجع أرسل الطلب';
     } else if (!manages) {
       final upcoming = myRequests.whereType<Booking>().where((b) =>
           (b.status == BookingStatus.pending ||

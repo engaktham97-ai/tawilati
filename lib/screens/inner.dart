@@ -1079,8 +1079,7 @@ class _ManagerPanelState extends State<ManagerPanel> {
                       GoldButton(
                           label: 'قبول',
                           icon: Icons.check,
-                          onTap: () =>
-                              repo.setStatus(r, BookingStatus.confirmed)),
+                          onTap: () => acceptRequest(context, repo, r)),
                       const SizedBox(width: 8),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
@@ -1233,9 +1232,9 @@ class DriverPanel extends StatelessWidget {
                           style: const TextStyle(fontSize: 12)),
                       Text('📍 إلى: ${o.area} - ${o.address}',
                           style: const TextStyle(fontSize: 12)),
-                      if (repo.distanceText(o.venue, o.location) != null)
+                      if (o.km > 0)
                         Text(
-                            '📏 ${repo.distanceText(o.venue, o.location)}',
+                            '📏 ${o.km.toStringAsFixed(1)} كم · حوالي ${o.minutes} دقيقة',
                             style: const TextStyle(fontSize: 12)),
                       if (o.priced)
                         Text(
@@ -1245,7 +1244,7 @@ class DriverPanel extends StatelessWidget {
                           'المحتويات: ${o.lines.map((l) => '${l.quantity} × ${l.name}').join(' + ')}',
                           style: const TextStyle(fontSize: 12)),
                       Text(
-                          '${o.paymentRef.isEmpty ? 'حصّل ${money(o.total)}' : 'مدفوع شام كاش'}',
+                          '${o.paymentRef.isEmpty ? 'حصّل ${money(o.total)}' : o.fee > 0 ? 'الطلب مدفوع شام كاش، حصّل أجرة التوصيل ${money(o.fee)}' : 'مدفوع شام كاش'}',
                           style:
                               const TextStyle(color: muted, fontSize: 12)),
                       Row(
@@ -1263,7 +1262,10 @@ class DriverPanel extends StatelessWidget {
                             ),
                         ],
                       ),
-                      if (o.status == BookingStatus.onTheWay)
+                      if (!o.ready)
+                        const Text('بانتظار تحديد الأجرة وموافقة الزبون',
+                            style: TextStyle(color: muted, fontSize: 12))
+                      else if (o.status == BookingStatus.onTheWay)
                         GoldWide(
                             label: 'وصّلت الطلب',
                             icon: Icons.done_all,

@@ -41,8 +41,7 @@ service cloud.firestore {
         && d.keys().hasOnly(['uid', 'created', 'number', 'venue', 'type', 'area',
           'name', 'phone', 'note', 'status', 'kind', 'time', 'guests', 'table',
           'seats', 'place', 'occasion', 'slot', 'deliveryArea', 'address', 'fee',
-          'paymentRef', 'location', 'lines', 'lat', 'lng', 'subtotal', 'zone',
-          'courierDue', 'appFee', 'freeBy'])
+          'paymentRef', 'location', 'lines', 'lat', 'lng', 'subtotal'])
         && d.created is int && d.number is int
         && d.venue is string && d.type is string && d.area is string
         && d.name is string && d.name.size() <= 100
@@ -62,53 +61,35 @@ service cloud.firestore {
         && existsAfter(slotPath(d.slot))
         && getAfter(slotPath(d.slot)).data.request == id;
     }
+    // الزبون بيرسل بدون أجرة، والمطعم بيحددها بعدين
     function validOrder(d) {
       return d.lines is list && d.lines.size() > 0 && d.lines.size() <= 100
-        && d.fee is int && d.fee >= 0
+        && d.fee == 0
         && d.deliveryArea is string && d.address is string
         && d.paymentRef is string && d.location is string
-        && d.lat is number && d.lng is number
-        && d.subtotal is int && d.subtotal >= 0
-        && d.zone is int && d.zone >= 0
-        && validPrice(d, deliverySettings(), venueData(d.venue));
+        && d.subtotal is int && d.subtotal >= 0;
     }
-    // إعدادات التوصيل من الإدارة، أو القيم الأساسية
     function deliverySettings() {
       let path = /databases/$(database)/documents/settings/delivery;
       return exists(path) ? get(path).data : {
-        'zones': [3, 0, 0, 6, 50, 50, 10, 100, 100], 'roadPercent': 130,
-        'adjustLimit': 25, 'minOrder': 0, 'freeOver': 0, 'freeAll': false,
-        'appPercent': 0};
+        'zones': [3, 0, 0, 6, 50, 50, 10, 100, 100], 'appPercent': 0,
+        'freeAll': false};
     }
-    function venueData(venue) {
-      let path = /databases/$(database)/documents/menus/$(venue);
-      return exists(path) ? get(path).data : {};
+    // ما بيمشي الطلب قبل موافقة الزبون على الأجرة (الطلبات القديمة مستثناة)
+    function ready(d) {
+      return d.kind != 'order' || !('subtotal' in d) || ('freeBy' in d)
+        || d.get('feeState', '') == 'approved';
     }
-    // الخادم بيعيد حساب المسافة والأجرة، وما بيقبل رقم مختلف
-    function validPrice(d, s, v) {
-      let from = v.get('lat', null) != null
-        ? latlng.value(v.lat, v.lng)
-        : (d.venue == 'Coffee infinity'
-            ? latlng.value(32.7530843, 36.3087409) : null);
-      let meters = from.distance(latlng.value(d.lat, d.lng))
-        * s.roadPercent / 100;
-      return d.subtotal >= s.minOrder
-        && (v.get('dzLimit', 0) == 0 || meters <= v.get('dzLimit', 0) * 1010)
-        && (d.zone == s.zones.size() / 3 - 1 || meters <= s.zones[d.zone * 3] * 1010)
-        && (d.zone == 0 || meters >= s.zones[(d.zone - 1) * 3] * 990)
-        && validMoney(d, s, v, s.zones[d.zone * 3 + 1], s.zones[d.zone * 3 + 2]);
-    }
-    function validMoney(d, s, v, base, due) {
-      let wanted = v.get('dzAdjust', 0);
-      let adjust = wanted > s.adjustLimit ? s.adjustLimit
-        : (wanted < -s.adjustLimit ? -s.adjustLimit : wanted);
-      let price = (base == 0 || base + adjust < 0) ? 0 : base + adjust;
-      let freeBy = s.freeAll ? 'revo'
-        : ((v.get('dzFree', false) == true
-            || (s.freeOver > 0 && d.subtotal >= s.freeOver)) ? 'venue' : '');
-      let fee = freeBy == '' ? price : 0;
-      return d.freeBy == freeBy && d.fee == fee && d.courierDue == due
-        && d.appFee == (freeBy == 'revo' ? -due : fee * s.appPercent / 100);
+    function validQuote(n, s) {
+      return n.lat is number && n.lng is number
+        && n.km is number && n.km >= 0 && n.minutes is int
+        && n.location is string
+        && n.fee is int && n.fee >= 0
+        && n.feeState == (n.fee == 0 ? 'approved' : 'offered')
+        && n.zone is int && n.zone >= 0
+        && n.courierDue == s.zones[n.zone * 3 + 2]
+        && n.appFee == ((s.freeAll && n.fee == 0)
+          ? -n.courierDue : n.fee * s.appPercent / 100);
     }
     function changes(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
@@ -152,7 +133,19 @@ service cloud.firestore {
       allow update: if ((admin() || owns(resource.data.venue))
             && changes(['status', 'reason', 'noShow'])
             && request.resource.data.status in
-              ['confirmed', 'rejected', 'cancelled', 'onTheWay', 'delivered'])
+              ['confirmed', 'rejected', 'cancelled', 'onTheWay', 'delivered']
+            && (request.resource.data.status in ['rejected', 'cancelled']
+              || ready(resource.data)))
+        || ((admin() || owns(resource.data.venue))
+            && resource.data.kind == 'order'
+            && resource.data.status in ['pending', 'confirmed']
+            && changes(['lat', 'lng', 'location', 'km', 'minutes', 'fee',
+              'feeState', 'zone', 'courierDue', 'appFee'])
+            && validQuote(request.resource.data, deliverySettings()))
+        || (mine() && changes(['feeState'])
+            && resource.data.status in ['pending', 'confirmed']
+            && resource.data.get('feeState', '') == 'offered'
+            && request.resource.data.feeState == 'approved')
         || (mine() && changes(['stars'])
             && request.resource.data.stars is int
             && request.resource.data.stars >= 1
@@ -165,7 +158,7 @@ service cloud.firestore {
             && request.resource.data.status == 'cancelled'
             && resource.data.status in ['pending', 'confirmed'])
         || ((admin() || owns(resource.data.venue)) && changes(['driver', 'driverName']))
-        || (drives() && changes(['status'])
+        || (drives() && changes(['status']) && ready(resource.data)
             && ((request.resource.data.status == 'onTheWay'
                   && resource.data.status in ['pending', 'confirmed'])
               || (request.resource.data.status == 'delivered'
